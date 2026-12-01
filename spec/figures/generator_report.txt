@@ -1,0 +1,5 @@
+frame margin raised from 50 to 60 px
+internal connectors, crossings with other internal connectors, maximum per connector: 5
+crossings by kind: ext-net=11, func-func=13, func-net=11
+most crossed: MST#2=6, net_APB_FD=5, OEN=4, ext_o_i2c_pad_scl=3, net_CLK_UC=3, net_CLK_SC=3
+SCORE gapH=100 gapV=90 seed=1 failed=0 unplaced=0 issues=0 bend_gt5=0 bend5=3 bends=76 cross_total=35 cross_max_per_connector=6 frame=1760x860

@@ -1,0 +1,2617 @@
+{
+  "root": [
+    "C:\\HQuan\\002_FTEL\\003_FTEL_IPDesign\\015_I2C\\work\\scan_src"
+  ],
+  "top": "m_fpt_i2c_wrap",
+  "top_candidates": [
+    "m_fpt_i2c_wrap"
+  ],
+  "files": [
+    "apb_i2c.sv",
+    "i2c_input_filter.sv",
+    "i2c_master_bit_ctrl.sv",
+    "i2c_master_byte_ctrl.sv",
+    "i2c_master_defines.sv",
+    "i2c_slave_ctrl.sv",
+    "i2c_ufm_ctrl.sv",
+    "m_fpt_i2c_dma_cdc.sv",
+    "m_fpt_i2c_misc.sv",
+    "m_fpt_i2c_wrap.sv"
+  ],
+  "unresolved_instances": [],
+  "hierarchy": {
+    "module": "m_fpt_i2c_wrap",
+    "children": [
+      {
+        "inst": "u_apb_i2c",
+        "module": "apb_i2c",
+        "file": "m_fpt_i2c_wrap.sv",
+        "line": 104,
+        "count": 1,
+        "count_expr": "",
+        "conditional": false,
+        "param_overrides": [
+          {
+            "name": "APB_ADDR_WIDTH",
+            "value": "PARA_APB_ADDR_WIDTH"
+          }
+        ],
+        "children": [
+          {
+            "inst": "input_filter",
+            "module": "i2c_input_filter",
+            "file": "apb_i2c.sv",
+            "line": 663,
+            "count": 1,
+            "count_expr": "",
+            "conditional": false,
+            "param_overrides": [],
+            "children": []
+          },
+          {
+            "inst": "byte_controller",
+            "module": "i2c_master_byte_ctrl",
+            "file": "apb_i2c.sv",
+            "line": 678,
+            "count": 1,
+            "count_expr": "",
+            "conditional": false,
+            "param_overrides": [],
+            "children": [
+              {
+                "inst": "bit_controller",
+                "module": "i2c_master_bit_ctrl",
+                "file": "i2c_master_byte_ctrl.sv",
+                "line": 153,
+                "count": 1,
+                "count_expr": "",
+                "conditional": false,
+                "param_overrides": [],
+                "children": []
+              }
+            ]
+          },
+          {
+            "inst": "ufm_controller",
+            "module": "i2c_ufm_ctrl",
+            "file": "apb_i2c.sv",
+            "line": 713,
+            "count": 1,
+            "count_expr": "",
+            "conditional": false,
+            "param_overrides": [],
+            "children": []
+          },
+          {
+            "inst": "slave_controller",
+            "module": "i2c_slave_ctrl",
+            "file": "apb_i2c.sv",
+            "line": 737,
+            "count": 1,
+            "count_expr": "",
+            "conditional": false,
+            "param_overrides": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "inst": "u_fpt_i2c_dma_cdc",
+        "module": "m_fpt_i2c_dma_cdc",
+        "file": "m_fpt_i2c_wrap.sv",
+        "line": 132,
+        "count": 1,
+        "count_expr": "",
+        "conditional": false,
+        "param_overrides": [],
+        "children": [
+          {
+            "inst": "u_tx",
+            "module": "m_fpt_i2c_dma_cdc_channel",
+            "file": "m_fpt_i2c_dma_cdc.sv",
+            "line": 36,
+            "count": 1,
+            "count_expr": "",
+            "conditional": false,
+            "param_overrides": [],
+            "children": []
+          },
+          {
+            "inst": "u_rx",
+            "module": "m_fpt_i2c_dma_cdc_channel",
+            "file": "m_fpt_i2c_dma_cdc.sv",
+            "line": 47,
+            "count": 1,
+            "count_expr": "",
+            "conditional": false,
+            "param_overrides": [],
+            "children": []
+          }
+        ]
+      },
+      {
+        "inst": "u_fpt_i2c_misc",
+        "module": "m_fpt_i2c_misc",
+        "file": "m_fpt_i2c_wrap.sv",
+        "line": 147,
+        "count": 1,
+        "count_expr": "",
+        "conditional": false,
+        "param_overrides": [],
+        "children": []
+      }
+    ]
+  },
+  "totals": {
+    "apb_i2c": {
+      "total": 1,
+      "unknown": false
+    },
+    "i2c_input_filter": {
+      "total": 1,
+      "unknown": false
+    },
+    "i2c_master_byte_ctrl": {
+      "total": 1,
+      "unknown": false
+    },
+    "i2c_master_bit_ctrl": {
+      "total": 1,
+      "unknown": false
+    },
+    "i2c_ufm_ctrl": {
+      "total": 1,
+      "unknown": false
+    },
+    "i2c_slave_ctrl": {
+      "total": 1,
+      "unknown": false
+    },
+    "m_fpt_i2c_dma_cdc": {
+      "total": 1,
+      "unknown": false
+    },
+    "m_fpt_i2c_dma_cdc_channel": {
+      "total": 2,
+      "unknown": false
+    },
+    "m_fpt_i2c_misc": {
+      "total": 1,
+      "unknown": false
+    }
+  },
+  "modules": {
+    "apb_i2c": {
+      "name": "apb_i2c",
+      "file": "apb_i2c.sv",
+      "line": 44,
+      "params": [
+        {
+          "name": "APB_ADDR_WIDTH",
+          "default": "16",
+          "kind": "parameter"
+        },
+        {
+          "name": "DMA_IDLE",
+          "default": "2'd0",
+          "kind": "localparam"
+        },
+        {
+          "name": "DMA_REQ",
+          "default": "2'd1",
+          "kind": "localparam"
+        },
+        {
+          "name": "DMA_WAIT",
+          "default": "2'd2",
+          "kind": "localparam"
+        }
+      ],
+      "ports": [
+        {
+          "name": "HCLK",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 48
+        },
+        {
+          "name": "HRESETn",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 48
+        },
+        {
+          "name": "PADDR",
+          "dir": "input",
+          "width": "[APB_ADDR_WIDTH-1:0]",
+          "type": "logic",
+          "unpacked": "",
+          "line": 48
+        },
+        {
+          "name": "PWDATA",
+          "dir": "input",
+          "width": "[31:0]",
+          "type": "logic",
+          "unpacked": "",
+          "line": 48
+        },
+        {
+          "name": "PWRITE",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 48
+        },
+        {
+          "name": "PSEL",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 48
+        },
+        {
+          "name": "PENABLE",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 48
+        },
+        {
+          "name": "PRDATA",
+          "dir": "output",
+          "width": "[31:0]",
+          "type": "logic",
+          "unpacked": "",
+          "line": 48
+        },
+        {
+          "name": "PREADY",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 48
+        },
+        {
+          "name": "PSLVERR",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 48
+        },
+        {
+          "name": "interrupt_o",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 48
+        },
+        {
+          "name": "dma_tx_clr_i",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 48
+        },
+        {
+          "name": "dma_rx_clr_i",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 48
+        },
+        {
+          "name": "dma_tx_req_o",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 48
+        },
+        {
+          "name": "dma_rx_req_o",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 48
+        },
+        {
+          "name": "scl_pad_i",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 48
+        },
+        {
+          "name": "scl_pad_o",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 48
+        },
+        {
+          "name": "scl_padoen_o",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 48
+        },
+        {
+          "name": "sda_pad_i",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 48
+        },
+        {
+          "name": "sda_pad_o",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 48
+        },
+        {
+          "name": "sda_padoen_o",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 48
+        }
+      ],
+      "instances": [
+        {
+          "inst": "input_filter",
+          "module": "i2c_input_filter",
+          "file": "apb_i2c.sv",
+          "line": 663,
+          "param_overrides": [],
+          "array": "",
+          "generate": [],
+          "connections": [
+            {
+              "port": "clk",
+              "expr": "HCLK"
+            },
+            {
+              "port": "nReset",
+              "expr": "HRESETn"
+            },
+            {
+              "port": "ena",
+              "expr": "s_core_en"
+            },
+            {
+              "port": "timing_en",
+              "expr": "s_timing_en"
+            },
+            {
+              "port": "clk_cnt",
+              "expr": "r_pre"
+            },
+            {
+              "port": "t_sp_cnt",
+              "expr": "r_tsp"
+            },
+            {
+              "port": "scl_i",
+              "expr": "scl_pad_i"
+            },
+            {
+              "port": "sda_i",
+              "expr": "sda_pad_i"
+            },
+            {
+              "port": "scl_filtered",
+              "expr": "scl_filtered"
+            },
+            {
+              "port": "sda_filtered",
+              "expr": "sda_filtered"
+            }
+          ]
+        },
+        {
+          "inst": "byte_controller",
+          "module": "i2c_master_byte_ctrl",
+          "file": "apb_i2c.sv",
+          "line": 678,
+          "param_overrides": [],
+          "array": "",
+          "generate": [],
+          "connections": [
+            {
+              "port": "clk",
+              "expr": "HCLK"
+            },
+            {
+              "port": "nReset",
+              "expr": "HRESETn"
+            },
+            {
+              "port": "ena",
+              "expr": "s_master_en"
+            },
+            {
+              "port": "clk_cnt",
+              "expr": "r_pre"
+            },
+            {
+              "port": "timing_en",
+              "expr": "s_timing_en"
+            },
+            {
+              "port": "t_low_cnt",
+              "expr": "r_tlow"
+            },
+            {
+              "port": "t_high_cnt",
+              "expr": "r_thigh"
+            },
+            {
+              "port": "t_hd_sta_cnt",
+              "expr": "r_thd_sta"
+            },
+            {
+              "port": "t_su_sta_cnt",
+              "expr": "r_tsu_sta"
+            },
+            {
+              "port": "t_hd_dat_cnt",
+              "expr": "r_thd_dat"
+            },
+            {
+              "port": "t_su_sto_cnt",
+              "expr": "r_tsu_sto"
+            },
+            {
+              "port": "t_buf_cnt",
+              "expr": "r_tbuf"
+            },
+            {
+              "port": "start",
+              "expr": "sta"
+            },
+            {
+              "port": "stop",
+              "expr": "sto"
+            },
+            {
+              "port": "read",
+              "expr": "rd"
+            },
+            {
+              "port": "write",
+              "expr": "wr"
+            },
+            {
+              "port": "ack_in",
+              "expr": "ack"
+            },
+            {
+              "port": "din",
+              "expr": "tx_data_path"
+            },
+            {
+              "port": "cmd_ack",
+              "expr": "master_done"
+            },
+            {
+              "port": "ack_out",
+              "expr": "s_irxack"
+            },
+            {
+              "port": "dout",
+              "expr": "s_master_rx"
+            },
+            {
+              "port": "i2c_busy",
+              "expr": "master_busy"
+            },
+            {
+              "port": "i2c_al",
+              "expr": "master_al"
+            },
+            {
+              "port": "scl_i",
+              "expr": "scl_filtered"
+            },
+            {
+              "port": "scl_o",
+              "expr": "master_scl_o"
+            },
+            {
+              "port": "scl_oen",
+              "expr": "master_scl_oen"
+            },
+            {
+              "port": "sda_i",
+              "expr": "sda_filtered"
+            },
+            {
+              "port": "sda_o",
+              "expr": "master_sda_o"
+            },
+            {
+              "port": "sda_oen",
+              "expr": "master_sda_oen"
+            }
+          ]
+        },
+        {
+          "inst": "ufm_controller",
+          "module": "i2c_ufm_ctrl",
+          "file": "apb_i2c.sv",
+          "line": 713,
+          "param_overrides": [],
+          "array": "",
+          "generate": [],
+          "connections": [
+            {
+              "port": "clk",
+              "expr": "HCLK"
+            },
+            {
+              "port": "nreset",
+              "expr": "HRESETn"
+            },
+            {
+              "port": "ena",
+              "expr": "s_ufm_mode"
+            },
+            {
+              "port": "cmd_start",
+              "expr": "sta"
+            },
+            {
+              "port": "cmd_stop",
+              "expr": "sto"
+            },
+            {
+              "port": "cmd_write",
+              "expr": "wr"
+            },
+            {
+              "port": "tx_data",
+              "expr": "tx_data_path"
+            },
+            {
+              "port": "t_low_cnt",
+              "expr": "r_tlow"
+            },
+            {
+              "port": "t_high_cnt",
+              "expr": "r_thigh"
+            },
+            {
+              "port": "t_hd_sta_cnt",
+              "expr": "r_thd_sta"
+            },
+            {
+              "port": "t_su_sta_cnt",
+              "expr": "r_tsu_sta"
+            },
+            {
+              "port": "t_hd_dat_cnt",
+              "expr": "r_thd_dat"
+            },
+            {
+              "port": "t_su_sto_cnt",
+              "expr": "r_tsu_sto"
+            },
+            {
+              "port": "t_buf_cnt",
+              "expr": "r_tbuf"
+            },
+            {
+              "port": "cmd_done",
+              "expr": "ufm_done"
+            },
+            {
+              "port": "busy",
+              "expr": "ufm_busy"
+            },
+            {
+              "port": "scl_o",
+              "expr": "ufm_scl_o"
+            },
+            {
+              "port": "sda_o",
+              "expr": "ufm_sda_o"
+            }
+          ]
+        },
+        {
+          "inst": "slave_controller",
+          "module": "i2c_slave_ctrl",
+          "file": "apb_i2c.sv",
+          "line": 737,
+          "param_overrides": [],
+          "array": "",
+          "generate": [],
+          "connections": [
+            {
+              "port": "clk",
+              "expr": "HCLK"
+            },
+            {
+              "port": "nReset",
+              "expr": "HRESETn"
+            },
+            {
+              "port": "ena",
+              "expr": "s_slave_en"
+            },
+            {
+              "port": "stretch_en",
+              "expr": "r_slave_ctrl[1]"
+            },
+            {
+              "port": "general_call_en",
+              "expr": "r_slave_ctrl[2]"
+            },
+            {
+              "port": "addr_10bit_en",
+              "expr": "r_slave_ctrl[3]"
+            },
+            {
+              "port": "slave_addr",
+              "expr": "r_slave_addr"
+            },
+            {
+              "port": "tx_data",
+              "expr": "tx_data_path"
+            },
+            {
+              "port": "tx_valid",
+              "expr": "slave_tx_data_valid"
+            },
+            {
+              "port": "rx_pending",
+              "expr": "slave_rx_pending"
+            },
+            {
+              "port": "rx_data",
+              "expr": "s_slave_rx"
+            },
+            {
+              "port": "scl_i",
+              "expr": "scl_filtered"
+            },
+            {
+              "port": "sda_i",
+              "expr": "sda_filtered"
+            },
+            {
+              "port": "scl_oen",
+              "expr": "slave_scl_oen"
+            },
+            {
+              "port": "sda_oen",
+              "expr": "slave_sda_oen"
+            },
+            {
+              "port": "addressed",
+              "expr": "slave_addressed"
+            },
+            {
+              "port": "direction",
+              "expr": "slave_direction"
+            },
+            {
+              "port": "address_match_pulse",
+              "expr": "slave_address_match_pulse"
+            },
+            {
+              "port": "general_call_pulse",
+              "expr": "slave_general_call_pulse"
+            },
+            {
+              "port": "addr_10_match_pulse",
+              "expr": "slave_addr_10_match_pulse"
+            },
+            {
+              "port": "rx_valid_pulse",
+              "expr": "slave_rx_valid_pulse"
+            },
+            {
+              "port": "tx_done_pulse",
+              "expr": "slave_tx_done_pulse"
+            },
+            {
+              "port": "stop_pulse",
+              "expr": "slave_stop_pulse"
+            },
+            {
+              "port": "master_nack_pulse",
+              "expr": "slave_master_nack_pulse"
+            },
+            {
+              "port": "tx_load_pulse",
+              "expr": "slave_tx_load_pulse"
+            },
+            {
+              "port": "stretch_pulse",
+              "expr": "slave_stretch_pulse"
+            }
+          ]
+        }
+      ],
+      "lines": 827,
+      "child_modules": [
+        "i2c_input_filter",
+        "i2c_master_byte_ctrl",
+        "i2c_slave_ctrl",
+        "i2c_ufm_ctrl"
+      ]
+    },
+    "i2c_input_filter": {
+      "name": "i2c_input_filter",
+      "file": "i2c_input_filter.sv",
+      "line": 15,
+      "params": [],
+      "ports": [
+        {
+          "name": "clk",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 16
+        },
+        {
+          "name": "nReset",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 16
+        },
+        {
+          "name": "ena",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 16
+        },
+        {
+          "name": "timing_en",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 16
+        },
+        {
+          "name": "clk_cnt",
+          "dir": "input",
+          "width": "[15:0]",
+          "type": "logic",
+          "unpacked": "",
+          "line": 16
+        },
+        {
+          "name": "t_sp_cnt",
+          "dir": "input",
+          "width": "[15:0]",
+          "type": "logic",
+          "unpacked": "",
+          "line": 16
+        },
+        {
+          "name": "scl_i",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 16
+        },
+        {
+          "name": "sda_i",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 16
+        },
+        {
+          "name": "scl_filtered",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 16
+        },
+        {
+          "name": "sda_filtered",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 16
+        }
+      ],
+      "instances": [],
+      "lines": 101,
+      "child_modules": []
+    },
+    "i2c_master_bit_ctrl": {
+      "name": "i2c_master_bit_ctrl",
+      "file": "i2c_master_bit_ctrl.sv",
+      "line": 141,
+      "params": [
+        {
+          "name": "idle",
+          "default": "18'b0_0000_0000_0000_0000",
+          "kind": "parameter"
+        },
+        {
+          "name": "start_a",
+          "default": "18'b0_0000_0000_0000_0001",
+          "kind": "parameter"
+        },
+        {
+          "name": "start_b",
+          "default": "18'b0_0000_0000_0000_0010",
+          "kind": "parameter"
+        },
+        {
+          "name": "start_c",
+          "default": "18'b0_0000_0000_0000_0100",
+          "kind": "parameter"
+        },
+        {
+          "name": "start_d",
+          "default": "18'b0_0000_0000_0000_1000",
+          "kind": "parameter"
+        },
+        {
+          "name": "start_e",
+          "default": "18'b0_0000_0000_0001_0000",
+          "kind": "parameter"
+        },
+        {
+          "name": "stop_a",
+          "default": "18'b0_0000_0000_0010_0000",
+          "kind": "parameter"
+        },
+        {
+          "name": "stop_b",
+          "default": "18'b0_0000_0000_0100_0000",
+          "kind": "parameter"
+        },
+        {
+          "name": "stop_c",
+          "default": "18'b0_0000_0000_1000_0000",
+          "kind": "parameter"
+        },
+        {
+          "name": "stop_d",
+          "default": "18'b0_0000_0001_0000_0000",
+          "kind": "parameter"
+        },
+        {
+          "name": "rd_a",
+          "default": "18'b0_0000_0010_0000_0000",
+          "kind": "parameter"
+        },
+        {
+          "name": "rd_b",
+          "default": "18'b0_0000_0100_0000_0000",
+          "kind": "parameter"
+        },
+        {
+          "name": "rd_c",
+          "default": "18'b0_0000_1000_0000_0000",
+          "kind": "parameter"
+        },
+        {
+          "name": "rd_d",
+          "default": "18'b0_0001_0000_0000_0000",
+          "kind": "parameter"
+        },
+        {
+          "name": "wr_a",
+          "default": "18'b0_0010_0000_0000_0000",
+          "kind": "parameter"
+        },
+        {
+          "name": "wr_b",
+          "default": "18'b0_0100_0000_0000_0000",
+          "kind": "parameter"
+        },
+        {
+          "name": "wr_c",
+          "default": "18'b0_1000_0000_0000_0000",
+          "kind": "parameter"
+        },
+        {
+          "name": "wr_d",
+          "default": "18'b1_0000_0000_0000_0000",
+          "kind": "parameter"
+        }
+      ],
+      "ports": [
+        {
+          "name": "clk",
+          "dir": "input",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 142
+        },
+        {
+          "name": "nReset",
+          "dir": "input",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 142
+        },
+        {
+          "name": "ena",
+          "dir": "input",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 142
+        },
+        {
+          "name": "clk_cnt",
+          "dir": "input",
+          "width": "[15:0]",
+          "type": "",
+          "unpacked": "",
+          "line": 142
+        },
+        {
+          "name": "timing_en",
+          "dir": "input",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 142
+        },
+        {
+          "name": "t_low_cnt",
+          "dir": "input",
+          "width": "[15:0]",
+          "type": "",
+          "unpacked": "",
+          "line": 142
+        },
+        {
+          "name": "t_high_cnt",
+          "dir": "input",
+          "width": "[15:0]",
+          "type": "",
+          "unpacked": "",
+          "line": 142
+        },
+        {
+          "name": "t_hd_sta_cnt",
+          "dir": "input",
+          "width": "[15:0]",
+          "type": "",
+          "unpacked": "",
+          "line": 142
+        },
+        {
+          "name": "t_su_sta_cnt",
+          "dir": "input",
+          "width": "[15:0]",
+          "type": "",
+          "unpacked": "",
+          "line": 142
+        },
+        {
+          "name": "t_hd_dat_cnt",
+          "dir": "input",
+          "width": "[15:0]",
+          "type": "",
+          "unpacked": "",
+          "line": 142
+        },
+        {
+          "name": "t_su_sto_cnt",
+          "dir": "input",
+          "width": "[15:0]",
+          "type": "",
+          "unpacked": "",
+          "line": 142
+        },
+        {
+          "name": "t_buf_cnt",
+          "dir": "input",
+          "width": "[15:0]",
+          "type": "",
+          "unpacked": "",
+          "line": 142
+        },
+        {
+          "name": "cmd",
+          "dir": "input",
+          "width": "[ 3:0]",
+          "type": "",
+          "unpacked": "",
+          "line": 142
+        },
+        {
+          "name": "cmd_ack",
+          "dir": "output",
+          "width": "",
+          "type": "reg",
+          "unpacked": "",
+          "line": 142
+        },
+        {
+          "name": "busy",
+          "dir": "output",
+          "width": "",
+          "type": "reg",
+          "unpacked": "",
+          "line": 142
+        },
+        {
+          "name": "al",
+          "dir": "output",
+          "width": "",
+          "type": "reg",
+          "unpacked": "",
+          "line": 142
+        },
+        {
+          "name": "din",
+          "dir": "input",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 142
+        },
+        {
+          "name": "dout",
+          "dir": "output",
+          "width": "",
+          "type": "reg",
+          "unpacked": "",
+          "line": 142
+        },
+        {
+          "name": "scl_i",
+          "dir": "input",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 142
+        },
+        {
+          "name": "scl_o",
+          "dir": "output",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 142
+        },
+        {
+          "name": "scl_oen",
+          "dir": "output",
+          "width": "",
+          "type": "reg",
+          "unpacked": "",
+          "line": 142
+        },
+        {
+          "name": "sda_i",
+          "dir": "input",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 142
+        },
+        {
+          "name": "sda_o",
+          "dir": "output",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 142
+        },
+        {
+          "name": "sda_oen",
+          "dir": "output",
+          "width": "",
+          "type": "reg",
+          "unpacked": "",
+          "line": 142
+        }
+      ],
+      "instances": [],
+      "lines": 501,
+      "child_modules": []
+    },
+    "i2c_master_byte_ctrl": {
+      "name": "i2c_master_byte_ctrl",
+      "file": "i2c_master_byte_ctrl.sv",
+      "line": 73,
+      "params": [
+        {
+          "name": "ST_IDLE",
+          "default": "5'b0_0000",
+          "kind": "parameter"
+        },
+        {
+          "name": "ST_START",
+          "default": "5'b0_0001",
+          "kind": "parameter"
+        },
+        {
+          "name": "ST_READ",
+          "default": "5'b0_0010",
+          "kind": "parameter"
+        },
+        {
+          "name": "ST_WRITE",
+          "default": "5'b0_0100",
+          "kind": "parameter"
+        },
+        {
+          "name": "ST_ACK",
+          "default": "5'b0_1000",
+          "kind": "parameter"
+        },
+        {
+          "name": "ST_STOP",
+          "default": "5'b1_0000",
+          "kind": "parameter"
+        }
+      ],
+      "ports": [
+        {
+          "name": "clk",
+          "dir": "input",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 82
+        },
+        {
+          "name": "nReset",
+          "dir": "input",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 83
+        },
+        {
+          "name": "ena",
+          "dir": "input",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 84
+        },
+        {
+          "name": "clk_cnt",
+          "dir": "input",
+          "width": "[15:0]",
+          "type": "",
+          "unpacked": "",
+          "line": 86
+        },
+        {
+          "name": "timing_en",
+          "dir": "input",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 87
+        },
+        {
+          "name": "t_low_cnt",
+          "dir": "input",
+          "width": "[15:0]",
+          "type": "",
+          "unpacked": "",
+          "line": 88
+        },
+        {
+          "name": "t_high_cnt",
+          "dir": "input",
+          "width": "[15:0]",
+          "type": "",
+          "unpacked": "",
+          "line": 89
+        },
+        {
+          "name": "t_hd_sta_cnt",
+          "dir": "input",
+          "width": "[15:0]",
+          "type": "",
+          "unpacked": "",
+          "line": 90
+        },
+        {
+          "name": "t_su_sta_cnt",
+          "dir": "input",
+          "width": "[15:0]",
+          "type": "",
+          "unpacked": "",
+          "line": 91
+        },
+        {
+          "name": "t_hd_dat_cnt",
+          "dir": "input",
+          "width": "[15:0]",
+          "type": "",
+          "unpacked": "",
+          "line": 92
+        },
+        {
+          "name": "t_su_sto_cnt",
+          "dir": "input",
+          "width": "[15:0]",
+          "type": "",
+          "unpacked": "",
+          "line": 93
+        },
+        {
+          "name": "t_buf_cnt",
+          "dir": "input",
+          "width": "[15:0]",
+          "type": "",
+          "unpacked": "",
+          "line": 94
+        },
+        {
+          "name": "start",
+          "dir": "input",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 97
+        },
+        {
+          "name": "stop",
+          "dir": "input",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 98
+        },
+        {
+          "name": "read",
+          "dir": "input",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 99
+        },
+        {
+          "name": "write",
+          "dir": "input",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 100
+        },
+        {
+          "name": "ack_in",
+          "dir": "input",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 101
+        },
+        {
+          "name": "din",
+          "dir": "input",
+          "width": "[7:0]",
+          "type": "",
+          "unpacked": "",
+          "line": 102
+        },
+        {
+          "name": "cmd_ack",
+          "dir": "output",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 105
+        },
+        {
+          "name": "ack_out",
+          "dir": "output",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 107
+        },
+        {
+          "name": "dout",
+          "dir": "output",
+          "width": "[7:0]",
+          "type": "",
+          "unpacked": "",
+          "line": 111
+        },
+        {
+          "name": "i2c_busy",
+          "dir": "output",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 109
+        },
+        {
+          "name": "i2c_al",
+          "dir": "output",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 110
+        },
+        {
+          "name": "scl_i",
+          "dir": "input",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 114
+        },
+        {
+          "name": "scl_o",
+          "dir": "output",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 115
+        },
+        {
+          "name": "scl_oen",
+          "dir": "output",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 116
+        },
+        {
+          "name": "sda_i",
+          "dir": "input",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 117
+        },
+        {
+          "name": "sda_o",
+          "dir": "output",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 118
+        },
+        {
+          "name": "sda_oen",
+          "dir": "output",
+          "width": "",
+          "type": "",
+          "unpacked": "",
+          "line": 119
+        }
+      ],
+      "instances": [
+        {
+          "inst": "bit_controller",
+          "module": "i2c_master_bit_ctrl",
+          "file": "i2c_master_byte_ctrl.sv",
+          "line": 153,
+          "param_overrides": [],
+          "array": "",
+          "generate": [],
+          "connections": [
+            {
+              "port": "clk",
+              "expr": "clk"
+            },
+            {
+              "port": "nReset",
+              "expr": "nReset"
+            },
+            {
+              "port": "ena",
+              "expr": "ena"
+            },
+            {
+              "port": "clk_cnt",
+              "expr": "clk_cnt"
+            },
+            {
+              "port": "timing_en",
+              "expr": "timing_en"
+            },
+            {
+              "port": "t_low_cnt",
+              "expr": "t_low_cnt"
+            },
+            {
+              "port": "t_high_cnt",
+              "expr": "t_high_cnt"
+            },
+            {
+              "port": "t_hd_sta_cnt",
+              "expr": "t_hd_sta_cnt"
+            },
+            {
+              "port": "t_su_sta_cnt",
+              "expr": "t_su_sta_cnt"
+            },
+            {
+              "port": "t_hd_dat_cnt",
+              "expr": "t_hd_dat_cnt"
+            },
+            {
+              "port": "t_su_sto_cnt",
+              "expr": "t_su_sto_cnt"
+            },
+            {
+              "port": "t_buf_cnt",
+              "expr": "t_buf_cnt"
+            },
+            {
+              "port": "cmd",
+              "expr": "core_cmd"
+            },
+            {
+              "port": "cmd_ack",
+              "expr": "core_ack"
+            },
+            {
+              "port": "busy",
+              "expr": "i2c_busy"
+            },
+            {
+              "port": "al",
+              "expr": "i2c_al"
+            },
+            {
+              "port": "din",
+              "expr": "core_txd"
+            },
+            {
+              "port": "dout",
+              "expr": "core_rxd"
+            },
+            {
+              "port": "scl_i",
+              "expr": "scl_i"
+            },
+            {
+              "port": "scl_o",
+              "expr": "scl_o"
+            },
+            {
+              "port": "scl_oen",
+              "expr": "scl_oen"
+            },
+            {
+              "port": "sda_i",
+              "expr": "sda_i"
+            },
+            {
+              "port": "sda_o",
+              "expr": "sda_o"
+            },
+            {
+              "port": "sda_oen",
+              "expr": "sda_oen"
+            }
+          ]
+        }
+      ],
+      "lines": 305,
+      "child_modules": [
+        "i2c_master_bit_ctrl"
+      ]
+    },
+    "i2c_slave_ctrl": {
+      "name": "i2c_slave_ctrl",
+      "file": "i2c_slave_ctrl.sv",
+      "line": 19,
+      "params": [],
+      "ports": [
+        {
+          "name": "clk",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 20
+        },
+        {
+          "name": "nReset",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 20
+        },
+        {
+          "name": "ena",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 20
+        },
+        {
+          "name": "stretch_en",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 20
+        },
+        {
+          "name": "general_call_en",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 20
+        },
+        {
+          "name": "addr_10bit_en",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 20
+        },
+        {
+          "name": "slave_addr",
+          "dir": "input",
+          "width": "[9:0]",
+          "type": "logic",
+          "unpacked": "",
+          "line": 20
+        },
+        {
+          "name": "tx_data",
+          "dir": "input",
+          "width": "[7:0]",
+          "type": "logic",
+          "unpacked": "",
+          "line": 20
+        },
+        {
+          "name": "tx_valid",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 20
+        },
+        {
+          "name": "rx_pending",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 20
+        },
+        {
+          "name": "rx_data",
+          "dir": "output",
+          "width": "[7:0]",
+          "type": "logic",
+          "unpacked": "",
+          "line": 20
+        },
+        {
+          "name": "scl_i",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 20
+        },
+        {
+          "name": "sda_i",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 20
+        },
+        {
+          "name": "scl_oen",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 20
+        },
+        {
+          "name": "sda_oen",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 20
+        },
+        {
+          "name": "addressed",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 20
+        },
+        {
+          "name": "direction",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 20
+        },
+        {
+          "name": "address_match_pulse",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 20
+        },
+        {
+          "name": "general_call_pulse",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 20
+        },
+        {
+          "name": "addr_10_match_pulse",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 20
+        },
+        {
+          "name": "rx_valid_pulse",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 20
+        },
+        {
+          "name": "tx_done_pulse",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 20
+        },
+        {
+          "name": "stop_pulse",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 20
+        },
+        {
+          "name": "master_nack_pulse",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 20
+        },
+        {
+          "name": "tx_load_pulse",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 20
+        },
+        {
+          "name": "stretch_pulse",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 20
+        }
+      ],
+      "instances": [],
+      "lines": 535,
+      "child_modules": []
+    },
+    "i2c_ufm_ctrl": {
+      "name": "i2c_ufm_ctrl",
+      "file": "i2c_ufm_ctrl.sv",
+      "line": 17,
+      "params": [],
+      "ports": [
+        {
+          "name": "clk",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 17
+        },
+        {
+          "name": "nreset",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 17
+        },
+        {
+          "name": "ena",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 17
+        },
+        {
+          "name": "cmd_start",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 17
+        },
+        {
+          "name": "cmd_stop",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 17
+        },
+        {
+          "name": "cmd_write",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 17
+        },
+        {
+          "name": "tx_data",
+          "dir": "input",
+          "width": "[7:0]",
+          "type": "logic",
+          "unpacked": "",
+          "line": 17
+        },
+        {
+          "name": "t_low_cnt",
+          "dir": "input",
+          "width": "[15:0]",
+          "type": "logic",
+          "unpacked": "",
+          "line": 17
+        },
+        {
+          "name": "t_high_cnt",
+          "dir": "input",
+          "width": "[15:0]",
+          "type": "logic",
+          "unpacked": "",
+          "line": 17
+        },
+        {
+          "name": "t_hd_sta_cnt",
+          "dir": "input",
+          "width": "[15:0]",
+          "type": "logic",
+          "unpacked": "",
+          "line": 17
+        },
+        {
+          "name": "t_su_sta_cnt",
+          "dir": "input",
+          "width": "[15:0]",
+          "type": "logic",
+          "unpacked": "",
+          "line": 17
+        },
+        {
+          "name": "t_hd_dat_cnt",
+          "dir": "input",
+          "width": "[15:0]",
+          "type": "logic",
+          "unpacked": "",
+          "line": 17
+        },
+        {
+          "name": "t_su_sto_cnt",
+          "dir": "input",
+          "width": "[15:0]",
+          "type": "logic",
+          "unpacked": "",
+          "line": 17
+        },
+        {
+          "name": "t_buf_cnt",
+          "dir": "input",
+          "width": "[15:0]",
+          "type": "logic",
+          "unpacked": "",
+          "line": 17
+        },
+        {
+          "name": "cmd_done",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 17
+        },
+        {
+          "name": "busy",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 17
+        },
+        {
+          "name": "scl_o",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 17
+        },
+        {
+          "name": "sda_o",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 17
+        }
+      ],
+      "instances": [],
+      "lines": 234,
+      "child_modules": []
+    },
+    "m_fpt_i2c_dma_cdc": {
+      "name": "m_fpt_i2c_dma_cdc",
+      "file": "m_fpt_i2c_dma_cdc.sv",
+      "line": 21,
+      "params": [],
+      "ports": [
+        {
+          "name": "i_i2c_clk",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 21
+        },
+        {
+          "name": "i_i2c_rst_n",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 21
+        },
+        {
+          "name": "i_dma_aclk",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 21
+        },
+        {
+          "name": "i_dma_areset_n",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 21
+        },
+        {
+          "name": "i_core_tx_req",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 21
+        },
+        {
+          "name": "i_core_rx_req",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 21
+        },
+        {
+          "name": "o_core_tx_clr",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 21
+        },
+        {
+          "name": "o_core_rx_clr",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 21
+        },
+        {
+          "name": "o_dma_tx_req",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 21
+        },
+        {
+          "name": "o_dma_rx_req",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 21
+        },
+        {
+          "name": "i_dma_tx_clr",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 21
+        },
+        {
+          "name": "i_dma_rx_clr",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 21
+        }
+      ],
+      "instances": [
+        {
+          "inst": "u_tx",
+          "module": "m_fpt_i2c_dma_cdc_channel",
+          "file": "m_fpt_i2c_dma_cdc.sv",
+          "line": 36,
+          "param_overrides": [],
+          "array": "",
+          "generate": [],
+          "connections": [
+            {
+              "port": "i_i2c_clk",
+              "expr": "i_i2c_clk"
+            },
+            {
+              "port": "i_i2c_rst_n",
+              "expr": "i_i2c_rst_n"
+            },
+            {
+              "port": "i_dma_aclk",
+              "expr": "i_dma_aclk"
+            },
+            {
+              "port": "i_dma_areset_n",
+              "expr": "i_dma_areset_n"
+            },
+            {
+              "port": "i_core_req",
+              "expr": "i_core_tx_req"
+            },
+            {
+              "port": "o_core_clr",
+              "expr": "o_core_tx_clr"
+            },
+            {
+              "port": "o_dma_req",
+              "expr": "o_dma_tx_req"
+            },
+            {
+              "port": "i_dma_clr",
+              "expr": "i_dma_tx_clr"
+            }
+          ]
+        },
+        {
+          "inst": "u_rx",
+          "module": "m_fpt_i2c_dma_cdc_channel",
+          "file": "m_fpt_i2c_dma_cdc.sv",
+          "line": 47,
+          "param_overrides": [],
+          "array": "",
+          "generate": [],
+          "connections": [
+            {
+              "port": "i_i2c_clk",
+              "expr": "i_i2c_clk"
+            },
+            {
+              "port": "i_i2c_rst_n",
+              "expr": "i_i2c_rst_n"
+            },
+            {
+              "port": "i_dma_aclk",
+              "expr": "i_dma_aclk"
+            },
+            {
+              "port": "i_dma_areset_n",
+              "expr": "i_dma_areset_n"
+            },
+            {
+              "port": "i_core_req",
+              "expr": "i_core_rx_req"
+            },
+            {
+              "port": "o_core_clr",
+              "expr": "o_core_rx_clr"
+            },
+            {
+              "port": "o_dma_req",
+              "expr": "o_dma_rx_req"
+            },
+            {
+              "port": "i_dma_clr",
+              "expr": "i_dma_rx_clr"
+            }
+          ]
+        }
+      ],
+      "lines": 38,
+      "child_modules": [
+        "m_fpt_i2c_dma_cdc_channel"
+      ]
+    },
+    "m_fpt_i2c_dma_cdc_channel": {
+      "name": "m_fpt_i2c_dma_cdc_channel",
+      "file": "m_fpt_i2c_dma_cdc.sv",
+      "line": 60,
+      "params": [],
+      "ports": [
+        {
+          "name": "i_i2c_clk",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 60
+        },
+        {
+          "name": "i_i2c_rst_n",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 60
+        },
+        {
+          "name": "i_dma_aclk",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 60
+        },
+        {
+          "name": "i_dma_areset_n",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 60
+        },
+        {
+          "name": "i_core_req",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 60
+        },
+        {
+          "name": "o_core_clr",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 60
+        },
+        {
+          "name": "o_dma_req",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 60
+        },
+        {
+          "name": "i_dma_clr",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 60
+        }
+      ],
+      "instances": [],
+      "lines": 130,
+      "child_modules": []
+    },
+    "m_fpt_i2c_misc": {
+      "name": "m_fpt_i2c_misc",
+      "file": "m_fpt_i2c_misc.sv",
+      "line": 22,
+      "params": [],
+      "ports": [
+        {
+          "name": "i_i2c_pad_scl_oen_n",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 22
+        },
+        {
+          "name": "i_i2c_pad_sda_oen_n",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 22
+        },
+        {
+          "name": "o_i2c_pad_scl_oe",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 22
+        },
+        {
+          "name": "o_i2c_pad_sda_oe",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 22
+        }
+      ],
+      "instances": [],
+      "lines": 11,
+      "child_modules": []
+    },
+    "m_fpt_i2c_wrap": {
+      "name": "m_fpt_i2c_wrap",
+      "file": "m_fpt_i2c_wrap.sv",
+      "line": 30,
+      "params": [
+        {
+          "name": "PARA_APB_ADDR_WIDTH",
+          "default": "16",
+          "kind": "parameter"
+        }
+      ],
+      "ports": [
+        {
+          "name": "o_i2c_pad_scl_oe",
+          "dir": "output",
+          "width": "",
+          "type": "wire",
+          "unpacked": "",
+          "line": 32
+        },
+        {
+          "name": "o_i2c_pad_sda_oe",
+          "dir": "output",
+          "width": "",
+          "type": "wire",
+          "unpacked": "",
+          "line": 32
+        },
+        {
+          "name": "o_i2c_dma_tx_req",
+          "dir": "output",
+          "width": "",
+          "type": "wire",
+          "unpacked": "",
+          "line": 32
+        },
+        {
+          "name": "o_i2c_dma_rx_req",
+          "dir": "output",
+          "width": "",
+          "type": "wire",
+          "unpacked": "",
+          "line": 32
+        },
+        {
+          "name": "i_i2c_dma_aclk",
+          "dir": "input",
+          "width": "",
+          "type": "wire",
+          "unpacked": "",
+          "line": 32
+        },
+        {
+          "name": "i_i2c_dma_areset_n",
+          "dir": "input",
+          "width": "",
+          "type": "wire",
+          "unpacked": "",
+          "line": 32
+        },
+        {
+          "name": "i_i2c_dma_tx_clr",
+          "dir": "input",
+          "width": "",
+          "type": "wire",
+          "unpacked": "",
+          "line": 32
+        },
+        {
+          "name": "i_i2c_dma_rx_clr",
+          "dir": "input",
+          "width": "",
+          "type": "wire",
+          "unpacked": "",
+          "line": 32
+        },
+        {
+          "name": "i_i2c_apb_paddr",
+          "dir": "input",
+          "width": "[PARA_APB_ADDR_WIDTH-1:0]",
+          "type": "logic",
+          "unpacked": "",
+          "line": 32
+        },
+        {
+          "name": "i_i2c_apb_penable",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 32
+        },
+        {
+          "name": "i_i2c_apb_psel",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 32
+        },
+        {
+          "name": "i_i2c_apb_pwdata",
+          "dir": "input",
+          "width": "[31:0]",
+          "type": "logic",
+          "unpacked": "",
+          "line": 32
+        },
+        {
+          "name": "i_i2c_apb_pwrite",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 32
+        },
+        {
+          "name": "i_i2c_clk",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 32
+        },
+        {
+          "name": "i_i2c_pad_scl",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 32
+        },
+        {
+          "name": "i_i2c_pad_sda",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 32
+        },
+        {
+          "name": "i_i2c_rst_n",
+          "dir": "input",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 32
+        },
+        {
+          "name": "o_i2c_apb_prdata",
+          "dir": "output",
+          "width": "[31:0]",
+          "type": "logic",
+          "unpacked": "",
+          "line": 32
+        },
+        {
+          "name": "o_i2c_apb_pready",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 32
+        },
+        {
+          "name": "o_i2c_apb_pslverr",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 32
+        },
+        {
+          "name": "o_i2c_int",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 32
+        },
+        {
+          "name": "o_i2c_pad_scl",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 32
+        },
+        {
+          "name": "o_i2c_pad_sda",
+          "dir": "output",
+          "width": "",
+          "type": "logic",
+          "unpacked": "",
+          "line": 32
+        }
+      ],
+      "instances": [
+        {
+          "inst": "u_apb_i2c",
+          "module": "apb_i2c",
+          "file": "m_fpt_i2c_wrap.sv",
+          "line": 104,
+          "param_overrides": [
+            {
+              "name": "APB_ADDR_WIDTH",
+              "value": "PARA_APB_ADDR_WIDTH"
+            }
+          ],
+          "array": "",
+          "generate": [],
+          "connections": [
+            {
+              "port": "PRDATA",
+              "expr": "o_i2c_apb_prdata[31:0]"
+            },
+            {
+              "port": "PREADY",
+              "expr": "o_i2c_apb_pready"
+            },
+            {
+              "port": "PSLVERR",
+              "expr": "o_i2c_apb_pslverr"
+            },
+            {
+              "port": "interrupt_o",
+              "expr": "o_i2c_int"
+            },
+            {
+              "port": "dma_tx_req_o",
+              "expr": "w_core_dma_tx_req"
+            },
+            {
+              "port": "dma_rx_req_o",
+              "expr": "w_core_dma_rx_req"
+            },
+            {
+              "port": "scl_pad_o",
+              "expr": "o_i2c_pad_scl"
+            },
+            {
+              "port": "scl_padoen_o",
+              "expr": "w_i2c_pad_scl_oen_n"
+            },
+            {
+              "port": "sda_pad_o",
+              "expr": "o_i2c_pad_sda"
+            },
+            {
+              "port": "sda_padoen_o",
+              "expr": "w_i2c_pad_sda_oen_n"
+            },
+            {
+              "port": "HCLK",
+              "expr": "i_i2c_clk"
+            },
+            {
+              "port": "HRESETn",
+              "expr": "i_i2c_rst_n"
+            },
+            {
+              "port": "PADDR",
+              "expr": "i_i2c_apb_paddr[PARA_APB_ADDR_WIDTH-1:0]"
+            },
+            {
+              "port": "PWDATA",
+              "expr": "i_i2c_apb_pwdata[31:0]"
+            },
+            {
+              "port": "PWRITE",
+              "expr": "i_i2c_apb_pwrite"
+            },
+            {
+              "port": "PSEL",
+              "expr": "i_i2c_apb_psel"
+            },
+            {
+              "port": "PENABLE",
+              "expr": "i_i2c_apb_penable"
+            },
+            {
+              "port": "dma_tx_clr_i",
+              "expr": "w_core_dma_tx_clr"
+            },
+            {
+              "port": "dma_rx_clr_i",
+              "expr": "w_core_dma_rx_clr"
+            },
+            {
+              "port": "scl_pad_i",
+              "expr": "i_i2c_pad_scl"
+            },
+            {
+              "port": "sda_pad_i",
+              "expr": "i_i2c_pad_sda"
+            }
+          ]
+        },
+        {
+          "inst": "u_fpt_i2c_dma_cdc",
+          "module": "m_fpt_i2c_dma_cdc",
+          "file": "m_fpt_i2c_wrap.sv",
+          "line": 132,
+          "param_overrides": [],
+          "array": "",
+          "generate": [],
+          "connections": [
+            {
+              "port": "i_i2c_clk",
+              "expr": "i_i2c_clk"
+            },
+            {
+              "port": "i_i2c_rst_n",
+              "expr": "i_i2c_rst_n"
+            },
+            {
+              "port": "i_dma_aclk",
+              "expr": "i_i2c_dma_aclk"
+            },
+            {
+              "port": "i_dma_areset_n",
+              "expr": "i_i2c_dma_areset_n"
+            },
+            {
+              "port": "i_core_tx_req",
+              "expr": "w_core_dma_tx_req"
+            },
+            {
+              "port": "i_core_rx_req",
+              "expr": "w_core_dma_rx_req"
+            },
+            {
+              "port": "o_core_tx_clr",
+              "expr": "w_core_dma_tx_clr"
+            },
+            {
+              "port": "o_core_rx_clr",
+              "expr": "w_core_dma_rx_clr"
+            },
+            {
+              "port": "o_dma_tx_req",
+              "expr": "o_i2c_dma_tx_req"
+            },
+            {
+              "port": "o_dma_rx_req",
+              "expr": "o_i2c_dma_rx_req"
+            },
+            {
+              "port": "i_dma_tx_clr",
+              "expr": "i_i2c_dma_tx_clr"
+            },
+            {
+              "port": "i_dma_rx_clr",
+              "expr": "i_i2c_dma_rx_clr"
+            }
+          ]
+        },
+        {
+          "inst": "u_fpt_i2c_misc",
+          "module": "m_fpt_i2c_misc",
+          "file": "m_fpt_i2c_wrap.sv",
+          "line": 147,
+          "param_overrides": [],
+          "array": "",
+          "generate": [],
+          "connections": [
+            {
+              "port": "i_i2c_pad_scl_oen_n",
+              "expr": "w_i2c_pad_scl_oen_n"
+            },
+            {
+              "port": "i_i2c_pad_sda_oen_n",
+              "expr": "w_i2c_pad_sda_oen_n"
+            },
+            {
+              "port": "o_i2c_pad_scl_oe",
+              "expr": "o_i2c_pad_scl_oe"
+            },
+            {
+              "port": "o_i2c_pad_sda_oe",
+              "expr": "o_i2c_pad_sda_oe"
+            }
+          ]
+        }
+      ],
+      "lines": 125,
+      "child_modules": [
+        "apb_i2c",
+        "m_fpt_i2c_dma_cdc",
+        "m_fpt_i2c_misc"
+      ]
+    }
+  },
+  "unreachable_modules": []
+}

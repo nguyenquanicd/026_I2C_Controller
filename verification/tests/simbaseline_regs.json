@@ -1,0 +1,742 @@
+{
+ "module": "m_vlsit_csr_i2c",
+ "prefix": "i2c",
+ "async": 0,
+ "registers": [
+  {
+   "name": "i2c_pre",
+   "offset": "0x00",
+   "description": "I2C clock prescale register. Sets the SCL clock divider of the legacy timing mode.",
+   "fields": [
+    {
+     "name": "prescale",
+     "bits": "[15:0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Clock prescale value. Divides the register clock to form four SCL phases per bit in the legacy timing mode and sets the legacy input filter period.\n\nUsage: Software writes it before it sets en of i2c_ctrl; the value is ignored for bit timing when timing_en of i2c_ctrl is 1.\n\nValues:\n0x0000 to 0xFFFF prescale value.\n\nUnit: register clock cycles.\n\nLimits: The SCL frequency is the register clock divided by 4 x (value + 1): the bit controller has four states per bit and the byte controller header calls this value 4x SCL (inference).."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:16]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "i2c_ctrl",
+   "offset": "0x04",
+   "description": "I2C control register. Enables the core, the interrupt and the timing and UFm modes.",
+   "fields": [
+    {
+     "name": "spare",
+     "bits": "[3:0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Unused control bits. The bits are stored and read back but no logic uses them.\n\nUsage: Software leaves them at zero.\n\nValues:\n0x0 reset value;;\n0x1 to 0xF stored, no effect.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "ufm",
+     "bits": "[4]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Ultra Fast-mode select. Selects the push-pull unidirectional master of i2c_ufm_ctrl instead of the open-drain master.\n\nUsage: Software changes it only while en is 0; a write while en is 1 keeps the old value.\n\nValues:\n0x0 open-drain master and slave (reset value);;\n0x1 Ultra Fast-mode push-pull master.\n\nUnit: none.\n\nLimits: Changes are ignored while en is 1.."
+    },
+    {
+     "name": "timing_en",
+     "bits": "[5]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Programmable timing enable. Selects the timing registers i2c_tlow to i2c_tsp instead of the prescale register for the bit timing and the input filter.\n\nUsage: Software sets it together with the timing registers before it sets en.\n\nValues:\n0x0 legacy prescaler timing (reset value);;\n0x1 programmable timing registers.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "ien",
+     "bits": "[6]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Interrupt enable. Lets the pending flag irq of i2c_status drive the interrupt output.\n\nUsage: Software sets it when it uses interrupts and clears the flag with iack of i2c_cmd.\n\nValues:\n0x0 interrupt output low (reset value);;\n0x1 interrupt output follows irq.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "en",
+     "bits": "[7]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Core enable. Enables the input filter, the master or UFm controller and, with slave_en, the slave controller. Commands written while it is 0 are ignored.\n\nUsage: Software sets it after it programs the prescale or timing registers.\n\nValues:\n0x0 core disabled (reset value);;\n0x1 core enabled.\n\nUnit: none.\n\nLimits: None.."
+    }
+   ]
+  },
+  {
+   "name": "i2c_rx",
+   "offset": "0x08",
+   "description": "I2C receive register. Returns the last received byte or pops the RX FIFO.",
+   "fields": [
+    {
+     "name": "data",
+     "bits": "[7:0]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Received data. Without the RX FIFO it returns the slave byte when the slave is enabled in single-role mode or when the last RX came from the slave, otherwise the master byte; with the RX FIFO a read returns the oldest byte and pops it.\n\nUsage: Software reads it after irq or after rx_empty of i2c_fifo_status is 0.\n\nValues:\n0x00 to 0xFF received byte; 0x00 when the RX FIFO is empty.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:8]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "i2c_status",
+   "offset": "0x0C",
+   "description": "I2C status register. Reports acknowledge, bus busy, arbitration lost, transfer in progress and the interrupt flag.",
+   "fields": [
+    {
+     "name": "irq",
+     "bits": "[0]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Interrupt pending flag. Set when a master command completes, arbitration is lost, a slave event occurs or a FIFO watermark is reached; cleared by iack of i2c_cmd.\n\nUsage: Software reads it in the interrupt handler or polls it, then writes iack.\n\nValues:\n0x0 no event pending (reset value);;\n0x1 event pending.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "tip",
+     "bits": "[1]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Transfer in progress. Follows the read or write command bit of i2c_cmd, so it is 1 from the command write until the byte completes.\n\nUsage: Software polls it when it does not use interrupts.\n\nValues:\n0x0 no byte transfer;;\n0x1 byte transfer running.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "reserved",
+     "bits": "[4:2]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    },
+    {
+     "name": "al",
+     "bits": "[5]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Arbitration lost. Set when the master loses arbitration or sees a STOP it did not request; cleared when software writes a command with sta set.\n\nUsage: Software checks it after a command ends.\n\nValues:\n0x0 no arbitration loss (reset value);;\n0x1 arbitration lost.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "busy",
+     "bits": "[6]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Bus busy. Set at a START condition on the filtered bus and cleared at a STOP condition; in UFm mode it comes from the UFm controller.\n\nUsage: Software checks it before it starts a transfer on a multi-master bus.\n\nValues:\n0x0 bus free (reset value);;\n0x1 bus busy.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "rxack",
+     "bits": "[7]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Received acknowledge. The acknowledge bit that the addressed device returned for the last written byte; 1 means no acknowledge. Always 1 in UFm mode.\n\nUsage: Software reads it after each write byte completes.\n\nValues:\n0x0 acknowledge received;;\n0x1 no acknowledge received.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:8]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "i2c_tx",
+   "offset": "0x10",
+   "description": "I2C transmit register. Holds the next byte to send or pushes it into the TX FIFO.",
+   "fields": [
+    {
+     "name": "data",
+     "bits": "[7:0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Transmit data. In the master it is the byte or the address with the R/W bit that the next write command sends; in the slave it is the byte for the next read from a master; with the TX FIFO a write pushes the byte.\n\nUsage: Software writes it before the write command of i2c_cmd; with the FIFO it writes ahead of time.\n\nValues:\n0x00 to 0xFF data byte.\n\nUnit: none.\n\nLimits: A write to a full TX FIFO is dropped without any indication.."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:8]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "i2c_cmd",
+   "offset": "0x14",
+   "description": "I2C command register. Starts a master START, STOP, read or write step and acknowledges the interrupt.",
+   "fields": [
+    {
+     "name": "iack",
+     "bits": "[0]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Interrupt acknowledge. Writing 1 clears irq of i2c_status; the bit clears itself.\n\nUsage: Software writes it in the interrupt handler, usually together with the next command.\n\nValues:\n0x0 no action (reset value);;\n0x1 clear irq.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "reserved",
+     "bits": "[2:1]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    },
+    {
+     "name": "ack",
+     "bits": "[3]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Acknowledge control. The value that the master sends in the acknowledge slot of a read byte; 1 sends no acknowledge. The value is kept between commands.\n\nUsage: Software sets it to 1 together with the last read byte.\n\nValues:\n0x0 send acknowledge (reset value);;\n0x1 send no acknowledge.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "wr",
+     "bits": "[4]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Write command. Sends the byte of i2c_tx (or the TX FIFO head) and reads the acknowledge; cleared by hardware when the byte completes.\n\nUsage: Software writes it once per byte; it is ignored when the TX FIFO is enabled and empty.\n\nValues:\n0x0 no action (reset value);;\n0x1 write one byte.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "rd",
+     "bits": "[5]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "Read command. Receives one byte and sends the acknowledge of ack; cleared by hardware when the byte completes.\n\nUsage: Software writes it once per byte.\n\nValues:\n0x0 no action (reset value);;\n0x1 read one byte.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "sto",
+     "bits": "[6]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "STOP command. Sends a STOP condition after the acknowledge slot of the current byte, or alone when no read or write bit is set; cleared by hardware.\n\nUsage: Software writes it with the last byte of a transfer.\n\nValues:\n0x0 no action (reset value);;\n0x1 send STOP.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "sta",
+     "bits": "[7]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "START command. Sends a START or repeated START condition before the byte; cleared by hardware.\n\nUsage: Software writes it with the write command of the address byte.\n\nValues:\n0x0 no action (reset value);;\n0x1 send START.\n\nUnit: none.\n\nLimits: None.."
+    }
+   ]
+  },
+  {
+   "name": "i2c_tlow",
+   "offset": "0x18",
+   "description": "I2C SCL low period register. Programs the SCL low period when timing_en of i2c_ctrl is 1.",
+   "fields": [
+    {
+     "name": "cnt",
+     "bits": "[15:0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Programmed SCL low period. Register clock cycles minus one, used only in programmable timing mode.\n\nUsage: Software writes it before it sets en and timing_en of i2c_ctrl.\n\nValues:\n0x0000 to 0xFFFF cycles minus one.\n\nUnit: register clock cycles.\n\nLimits: The bit controller raises very small values to its internal minimum.."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:16]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "i2c_thigh",
+   "offset": "0x1C",
+   "description": "I2C SCL high period register. Programs the SCL high period when timing_en of i2c_ctrl is 1.",
+   "fields": [
+    {
+     "name": "cnt",
+     "bits": "[15:0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Programmed SCL high period. Register clock cycles minus one, used only in programmable timing mode.\n\nUsage: Software writes it before it sets en and timing_en of i2c_ctrl.\n\nValues:\n0x0000 to 0xFFFF cycles minus one.\n\nUnit: register clock cycles.\n\nLimits: The bit controller raises very small values to its internal minimum.."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:16]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "i2c_thd_sta",
+   "offset": "0x20",
+   "description": "I2C START hold period register. Programs the START hold period when timing_en of i2c_ctrl is 1.",
+   "fields": [
+    {
+     "name": "cnt",
+     "bits": "[15:0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Programmed START hold period. Register clock cycles minus one, used only in programmable timing mode.\n\nUsage: Software writes it before it sets en and timing_en of i2c_ctrl.\n\nValues:\n0x0000 to 0xFFFF cycles minus one.\n\nUnit: register clock cycles.\n\nLimits: The bit controller raises very small values to its internal minimum.."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:16]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "i2c_tsu_sta",
+   "offset": "0x24",
+   "description": "I2C repeated START setup period register. Programs the repeated START setup period when timing_en of i2c_ctrl is 1.",
+   "fields": [
+    {
+     "name": "cnt",
+     "bits": "[15:0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Programmed repeated START setup period. Register clock cycles minus one, used only in programmable timing mode.\n\nUsage: Software writes it before it sets en and timing_en of i2c_ctrl.\n\nValues:\n0x0000 to 0xFFFF cycles minus one.\n\nUnit: register clock cycles.\n\nLimits: The bit controller raises very small values to its internal minimum.."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:16]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "i2c_thd_dat",
+   "offset": "0x28",
+   "description": "I2C data hold period register. Programs the data hold period when timing_en of i2c_ctrl is 1.",
+   "fields": [
+    {
+     "name": "cnt",
+     "bits": "[15:0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Programmed data hold period. Register clock cycles minus one, used only in programmable timing mode.\n\nUsage: Software writes it before it sets en and timing_en of i2c_ctrl.\n\nValues:\n0x0000 to 0xFFFF cycles minus one.\n\nUnit: register clock cycles.\n\nLimits: The bit controller raises very small values to its internal minimum.."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:16]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "i2c_tsu_sto",
+   "offset": "0x2C",
+   "description": "I2C STOP setup period register. Programs the STOP setup period when timing_en of i2c_ctrl is 1.",
+   "fields": [
+    {
+     "name": "cnt",
+     "bits": "[15:0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Programmed STOP setup period. Register clock cycles minus one, used only in programmable timing mode.\n\nUsage: Software writes it before it sets en and timing_en of i2c_ctrl.\n\nValues:\n0x0000 to 0xFFFF cycles minus one.\n\nUnit: register clock cycles.\n\nLimits: The bit controller raises very small values to its internal minimum.."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:16]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "i2c_tbuf",
+   "offset": "0x30",
+   "description": "I2C bus free period register. Programs the bus free period when timing_en of i2c_ctrl is 1.",
+   "fields": [
+    {
+     "name": "cnt",
+     "bits": "[15:0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Programmed bus free period. Register clock cycles minus one, used only in programmable timing mode.\n\nUsage: Software writes it before it sets en and timing_en of i2c_ctrl.\n\nValues:\n0x0000 to 0xFFFF cycles minus one.\n\nUnit: register clock cycles.\n\nLimits: The bit controller raises very small values to its internal minimum.."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:16]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "i2c_tsp",
+   "offset": "0x34",
+   "description": "I2C input spike filter period register. Programs the input spike filter period when timing_en of i2c_ctrl is 1.",
+   "fields": [
+    {
+     "name": "cnt",
+     "bits": "[15:0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Programmed input spike filter period. Register clock cycles minus one, used only in programmable timing mode.\n\nUsage: Software writes it before it sets en and timing_en of i2c_ctrl.\n\nValues:\n0x0000 to 0xFFFF cycles minus one.\n\nUnit: register clock cycles.\n\nLimits: The bit controller raises very small values to its internal minimum.."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:16]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "i2c_slave_addr",
+   "offset": "0x38",
+   "description": "I2C slave address register. Holds the 7-bit or 10-bit address that the slave controller recognizes.",
+   "fields": [
+    {
+     "name": "addr",
+     "bits": "[9:0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Slave address. In 7-bit mode bits 6:0 are compared with the received address; in 10-bit mode bits 9:0 are used.\n\nUsage: Software writes it before it sets en of i2c_slave_ctrl.\n\nValues:\n0x000 to 0x3FF address.\n\nUnit: none.\n\nLimits: In 7-bit mode the value 0x00 never matches.."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:10]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "i2c_slave_ctrl",
+   "offset": "0x3C",
+   "description": "I2C slave control register. Enables the slave controller and selects its address and stretching options.",
+   "fields": [
+    {
+     "name": "en",
+     "bits": "[0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Slave enable. Enables the slave controller; with dual of this register 0 the master is disabled.\n\nUsage: Software sets it after it writes i2c_slave_addr.\n\nValues:\n0x0 slave disabled (reset value);;\n0x1 slave enabled.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "stretch",
+     "bits": "[1]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Clock stretching enable. The slave holds SCL low while it waits for TX data or while received data is pending.\n\nUsage: Software sets it when it cannot answer in time.\n\nValues:\n0x0 no stretching (reset value);;\n0x1 stretching enabled.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "gc",
+     "bits": "[2]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "General call enable. Lets the slave acknowledge the general call address 0x00 for writes.\n\nUsage: Software sets it before the master sends a general call.\n\nValues:\n0x0 general call ignored (reset value);;\n0x1 general call acknowledged.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "addr10",
+     "bits": "[3]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "10-bit address enable. Selects 10-bit address matching instead of 7-bit.\n\nUsage: Software sets it with the address in i2c_slave_addr.\n\nValues:\n0x0 7-bit address (reset value);;\n0x1 10-bit address.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "dual",
+     "bits": "[4]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "Dual-role enable. Lets the master and the slave work in the same core; the slave pauses while a local master transaction owns the bus.\n\nUsage: Software sets it together with en of this register.\n\nValues:\n0x0 single role (reset value);;\n0x1 dual role.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:5]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "i2c_slave_status",
+   "offset": "0x40",
+   "description": "I2C slave status register. Reports slave events and the live slave state.",
+   "fields": [
+    {
+     "name": "stretch_act",
+     "bits": "[0]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Stretch active. The slave holds SCL low now.\n\nUsage: Software reads it to see a waiting slave.\n\nValues:\n0x0 not stretching;;\n0x1 stretching.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "addr_match",
+     "bits": "[1]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Address match event. Set when the slave address matched; write 1 to clear.\n\nUsage: Software clears it in the slave handler.\n\nValues:\n0x0 no event;;\n0x1 event pending.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "dir",
+     "bits": "[2]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Last direction. The R/W bit of the last matched address; 1 is a read by the master.\n\nUsage: Software reads it to select the transmit or receive path.\n\nValues:\n0x0 master write;;\n0x1 master read.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "active",
+     "bits": "[3]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Slave active. The slave is addressed now.\n\nUsage: Software reads it to see an open transfer.\n\nValues:\n0x0 not addressed;;\n0x1 addressed.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "master_nack",
+     "bits": "[4]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Master no-acknowledge event. The master did not acknowledge a byte the slave sent; write 1 to clear.\n\nUsage: Software clears it after it reads the event.\n\nValues:\n0x0 no event;;\n0x1 event pending.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "stop_det",
+     "bits": "[5]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "STOP detected event. A STOP followed a transfer to this slave; write 1 to clear.\n\nUsage: Software clears it after it reads the event.\n\nValues:\n0x0 no event;;\n0x1 event pending.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "tx_done",
+     "bits": "[6]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Transmit done event. The slave sent a byte; write 1 to clear.\n\nUsage: Software clears it after it reads the event.\n\nValues:\n0x0 no event;;\n0x1 event pending.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "rx_valid",
+     "bits": "[7]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "Receive valid event. The slave received a byte; write 1 to clear. With the RX FIFO disabled the slave stretches or drops data while this bit is 1.\n\nUsage: Software reads i2c_rx and then clears it.\n\nValues:\n0x0 no byte;;\n0x1 byte pending.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "gc_match",
+     "bits": "[8]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "General call event. The slave matched the general call address; write 1 to clear.\n\nUsage: Software clears it after it reads the event.\n\nValues:\n0x0 no event;;\n0x1 event pending.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "addr10_match",
+     "bits": "[9]",
+     "type": "w1c",
+     "reset": "0x0",
+     "description": "10-bit match event. The slave matched a 10-bit address; write 1 to clear.\n\nUsage: Software clears it after it reads the event.\n\nValues:\n0x0 no event;;\n0x1 event pending.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:10]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "i2c_tx_fifo_ctrl",
+   "offset": "0x44",
+   "description": "I2C TX FIFO control register. Enables the TX FIFO, its DMA request and its watermark.",
+   "fields": [
+    {
+     "name": "en",
+     "bits": "[0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "TX FIFO enable. Selects the 8-byte TX FIFO instead of the single-byte register path.\n\nUsage: Software sets it before it uses the FIFO.\n\nValues:\n0x0 FIFO disabled (reset value);;\n0x1 FIFO enabled.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "flush",
+     "bits": "[1]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "TX FIFO flush. Writing 1 empties the FIFO and resets its pointers; the bit reads 0.\n\nUsage: Software writes it to discard data.\n\nValues:\n0x0 no action;;\n0x1 flush.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "dma",
+     "bits": "[2]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "TX DMA enable. Lets the FIFO drive the DMA request when en and the core enable are 1.\n\nUsage: Software sets it with the DMA channel setup.\n\nValues:\n0x0 no DMA request (reset value);;\n0x1 DMA request enabled.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "reserved",
+     "bits": "[3]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    },
+    {
+     "name": "wm",
+     "bits": "[7:4]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "TX watermark. TX: the level at or below which the watermark flag and the DMA request are active. RX: the level at or above which they are active.\n\nUsage: Software writes it before it enables the FIFO.\n\nValues:\n0x0 to 0x8 watermark level;;\n0x9 to 0xF written as 0x8.\n\nUnit: bytes.\n\nLimits: Values above 8 are clamped to 8.."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:8]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "i2c_rx_fifo_ctrl",
+   "offset": "0x48",
+   "description": "I2C RX FIFO control register. Enables the RX FIFO, its DMA request and its watermark.",
+   "fields": [
+    {
+     "name": "en",
+     "bits": "[0]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "RX FIFO enable. Selects the 8-byte RX FIFO instead of the single-byte register path.\n\nUsage: Software sets it before it uses the FIFO.\n\nValues:\n0x0 FIFO disabled (reset value);;\n0x1 FIFO enabled.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "flush",
+     "bits": "[1]",
+     "type": "rwi",
+     "reset": "0x0",
+     "description": "RX FIFO flush. Writing 1 empties the FIFO and resets its pointers; the bit reads 0.\n\nUsage: Software writes it to discard data.\n\nValues:\n0x0 no action;;\n0x1 flush.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "dma",
+     "bits": "[2]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "RX DMA enable. Lets the FIFO drive the DMA request when en and the core enable are 1.\n\nUsage: Software sets it with the DMA channel setup.\n\nValues:\n0x0 no DMA request (reset value);;\n0x1 DMA request enabled.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "reserved",
+     "bits": "[3]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    },
+    {
+     "name": "wm",
+     "bits": "[7:4]",
+     "type": "rw",
+     "reset": "0x0",
+     "description": "RX watermark. TX: the level at or below which the watermark flag and the DMA request are active. RX: the level at or above which they are active.\n\nUsage: Software writes it before it enables the FIFO.\n\nValues:\n0x0 to 0x8 watermark level;;\n0x9 to 0xF written as 0x8.\n\nUnit: bytes.\n\nLimits: Values above 8 are clamped to 8.."
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:8]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "i2c_fifo_status",
+   "offset": "0x4C",
+   "description": "I2C FIFO status register. Reports the TX and RX FIFO levels and flags.",
+   "fields": [
+    {
+     "name": "tx_count",
+     "bits": "[3:0]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "TX FIFO count. Number of bytes in the TX FIFO.\n\nUsage: Software reads it to see the free space.\n\nValues:\n0x0 to 0x8 bytes.\n\nUnit: bytes.\n\nLimits: None.."
+    },
+    {
+     "name": "tx_empty",
+     "bits": "[4]",
+     "type": "ro",
+     "reset": "0x1",
+     "description": "TX FIFO empty. The TX FIFO holds no byte.\n\nUsage: Software reads it before it writes a command.\n\nValues:\n0x0 not empty;;\n0x1 empty.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "tx_full",
+     "bits": "[5]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "TX FIFO full. The TX FIFO holds 8 bytes.\n\nUsage: Software reads it before it pushes.\n\nValues:\n0x0 not full;;\n0x1 full.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "tx_wm",
+     "bits": "[6]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "TX watermark. The TX count is at or below the watermark and the FIFO is enabled.\n\nUsage: Software or DMA refills the FIFO.\n\nValues:\n0x0 above watermark;;\n0x1 at or below watermark.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "reserved",
+     "bits": "[7]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    },
+    {
+     "name": "rx_count",
+     "bits": "[11:8]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "RX FIFO count. Number of bytes in the RX FIFO.\n\nUsage: Software reads it to see the available data.\n\nValues:\n0x0 to 0x8 bytes.\n\nUnit: bytes.\n\nLimits: None.."
+    },
+    {
+     "name": "rx_empty",
+     "bits": "[12]",
+     "type": "ro",
+     "reset": "0x1",
+     "description": "RX FIFO empty. The RX FIFO holds no byte.\n\nUsage: Software reads it before it reads i2c_rx.\n\nValues:\n0x0 not empty;;\n0x1 empty.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "rx_full",
+     "bits": "[13]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "RX FIFO full. The RX FIFO holds 8 bytes; further master bytes are dropped.\n\nUsage: Software drains it.\n\nValues:\n0x0 not full;;\n0x1 full.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "rx_wm",
+     "bits": "[14]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "RX watermark. The RX count is at or above the watermark and the FIFO is enabled.\n\nUsage: Software or DMA drains the FIFO.\n\nValues:\n0x0 below watermark;;\n0x1 at or above watermark.\n\nUnit: none.\n\nLimits: None.."
+    },
+    {
+     "name": "reserved",
+     "bits": "[15]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    },
+    {
+     "name": "reserved",
+     "bits": "[31:16]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "i2c_clks",
+   "offset": "0x50",
+   "description": "I2C clock counter register. Free-running counter that proves the register clock runs.",
+   "fields": [
+    {
+     "name": "count",
+     "bits": "[31:0]",
+     "type": "ro",
+     "reset": "0x0",
+     "description": "Free-running counter. Increments every register clock cycle, runs without the core enable and wraps.\n\nUsage: Software reads it twice to check the clock.\n\nValues:\n0x00000000 to 0xFFFFFFFF count.\n\nUnit: register clock cycles.\n\nLimits: None.."
+    }
+   ]
+  }
+ ]
+}
