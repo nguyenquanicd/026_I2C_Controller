@@ -1,0 +1,17 @@
+tb_sys_dma_tx T_SYS_DMA_TX,META_SEED=3
+tb_sys_dma_tx_slow T_SYS_DMA_TX,CLK_SLOW,META_SEED=3
+tb_sys_dma_tx_fast T_SYS_DMA_TX,CLK_FAST,META_SEED=3
+tb_sys_dma_both T_SYS_DMA_BOTH,META_SEED=3
+tb_sys_dma_both_slow T_SYS_DMA_BOTH,CLK_SLOW,META_SEED=3
+tb_sys_dma_both_fast T_SYS_DMA_BOTH,CLK_FAST,META_SEED=3
+tb_sys_dma_rx_stall T_SYS_DMA_RX_STALL,META_SEED=3
+tb_sys_dma_rx_slave T_SYS_DMA_RX_SLAVE,META_SEED=3
+tb_sys_dma_tx_slave T_SYS_DMA_TX_SLAVE,META_SEED=3
+tb_sys_dma_disable T_SYS_DMA_DISABLE,META_SEED=3
+tb_sys_dma_spurious_clr T_SYS_DMA_SPURIOUS_CLR,META_SEED=3
+tb_sys_dma_random T_SYS_DMA_RANDOM,META_SEED=3
+tb_sys_dual_dma_mix T_SYS_DUAL_DMA_MIX,META_SEED=3
+tb_sys_combo_life T_SYS_COMBO_LIFE,META_SEED=3
+tb_sys_combo_random T_SYS_COMBO_RANDOM,META_SEED=3
+tb_sys_combo_random_fast T_SYS_COMBO_RANDOM,CLK_FAST,META_SEED=5
+tb_sys_combo_random_seed7 T_SYS_COMBO_RANDOM,SEED=7,META_SEED=9

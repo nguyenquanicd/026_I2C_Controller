@@ -1,0 +1,4 @@
+tb_sys_combo_random T_SYS_COMBO_RANDOM
+tb_sys_combo_random_slow T_SYS_COMBO_RANDOM,CLK_SLOW
+tb_sys_combo_random_fast T_SYS_COMBO_RANDOM,CLK_FAST
+tb_sys_combo_random_seed7 T_SYS_COMBO_RANDOM,SEED=7

@@ -1,0 +1,254 @@
+[
+ {
+  "name": "tb_reset_regs",
+  "kind": "basic",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_RESET_REGS"
+  ]
+ },
+ {
+  "name": "tb_legacy_write",
+  "kind": "basic",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_LEGACY_WRITE"
+  ]
+ },
+ {
+  "name": "tb_legacy_read",
+  "kind": "basic",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_LEGACY_READ"
+  ]
+ },
+ {
+  "name": "tb_legacy_fifo",
+  "kind": "basic",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_LEGACY_FIFO"
+  ]
+ },
+ {
+  "name": "tb_slave_single",
+  "kind": "basic",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_SLAVE_SINGLE"
+  ]
+ },
+ {
+  "name": "tb_ufm_write",
+  "kind": "basic",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_UFM_WRITE"
+  ]
+ },
+ {
+  "name": "tb_burst_write",
+  "kind": "feature",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_BURST_WRITE"
+  ]
+ },
+ {
+  "name": "tb_burst_read",
+  "kind": "feature",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_BURST_READ"
+  ]
+ },
+ {
+  "name": "tb_burst_stall_tx",
+  "kind": "feature",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_BURST_STALL_TX"
+  ]
+ },
+ {
+  "name": "tb_burst_stall_rx",
+  "kind": "feature",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_BURST_STALL_RX"
+  ]
+ },
+ {
+  "name": "tb_burst_nack_abort",
+  "kind": "feature",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_BURST_NACK_ABORT"
+  ]
+ },
+ {
+  "name": "tb_burst_addr_nack",
+  "kind": "feature",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_BURST_ADDR_NACK"
+  ]
+ },
+ {
+  "name": "tb_burst_ack_rule",
+  "kind": "feature",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_BURST_ACK_RULE"
+  ]
+ },
+ {
+  "name": "tb_abort_flush",
+  "kind": "feature",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_ABORT_FLUSH"
+  ]
+ },
+ {
+  "name": "tb_burst_misc",
+  "kind": "feature",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_BURST_MISC"
+  ]
+ },
+ {
+  "name": "tb_fix_rx_ovf",
+  "kind": "feature",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_FIX_RX_OVF"
+  ]
+ },
+ {
+  "name": "tb_fix_tx_ovf",
+  "kind": "feature",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_FIX_TX_OVF"
+  ]
+ },
+ {
+  "name": "tb_fix_cmd_err",
+  "kind": "feature",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_FIX_CMD_ERR"
+  ]
+ },
+ {
+  "name": "tb_burst_iack_keep",
+  "kind": "feature",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_BURST_IACK_KEEP"
+  ]
+ },
+ {
+  "name": "tb_dual_master_legacy",
+  "kind": "basic",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_DUAL_MASTER_LEGACY"
+  ]
+ },
+ {
+  "name": "tb_dual_self_addr",
+  "kind": "basic",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_DUAL_SELF_ADDR"
+  ]
+ },
+ {
+  "name": "tb_dual_slave_then_master",
+  "kind": "basic",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_DUAL_SLAVE_THEN_MASTER"
+  ]
+ },
+ {
+  "name": "tb_dual_burst_release",
+  "kind": "feature",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_DUAL_BURST_RELEASE"
+  ]
+ },
+ {
+  "name": "tb_dual_burst_abort_release",
+  "kind": "feature",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_DUAL_BURST_ABORT_RELEASE"
+  ]
+ },
+ {
+  "name": "tb_dual_burst_arb_loss",
+  "kind": "feature",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_DUAL_BURST_ARB_LOSS"
+  ]
+ },
+ {
+  "name": "tb_dual_slave_read_fifo",
+  "kind": "basic",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_DUAL_SLAVE_READ_FIFO"
+  ]
+ },
+ {
+  "name": "tb_dual_arb_loss_addr",
+  "kind": "basic",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_DUAL_ARB_LOSS_ADDR"
+  ]
+ },
+ {
+  "name": "tb_dual_arb_loss_rs",
+  "kind": "basic",
+  "tb": "tests/tb_i2c.sv",
+  "tb_top": "tb_i2c",
+  "defines": [
+   "T_DUAL_ARB_LOSS_RS"
+  ]
+ }
+]

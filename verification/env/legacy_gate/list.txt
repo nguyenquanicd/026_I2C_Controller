@@ -1,0 +1,16 @@
+tb_sys_reset_pads T_SYS_RESET_PADS
+tb_sys_reg_rw T_SYS_REG_RW
+tb_sys_legacy_write T_SYS_LEGACY_WRITE
+tb_sys_burst_read T_SYS_BURST_READ
+tb_sys_burst_nack T_SYS_BURST_NACK
+tb_sys_slave_stretch T_SYS_SLAVE_STRETCH
+tb_sys_slave_10bit T_SYS_SLAVE_10BIT
+tb_sys_timing T_SYS_TIMING
+tb_sys_ufm T_SYS_UFM
+tb_sys_dual_arb_loss_rs T_SYS_DUAL_ARB_LOSS_RS
+tb_sys_dma_both T_SYS_DMA_BOTH
+tb_sys_dma_rx_stall T_SYS_DMA_RX_STALL
+tb_sys_combo_irq T_SYS_COMBO_IRQ
+tb_sys_combo_life T_SYS_COMBO_LIFE
+tb_sys_combo_random T_SYS_COMBO_RANDOM
+tb_sys_combo_reset T_SYS_COMBO_RESET
