@@ -16,16 +16,16 @@ Last update: 2026-12-25 by step `rtl_generation`.
 | High | 4 |
 | Medium | 2 |
 | Low | 2 |
-| Pending confirmation | 9 |
-| Engineer confirmed | 0 |
-| Closed | 0 |
-| Open | 9 |
+| Pending confirmation | 6 |
+| Engineer confirmed | 3 |
+| Closed | 2 |
+| Open | 7 |
 
 ## 2. Step reports
 
 | Step | Report | Last run | Bugs | Open | Pending | Closed |
 |---|---|---|---|---|---|---|
-| rtl_generation | [vlsit_i2c_controller_rtl_generation.md](../bug_report/vlsit_i2c_controller_rtl_generation.md) | 2026-12-25 | 9 | 9 | 9 | 0 |
+| rtl_generation | [vlsit_i2c_controller_rtl_generation.md](../bug_report/vlsit_i2c_controller_rtl_generation.md) | 2026-12-25 | 9 | 7 | 6 | 2 |
 
 ## 3. All bugs
 
@@ -37,9 +37,9 @@ Last update: 2026-12-25 by step `rtl_generation`.
 | [BUG-004](../bug_report/vlsit_i2c_controller_rtl_generation.md#bug-004-no-parity-event-when-the-engine-refuses-the-wrong-word) | No parity event when the engine refuses the wrong word | High | RTL defect | rtl_generation | 2026-12-25 | Pending | - | - | Fixed - awaiting regression | - |
 | [BUG-005](../bug_report/vlsit_i2c_controller_rtl_generation.md#bug-005-a-10-bit-address-is-not-accepted-when-software-decides-late) | A 10-bit address is not accepted when software decides late | High | RTL defect | rtl_generation | 2026-12-25 | Pending | - | - | Fixed - awaiting regression | - |
 | [BUG-006](../bug_report/vlsit_i2c_controller_rtl_generation.md#bug-006-the-target-waits-for-ever-when-the-software-decision-is-switched-off-during-the-wait) | The target waits for ever when the software decision is switched off during the wait | High | RTL defect | rtl_generation | 2026-12-25 | Pending | - | - | Fixed - awaiting regression | - |
-| [BUG-007](../bug_report/vlsit_i2c_controller_rtl_generation.md#bug-007-some-paths-have-more-than-15-gates-between-two-flops) | Some paths have more than 15 gates between two flops | Medium | RTL defect | rtl_generation | 2026-12-25 | Pending | - | - | Open | - |
-| [BUG-008](../bug_report/vlsit_i2c_controller_rtl_generation.md#bug-008-two-texts-of-the-specification-disagree-about-the-end-of-an-extend-time-out) | Two texts of the specification disagree about the end of an extend time-out | Low | Specification defect | rtl_generation | 2026-12-25 | Pending | - | - | Open | - |
-| [BUG-009](../bug_report/vlsit_i2c_controller_rtl_generation.md#bug-009-the-generated-register-block-breaks-naming-and-comment-rules) | The generated register block breaks naming and comment rules | Low | Tool or flow issue | rtl_generation | 2026-12-25 | Pending | - | - | Open | - |
+| [BUG-007](../bug_report/vlsit_i2c_controller_rtl_generation.md#bug-007-some-paths-have-more-than-15-gates-between-two-flops) | Some paths have more than 15 gates between two flops | Medium | RTL defect | rtl_generation | 2026-12-25 | Need more info | IP owner | 2026-12-25 | Open | Question to the IP owner: which target library is used? The paths are synthesized with it first; the queue, the clock limit and EXC-007 are decided from that result |
+| [BUG-008](../bug_report/vlsit_i2c_controller_rtl_generation.md#bug-008-two-texts-of-the-specification-disagree-about-the-end-of-an-extend-time-out) | Two texts of the specification disagree about the end of an extend time-out | Low | Specification defect | rtl_generation | 2026-12-25 | Update document | IP owner | 2026-12-25 | Closed | `spec/VLSIT_I2C_CONTROLLER_HDS/VLSIT_I2C_CONTROLLER_HDS.md`, draft 0.1 of 2026-12-25: row ERR-006 corrected, DEC-017 decided |
+| [BUG-009](../bug_report/vlsit_i2c_controller_rtl_generation.md#bug-009-the-generated-register-block-breaks-naming-and-comment-rules) | The generated register block breaks naming and comment rules | Low | Tool or flow issue | rtl_generation | 2026-12-25 | Waive | IP owner | 2026-12-25 | Closed | Waiver WV-001 for the generated files in `rtl/csr/`. Reason: the names and comments come from APB-CSR-Generator and the files must not be edited by hand. Risk: none for the function; long names are harder to read in reports. Reopen when the generator can make shorter names, or when a finding of another rule appears in these files |
 
 ## 4. Open bugs by severity
 
@@ -51,9 +51,7 @@ Last update: 2026-12-25 by step `rtl_generation`.
 | [BUG-005](../bug_report/vlsit_i2c_controller_rtl_generation.md#bug-005-a-10-bit-address-is-not-accepted-when-software-decides-late) | A 10-bit address is not accepted when software decides late | High | rtl_generation | Pending | Fixed - awaiting regression |
 | [BUG-006](../bug_report/vlsit_i2c_controller_rtl_generation.md#bug-006-the-target-waits-for-ever-when-the-software-decision-is-switched-off-during-the-wait) | The target waits for ever when the software decision is switched off during the wait | High | rtl_generation | Pending | Fixed - awaiting regression |
 | [BUG-003](../bug_report/vlsit_i2c_controller_rtl_generation.md#bug-003-the-first-start-after-a-reset-comes-up-to-16383-core-cycles-late) | The first START after a reset comes up to 16383 core cycles late | Medium | rtl_generation | Pending | Fixed - awaiting regression |
-| [BUG-007](../bug_report/vlsit_i2c_controller_rtl_generation.md#bug-007-some-paths-have-more-than-15-gates-between-two-flops) | Some paths have more than 15 gates between two flops | Medium | rtl_generation | Pending | Open |
-| [BUG-008](../bug_report/vlsit_i2c_controller_rtl_generation.md#bug-008-two-texts-of-the-specification-disagree-about-the-end-of-an-extend-time-out) | Two texts of the specification disagree about the end of an extend time-out | Low | rtl_generation | Pending | Open |
-| [BUG-009](../bug_report/vlsit_i2c_controller_rtl_generation.md#bug-009-the-generated-register-block-breaks-naming-and-comment-rules) | The generated register block breaks naming and comment rules | Low | rtl_generation | Pending | Open |
+| [BUG-007](../bug_report/vlsit_i2c_controller_rtl_generation.md#bug-007-some-paths-have-more-than-15-gates-between-two-flops) | Some paths have more than 15 gates between two flops | Medium | rtl_generation | Need more info | Open |
 
 ## 5. History
 
@@ -77,5 +75,14 @@ Oldest first; rows are only appended.
 | 2026-12-25 | rtl_generation | BUG-007 | New | Medium, RTL defect, found by rtl_generation |
 | 2026-12-25 | rtl_generation | BUG-008 | New | Low, Specification defect, found by rtl_generation |
 | 2026-12-25 | rtl_generation | BUG-009 | New | Low, Tool or flow issue, found by rtl_generation |
+| 2026-12-25 | rtl_generation | [report](../bug_report/vlsit_i2c_controller_rtl_generation.md) | Step run | 9 bug(s), 6 pending, 2 closed |
+| 2026-12-25 | rtl_generation | BUG-007 | Decision | Pending -> Need more info |
+| 2026-12-25 | rtl_generation | BUG-007 | Resolution | - -> Question to the IP owner: which target library is used? The paths are synthesized with it first; the queue, the clock limit and EXC-007 are decided from that result |
+| 2026-12-25 | rtl_generation | BUG-008 | Decision | Pending -> Update document |
+| 2026-12-25 | rtl_generation | BUG-008 | Status | Open -> Closed |
+| 2026-12-25 | rtl_generation | BUG-008 | Resolution | - -> `spec/VLSIT_I2C_CONTROLLER_HDS/VLSIT_I2C_CONTROLLER_HDS.md`, draft 0.1 of 2026-12-25: row ERR-006 corrected, DEC-017 decided |
+| 2026-12-25 | rtl_generation | BUG-009 | Decision | Pending -> Waive |
+| 2026-12-25 | rtl_generation | BUG-009 | Status | Open -> Closed |
+| 2026-12-25 | rtl_generation | BUG-009 | Resolution | - -> Waiver WV-001 for the generated files in `rtl/csr/`. Reason: the names and comments come from APB-CSR-Generator and the files must not be edited by hand. Risk: none for the function; long names are harder to read in reports. Reopen when the generator can make shorter names, or when a finding of another rule appears in these files |
 
 <!-- VLSIT_BUG_SUMMARY_END -->

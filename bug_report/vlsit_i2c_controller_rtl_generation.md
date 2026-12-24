@@ -4,7 +4,7 @@
 |---|---|
 | Document | `bug_report/vlsit_i2c_controller_rtl_generation.md` |
 | IP | i2c_controller |
-| Top module and RTL baseline | `m_i2c_top`, RTL of version 2.0, not committed yet (parent commit 92703df) |
+| Top module and RTL baseline | `m_i2c_top`, RTL of version 2.0, commit a886caa |
 | Version | 1 |
 | Date | 2026-12-25 |
 | Author | Claude Opus 5.6 |
@@ -28,9 +28,9 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-004 | No parity event when the engine refuses the wrong word | High | RTL defect | Fix RTL | Pending | Fixed - awaiting regression |
 | BUG-005 | A 10-bit address is not accepted when software decides late | High | RTL defect | Fix RTL | Pending | Fixed - awaiting regression |
 | BUG-006 | The target waits for ever when the software decision is switched off during the wait | High | RTL defect | Fix RTL | Pending | Fixed - awaiting regression |
-| BUG-007 | Some paths have more than 15 gates between two flops | Medium | RTL defect | Need more info | Pending | Open |
-| BUG-008 | Two texts of the specification disagree about the end of an extend time-out | Low | Specification defect | Update document | Pending | Open |
-| BUG-009 | The generated register block breaks naming and comment rules | Low | Tool or flow issue | Waive | Pending | Open |
+| BUG-007 | Some paths have more than 15 gates between two flops | Medium | RTL defect | Need more info | Need more info | Open |
+| BUG-008 | Two texts of the specification disagree about the end of an extend time-out | Low | Specification defect | Update document | Update document | Closed |
+| BUG-009 | The generated register block breaks naming and comment rules | Low | Tool or flow issue | Waive | Waive | Closed |
 
 ## 2. Summary
 
@@ -41,9 +41,9 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | High | 4 |
 | Medium | 2 |
 | Low | 2 |
-| Pending confirmation | 9 |
-| Engineer confirmed | 0 |
-| Closed | 0 |
+| Pending confirmation | 6 |
+| Engineer confirmed | 3 |
+| Closed | 2 |
 
 ## 3. Bugs
 
@@ -244,10 +244,10 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Severity | Medium: 600 MHz is not proven; the count of generic gates is an estimate |
 | Proposed action | Need more info: synthesize with the target library first. If item 3 fails, change the library queue (002_SyncFIFO, not part of this IP) or lower the core clock. If item 2 fails, accept EXC-007 in `sdc/vlsit_i2c.sdc` |
 | Conclusion | The limit of 15 gates is met by the own logic except 6 end points at 16 gates, and is not met inside the library queue. A synthesis with the real library decides |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
+| Engineer Confirmation | Need more info |
+| Engineer | IP owner |
+| Date | 2026-12-25 |
+| Resolution | Question to the IP owner: which target library is used? The paths are synthesized with it first; the queue, the clock limit and EXC-007 are decided from that result |
 | Status | Open |
 
 ### BUG-008 Two texts of the specification disagree about the end of an extend time-out
@@ -273,11 +273,11 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Severity | Low: another device sees no STOP and uses the bus idle time to find the free bus |
 | Proposed action | Update document: change row ERR-006 to "Both lines released; no STOP" |
 | Conclusion | Two of three texts and the RTL agree. The author recommends to correct ERR-006 |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
-| Status | Open |
+| Engineer Confirmation | Update document |
+| Engineer | IP owner |
+| Date | 2026-12-25 |
+| Resolution | `spec/VLSIT_I2C_CONTROLLER_HDS/VLSIT_I2C_CONTROLLER_HDS.md`, draft 0.1 of 2026-12-25: row ERR-006 corrected, DEC-017 decided |
+| Status | Closed |
 
 ### BUG-009 The generated register block breaks naming and comment rules
 
@@ -302,11 +302,11 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Severity | Low: no effect on the function |
 | Proposed action | Waive for the generated files, or change the generator (another repository) |
 | Conclusion | The findings can be removed only in the generator. The author recommends a waiver for generated files |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
-| Status | Open |
+| Engineer Confirmation | Waive |
+| Engineer | IP owner |
+| Date | 2026-12-25 |
+| Resolution | Waiver WV-001 for the generated files in `rtl/csr/`. Reason: the names and comments come from APB-CSR-Generator and the files must not be edited by hand. Risk: none for the function; long names are harder to read in reports. Reopen when the generator can make shorter names, or when a finding of another rule appears in these files |
+| Status | Closed |
 
 ## 4. Closing rules
 
