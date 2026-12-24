@@ -1,0 +1,57 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "phase",
+    "wave": "=.=.=.=.|=.=.=.=.|=..",
+    "data": [
+     "S",
+     "A6",
+     "A5",
+     "A4",
+     "W",
+     "ninth bit",
+     "D7",
+     "D6",
+     "P"
+    ]
+   },
+   {
+    "name": "SCL",
+    "wave": "1.010101|01010101|01."
+   },
+   {
+    "name": "SDA",
+    "wave": "101.0.1.|0.1...0.|..1"
+   }
+  ],
+  [
+   "Pads",
+   {
+    "name": "o_pad_sda_oe",
+    "wave": "1.......|........|..."
+   },
+   {
+    "name": "o_pad_scl_oe",
+    "wave": "1.......|........|..."
+   },
+   {
+    "name": "o_pad_drv_sel",
+    "wave": "=.......|........|...",
+    "data": [
+     "0x3"
+    ]
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-013: Ultra Fast-mode write with push-pull lines"
+ },
+ "foot": {
+  "text": "One cell is half an SCL period, 100 ns at 5 MHz. The ninth bit is always 1 and is not checked."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

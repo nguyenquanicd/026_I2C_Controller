@@ -1,0 +1,69 @@
+{
+ "signal": [
+  [
+   "Clock",
+   {
+    "name": "i_clk_core",
+    "wave": "p......|.........|.."
+   }
+  ],
+  [
+   "Reset",
+   {
+    "name": "i_rst_n_core",
+    "wave": "0.1....|.........|.."
+   },
+   {
+    "name": "w_rst_n_core",
+    "wave": "0....1.|.........|.."
+   }
+  ],
+  [
+   "Register",
+   {
+    "name": "ctrl_en",
+    "wave": "0......|1........|.."
+   }
+  ],
+  [
+   "Queue",
+   {
+    "name": "i_cmd_valid",
+    "wave": "0......|..1..0...|.."
+   }
+  ],
+  [
+   "Engine",
+   {
+    "name": "command engine",
+    "wave": "=......|....==...|=.",
+    "data": [
+     "IDLE",
+     "LOAD",
+     "START",
+     "ADDR"
+    ]
+   }
+  ],
+  [
+   "Pads",
+   {
+    "name": "o_pad_scl_oe",
+    "wave": "0......|.........|1."
+   },
+   {
+    "name": "o_pad_sda_oe",
+    "wave": "0......|.......1.|.."
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-001: reset release, enable and first START"
+ },
+ "foot": {
+  "text": "One cell is one core clock cycle; // marks left-out time."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

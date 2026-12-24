@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1470" height="710" viewBox="330 280 1470 710" font-family="Arial, Helvetica, sans-serif" font-size="18">
+<rect x="330" y="280" width="1470" height="710" fill="#FFFFFF"/>
+<rect x="550" y="410" width="1020" height="450" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<rect x="590" y="510" width="220" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="700" y="536" text-anchor="middle">Request decoder</text>
+<text x="700" y="558" text-anchor="middle">(function)</text>
+<rect x="980" y="510" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1050" y="536" text-anchor="middle">Bit engine</text>
+<text x="1050" y="558" text-anchor="middle">(function)</text>
+<rect x="1290" y="510" width="240" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1410" y="536" text-anchor="middle">Line drive and compare</text>
+<text x="1410" y="558" text-anchor="middle">(function)</text>
+<rect x="980" y="760" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1050" y="786" text-anchor="middle">Bit timer</text>
+<text x="1050" y="808" text-anchor="middle">(function)</text>
+<rect x="610" y="760" width="180" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="700" y="786" text-anchor="middle">Extend timer</text>
+<text x="700" y="808" text-anchor="middle">(function)</text>
+<text x="1550" y="906" text-anchor="middle">FLT</text>
+<text x="1550" y="928" text-anchor="middle">Filtered lines</text>
+<text x="1695" y="536" text-anchor="middle">LINE</text>
+<text x="1695" y="558" text-anchor="middle">Line requests</text>
+<text x="700" y="931" text-anchor="middle">TICK</text>
+<text x="700" y="953" text-anchor="middle">Microsecond tick</text>
+<text x="430" y="536" text-anchor="middle">BITRQ</text>
+<text x="430" y="558" text-anchor="middle">Bit requests</text>
+<text x="1050" y="931" text-anchor="middle">CFG</text>
+<text x="1050" y="953" text-anchor="middle">Times</text>
+<text x="1548" y="451" text-anchor="end">u_ctrl_bit</text>
+<text x="1548" y="473" text-anchor="end">(m_i2c_ctrl_bit)</text>
+<text x="835" y="526" text-anchor="middle">REQ</text>
+<text x="1145" y="526" text-anchor="middle">DRV</text>
+<text x="1083" y="602" text-anchor="middle">TMR</text>
+<text x="733" y="602" text-anchor="middle">EXT</text>
+<text x="1050" y="331" text-anchor="middle">BUSY</text>
+<text x="1050" y="353" text-anchor="middle">Bus state</text>
+<text x="1295" y="906" text-anchor="middle">RES</text>
+<text x="1295" y="928" text-anchor="middle">Bit results</text>
+<path d="M 1050 360 L 1050 510" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1050,510 1044,498 1056,498" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1370 570 L 1370 910" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1370,910 1364,898 1376,898" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1460 910 L 1460 570" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1460,570 1466,582 1454,582" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1530 540 L 1620 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1620,540 1608,546 1608,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 700 910 L 700 820" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="700,820 706,832 694,832" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 500 540 L 590 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="590,540 578,546 578,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1050 910 L 1050 820" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1050,820 1056,832 1044,832" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 810 540 L 980 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="980,540 968,546 968,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1120 540 L 1290 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1290,540 1278,546 1278,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1050 570 L 1050 760" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1050,760 1044,748 1056,748" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 700 760 L 700 570" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="700,570 706,582 694,582" fill="#000000" stroke="#000000" stroke-width="1"/>
+</svg>

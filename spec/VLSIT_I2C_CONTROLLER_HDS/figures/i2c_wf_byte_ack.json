@@ -1,0 +1,70 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "phase",
+    "wave": "=.=....=..=.|=...=..=",
+    "data": [
+     "bit 0",
+     "wait for software",
+     "ACK",
+     "next byte",
+     "wait for software",
+     "NACK",
+     "ignored"
+    ]
+   },
+   {
+    "name": "SCL",
+    "wave": "010......101|0.....10"
+   },
+   {
+    "name": "SDA",
+    "wave": "1......0..1.|........"
+   }
+  ],
+  [
+   "Target",
+   {
+    "name": "w_tgt_scl",
+    "wave": "1.0......1..|0.....1."
+   },
+   {
+    "name": "w_tgt_sda",
+    "wave": "1......0..1.|........"
+   }
+  ],
+  [
+   "Interrupt",
+   {
+    "name": "t_ack_req event",
+    "wave": "0.10........|10......"
+   }
+  ],
+  [
+   "Register",
+   {
+    "name": "go",
+    "wave": "0.....1.0...|...1.0.."
+   },
+   {
+    "name": "ack_val",
+    "wave": "=...........|.=......",
+    "data": [
+     "1",
+     "0"
+    ]
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-020: software decides about each received byte"
+ },
+ "foot": {
+  "text": "One cell is about half an SCL period; the wait depends on software. ack_byte = 1."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

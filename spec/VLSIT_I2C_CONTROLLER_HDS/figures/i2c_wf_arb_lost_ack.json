@@ -1,0 +1,75 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "phase",
+    "wave": "=.=.=.=...|=..",
+    "data": [
+     "D1 bit 0",
+     "1 against 0",
+     "lost",
+     "other frame",
+     "P"
+    ]
+   },
+   {
+    "name": "SCL",
+    "wave": "0101010101|01."
+   },
+   {
+    "name": "SDA",
+    "wave": "1.0.1.0.1.|0.1"
+   }
+  ],
+  [
+   "This controller",
+   {
+    "name": "w_ctrl_sda",
+    "wave": "1.........|..."
+   }
+  ],
+  [
+   "Other controller",
+   {
+    "name": "its SDA",
+    "wave": "1.0.1.....|0.1"
+   }
+  ],
+  [
+   "This controller",
+   {
+    "name": "command engine",
+    "wave": "=...==....|...",
+    "data": [
+     "READ",
+     "RESP",
+     "HALT"
+    ]
+   },
+   {
+    "name": "count, err",
+    "wave": "x...=x....|...",
+    "data": [
+     "2, 0x3"
+    ]
+   }
+  ],
+  [
+   "Interrupt",
+   {
+    "name": "arb_lost event",
+    "wave": "0...10....|..."
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-027: corner: arbitration lost in the acknowledge bit of a read"
+ },
+ "foot": {
+  "text": "One cell is half an SCL period. This controller ends its read; the other one goes on."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

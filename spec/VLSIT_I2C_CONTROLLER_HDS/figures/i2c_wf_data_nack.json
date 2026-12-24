@@ -1,0 +1,83 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "frame",
+    "wave": "==.==.==.===...",
+    "data": [
+     "ACK",
+     "D0",
+     "ACK",
+     "D1",
+     "ACK",
+     "D2",
+     "NACK",
+     "P",
+     "free"
+    ]
+   },
+   {
+    "name": "SDA driver",
+    "wave": "==.==.==.===...",
+    "data": [
+     "tgt",
+     "ctrl",
+     "tgt",
+     "ctrl",
+     "tgt",
+     "ctrl",
+     "none",
+     "ctrl",
+     "none"
+    ]
+   }
+  ],
+  [
+   "Engine",
+   {
+    "name": "command engine",
+    "wave": "==........==.=.",
+    "data": [
+     "ADDR",
+     "WRITE",
+     "STOP",
+     "RESP",
+     "HALT"
+    ]
+   },
+   {
+    "name": "moved bytes",
+    "wave": "=...=..=.......",
+    "data": [
+     "0",
+     "1",
+     "2"
+    ]
+   }
+  ],
+  [
+   "Queues",
+   {
+    "name": "o_resp_valid",
+    "wave": "0..........1.0."
+   },
+   {
+    "name": "err, count",
+    "wave": "x..........=.x.",
+    "data": [
+     "0x2, 2"
+    ]
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-006: data byte not acknowledged"
+ },
+ "foot": {
+  "text": "One cell is one byte or one bus event, not a fixed time. Two of five bytes were taken by the target."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

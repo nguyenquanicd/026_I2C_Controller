@@ -1,0 +1,67 @@
+{
+ "signal": [
+  [
+   "Clock",
+   {
+    "name": "i_clk_core",
+    "wave": "p.....|....."
+   }
+  ],
+  [
+   "Queue",
+   {
+    "name": "i_cmd_valid",
+    "wave": "01.0..|....."
+   },
+   {
+    "name": "o_cmd_ready",
+    "wave": "0.10..|....."
+   }
+  ],
+  [
+   "Engine",
+   {
+    "name": "state",
+    "wave": "=.==..|.=...",
+    "data": [
+     "IDLE",
+     "LOAD",
+     "START",
+     "ADDR"
+    ]
+   }
+  ],
+  [
+   "Bit request",
+   {
+    "name": "o_bit_valid",
+    "wave": "0...10|..1.0"
+   },
+   {
+    "name": "o_bit_op",
+    "wave": "x...=x|..=.x",
+    "data": [
+     "START",
+     "bit"
+    ]
+   },
+   {
+    "name": "i_bit_ready",
+    "wave": "1....0|.1..0"
+   },
+   {
+    "name": "i_bit_done",
+    "wave": "0.....|10..."
+   }
+  ]
+ ],
+ "head": {
+  "text": "MWF-01: a command is loaded and the START is asked for"
+ },
+ "foot": {
+  "text": "One cell is one clock cycle."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

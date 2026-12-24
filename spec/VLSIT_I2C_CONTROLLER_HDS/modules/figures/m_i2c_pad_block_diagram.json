@@ -1,0 +1,387 @@
+{
+  "page_name": "BLOCK_DIAGRAM",
+  "out_name": "m_i2c_pad_block_diagram.drawio",
+  "table_suffix": "M_I2C_PAD",
+  "layout": {
+    "gap_h": 170,
+    "gap_v": 190,
+    "margin": 40,
+    "block_h": 60
+  },
+  "top": {
+    "frame_label": [
+      "u_pad",
+      "(m_i2c_pad)"
+    ],
+    "block_label": [
+      "u_pad",
+      "(m_i2c_pad)"
+    ],
+    "block_row": [
+      "m_i2c_pad",
+      "Drives all pad controls, filters the inputs, and finds bus events for both roles.",
+      "Section 1"
+    ]
+  },
+  "frame_row": [
+    "m_i2c_pad frame",
+    "Drives all pad controls, filters the inputs, and finds bus events for both roles.",
+    "Section 1"
+  ],
+  "frame_interfaces": [
+    "PINS",
+    "FLTO",
+    "EVO",
+    "STS",
+    "TIM",
+    "CFG",
+    "LINE",
+    "PADO",
+    "PCK",
+    "SCAN"
+  ],
+  "blocks": [
+    {
+      "key": "syn",
+      "label": [
+        "u_sync",
+        "(m_vlsit_afifo_cell_sync)"
+      ],
+      "width": 260,
+      "row": 0,
+      "col": 0,
+      "row_name": "u_sync (m_vlsit_afifo_cell_sync)",
+      "function": "Three synchronizers for SCL, SDA and the alert line.",
+      "source": "Section 4.1"
+    },
+    {
+      "key": "flt",
+      "label": [
+        "Spike filter",
+        "(function)"
+      ],
+      "width": 180,
+      "row": 0,
+      "col": 1,
+      "row_name": "Spike filter (function)",
+      "function": "Takes a new level only after it was stable for the programmed number of cycles (DP-008). In loopback it takes the merged requests.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "mon",
+      "label": [
+        "Bus monitor",
+        "(function)"
+      ],
+      "width": 160,
+      "row": 0,
+      "col": 2,
+      "row_name": "Bus monitor (function)",
+      "function": "Finds edges, START and STOP, and holds bus busy until the bus free condition.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "scn",
+      "label": [
+        "Scan clock select",
+        "(function)"
+      ],
+      "width": 240,
+      "row": 1,
+      "col": 0,
+      "row_name": "Scan clock select (function)",
+      "function": "Library clock multiplexers and the clock inverter for the two detector clocks.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "mrg",
+      "label": [
+        "Output merge",
+        "(function)"
+      ],
+      "width": 180,
+      "row": 1,
+      "col": 1,
+      "row_name": "Output merge (function)",
+      "function": "Joins the requests of both roles, selects push-pull or open drain, drive and filter, and registers all pad controls. The hold of the detector is added behind the flop by an OR cell.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "tim",
+      "label": [
+        "Tick and low timer",
+        "(function)"
+      ],
+      "width": 260,
+      "row": 1,
+      "col": 2,
+      "row_name": "Tick and low timer (function)",
+      "function": "Makes the 1 us tick and counts the low time of SCL (DP-001).",
+      "source": "Section 4.1",
+      "block_type": "function"
+    }
+  ],
+  "connectors": [
+    {
+      "id": "SYN",
+      "src": "syn",
+      "src_side": "R",
+      "dst": "flt",
+      "dst_side": "L"
+    },
+    {
+      "id": "FLT",
+      "src": "flt",
+      "src_side": "R",
+      "dst": "mon",
+      "dst_side": "L"
+    },
+    {
+      "id": "LOOP",
+      "src": "mrg",
+      "src_side": "T",
+      "dst": "flt",
+      "dst_side": "B"
+    },
+    {
+      "id": "MODE",
+      "src": "scn",
+      "src_side": "R",
+      "dst": "mrg",
+      "dst_side": "L"
+    },
+    {
+      "id": "LOWT",
+      "src": "mon",
+      "src_side": "B",
+      "dst": "tim",
+      "dst_side": "T"
+    }
+  ],
+  "externals": [
+    {
+      "id": "PINS",
+      "block": "syn",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "PINS",
+        "Pins"
+      ]
+    },
+    {
+      "id": "FLTO",
+      "block": "flt",
+      "side": "T",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "FLTO",
+        "Filtered lines"
+      ]
+    },
+    {
+      "id": "EVO",
+      "block": "mon",
+      "side": "R",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "EVO",
+        "Bus events"
+      ]
+    },
+    {
+      "id": "STS",
+      "block": "mon",
+      "side": "T",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "STS",
+        "Line status"
+      ]
+    },
+    {
+      "id": "TIM",
+      "block": "tim",
+      "side": "R",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "TIM",
+        "Tick, time-out"
+      ]
+    },
+    {
+      "id": "CFG",
+      "block": "tim",
+      "side": "B",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "CFG",
+        "Settings"
+      ]
+    },
+    {
+      "id": "LINE",
+      "block": "mrg",
+      "side": "B",
+      "dir": "in",
+      "pos": -60,
+      "text": [
+        "LINE",
+        "Line requests"
+      ]
+    },
+    {
+      "id": "PADO",
+      "block": "mrg",
+      "side": "B",
+      "dir": "out",
+      "pos": 60,
+      "text": [
+        "PADO",
+        "Pad controls"
+      ]
+    },
+    {
+      "id": "PCK",
+      "block": "scn",
+      "side": "L",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "PCK",
+        "Detector clocks"
+      ]
+    },
+    {
+      "id": "SCAN",
+      "block": "scn",
+      "side": "B",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "SCAN",
+        "Scan pins"
+      ]
+    }
+  ],
+  "nets": [],
+  "interfaces": [
+    {
+      "id": "SYN",
+      "name": "Synchronized pins",
+      "category": "Internal",
+      "active": "u_sync starts",
+      "signals": "u_sync -> Spike filter: w_scl_sync, w_sda_sync"
+    },
+    {
+      "id": "FLT",
+      "name": "Filtered lines",
+      "category": "Internal",
+      "active": "Spike filter starts",
+      "signals": "Spike filter -> Bus monitor: reg_scl_flt, reg_sda_flt"
+    },
+    {
+      "id": "LOOP",
+      "name": "Loopback",
+      "category": "Internal",
+      "active": "Output merge starts",
+      "signals": "Output merge -> Spike filter: w_loop_scl, w_loop_sda"
+    },
+    {
+      "id": "MODE",
+      "name": "Scan mode",
+      "category": "Internal",
+      "active": "Scan clock select starts",
+      "signals": "Scan clock select -> Output merge: w_scan_off_n"
+    },
+    {
+      "id": "LOWT",
+      "name": "SCL level",
+      "category": "Internal",
+      "active": "Bus monitor starts",
+      "signals": "Bus monitor -> Tick and low timer: w_scl_low; Tick and low timer -> Bus monitor: w_tick"
+    },
+    {
+      "id": "PINS",
+      "name": "Pins",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_pad_scl, i_pad_sda, i_pad_alert_n"
+    },
+    {
+      "id": "FLTO",
+      "name": "Filtered lines",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_scl_flt, o_sda_flt"
+    },
+    {
+      "id": "EVO",
+      "name": "Bus events",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_ev_start, o_ev_stop, o_ev_rise, o_ev_fall, o_bus_busy"
+    },
+    {
+      "id": "STS",
+      "name": "Line status",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_sts_pad"
+    },
+    {
+      "id": "TIM",
+      "name": "Tick, time-out",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_tick, o_low_to"
+    },
+    {
+      "id": "CFG",
+      "name": "Settings",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_cfg_pad"
+    },
+    {
+      "id": "LINE",
+      "name": "Line requests",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_ctrl_scl, i_ctrl_sda, i_ctrl_cs_en, i_ctrl_hs, i_tgt_scl, i_tgt_sda, i_tgt_hs, i_alert_req, i_wake_scl_low"
+    },
+    {
+      "id": "PADO",
+      "name": "Pad controls",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_pad_scl, o_pad_scl_oe, o_pad_scl_cs_en, o_pad_sda, o_pad_sda_oe, o_pad_drv_sel, o_pad_flt_sel, o_pad_alert_oe"
+    },
+    {
+      "id": "PCK",
+      "name": "Detector clocks",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_clk_scl, o_clk_sda_n"
+    },
+    {
+      "id": "SCAN",
+      "name": "Scan pins",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_dft_scan_mode, i_clk_dft_scan"
+    }
+  ],
+  "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn.",
+  "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
+}

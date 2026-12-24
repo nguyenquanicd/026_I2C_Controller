@@ -1,0 +1,402 @@
+{
+  "page_name": "BLOCK_DIAGRAM",
+  "out_name": "m_i2c_tgt_block_diagram.drawio",
+  "table_suffix": "M_I2C_TGT",
+  "layout": {
+    "gap_h": 170,
+    "gap_v": 190,
+    "margin": 40,
+    "block_h": 60
+  },
+  "top": {
+    "frame_label": [
+      "u_tgt",
+      "(m_i2c_tgt)"
+    ],
+    "block_label": [
+      "u_tgt",
+      "(m_i2c_tgt)"
+    ],
+    "block_row": [
+      "m_i2c_tgt",
+      "Answers own addresses, receives and sends bytes for another controller, and runs the SMBus device functions.",
+      "Section 1"
+    ]
+  },
+  "frame_row": [
+    "m_i2c_tgt frame",
+    "Answers own addresses, receives and sends bytes for another controller, and runs the SMBus device functions.",
+    "Section 1"
+  ],
+  "frame_interfaces": [
+    "CFG",
+    "ACT",
+    "BUSE",
+    "LINE",
+    "TQ",
+    "EVT",
+    "TICK",
+    "WAKE",
+    "IDLE",
+    "ARPL"
+  ],
+  "blocks": [
+    {
+      "key": "adr",
+      "label": [
+        "Address compare",
+        "(function)"
+      ],
+      "width": 220,
+      "row": 0,
+      "col": 0,
+      "row_name": "Address compare (function)",
+      "function": "Compares the address byte with all entries and special addresses and registers the match vector (DP-003).",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "tgt",
+      "label": [
+        "Target engine",
+        "(function)"
+      ],
+      "width": 180,
+      "row": 0,
+      "col": 1,
+      "row_name": "Target engine (function)",
+      "function": "State machine for address, data and acknowledge (section 7).",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "dat",
+      "label": [
+        "Byte data path",
+        "(function)"
+      ],
+      "width": 200,
+      "row": 0,
+      "col": 2,
+      "row_name": "Byte data path (function)",
+      "function": "Shift register for both directions, compare of sent bits, queue access, line requests, and the byte for the alert answer.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "hnd",
+      "label": [
+        "Wake-up handover",
+        "(function)"
+      ],
+      "width": 240,
+      "row": 1,
+      "col": 0,
+      "row_name": "Wake-up handover (function)",
+      "function": "State machine that arms the detector and takes the frame over (section 7). It synchronizes the hold of the detector.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "arp",
+      "label": [
+        "Address resolution",
+        "(function)"
+      ],
+      "width": 240,
+      "row": 1,
+      "col": 1,
+      "row_name": "Address resolution (function)",
+      "function": "State machine that runs the ARP commands (section 7). It is absent with `PARA_ARP_HW` = 0.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "chk",
+      "label": [
+        "Checksum and timer",
+        "(function)"
+      ],
+      "width": 240,
+      "row": 1,
+      "col": 2,
+      "row_name": "Checksum and timer (function)",
+      "function": "CRC-8 over the message, byte count, extend sum and events.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    }
+  ],
+  "connectors": [
+    {
+      "id": "ADR",
+      "src": "adr",
+      "src_side": "R",
+      "dst": "tgt",
+      "dst_side": "L"
+    },
+    {
+      "id": "DAT",
+      "src": "tgt",
+      "src_side": "R",
+      "dst": "dat",
+      "dst_side": "L"
+    },
+    {
+      "id": "ARP",
+      "src": "tgt",
+      "src_side": "B",
+      "dst": "arp",
+      "dst_side": "T"
+    },
+    {
+      "id": "CRC",
+      "src": "dat",
+      "src_side": "B",
+      "dst": "chk",
+      "dst_side": "T"
+    },
+    {
+      "id": "HND",
+      "src": "hnd",
+      "src_side": "T",
+      "dst": "adr",
+      "dst_side": "B"
+    },
+    {
+      "id": "ACRC",
+      "src": "chk",
+      "src_side": "L",
+      "dst": "arp",
+      "dst_side": "R"
+    }
+  ],
+  "externals": [
+    {
+      "id": "CFG",
+      "block": "adr",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "CFG",
+        "Settings"
+      ]
+    },
+    {
+      "id": "ACT",
+      "block": "adr",
+      "side": "T",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "ACT",
+        "Actions"
+      ]
+    },
+    {
+      "id": "BUSE",
+      "block": "tgt",
+      "side": "T",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "BUSE",
+        "Bus events"
+      ]
+    },
+    {
+      "id": "LINE",
+      "block": "dat",
+      "side": "T",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "LINE",
+        "Line requests"
+      ]
+    },
+    {
+      "id": "TQ",
+      "block": "dat",
+      "side": "R",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "TQ",
+        "Target queues"
+      ]
+    },
+    {
+      "id": "EVT",
+      "block": "chk",
+      "side": "R",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "EVT",
+        "Events, status"
+      ]
+    },
+    {
+      "id": "TICK",
+      "block": "chk",
+      "side": "B",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "TICK",
+        "Microsecond tick"
+      ]
+    },
+    {
+      "id": "WAKE",
+      "block": "hnd",
+      "side": "L",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "WAKE",
+        "Detector"
+      ]
+    },
+    {
+      "id": "IDLE",
+      "block": "hnd",
+      "side": "B",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "IDLE",
+        "Clock idle"
+      ]
+    },
+    {
+      "id": "ARPL",
+      "block": "arp",
+      "side": "B",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "ARPL",
+        "Register load"
+      ]
+    }
+  ],
+  "nets": [],
+  "interfaces": [
+    {
+      "id": "ADR",
+      "name": "Address result",
+      "category": "Internal",
+      "active": "Address compare starts",
+      "signals": "Address compare -> Target engine: w_match, w_ten_more; Target engine -> Address compare: w_cmp_en"
+    },
+    {
+      "id": "DAT",
+      "name": "Byte control",
+      "category": "Internal",
+      "active": "Target engine starts",
+      "signals": "Target engine -> Byte data path: w_shift, w_load_byte, w_sda_sel; Byte data path -> Target engine: w_sda_lost, w_byte_end"
+    },
+    {
+      "id": "ARP",
+      "name": "Command bytes",
+      "category": "Internal",
+      "active": "Target engine starts",
+      "signals": "Target engine -> Address resolution: w_arp_hit, w_byte_end; Address resolution -> Target engine: w_arp_ack, w_arp_byte"
+    },
+    {
+      "id": "CRC",
+      "name": "Message bits",
+      "category": "Internal",
+      "active": "Byte data path starts",
+      "signals": "Byte data path -> Checksum and timer: w_crc_bit, w_scl_hold; Checksum and timer -> Byte data path: reg_crc"
+    },
+    {
+      "id": "HND",
+      "name": "Frame from the detector",
+      "category": "Internal",
+      "active": "Wake-up handover starts",
+      "signals": "Wake-up handover -> Address compare: w_wake_load, w_wake_data"
+    },
+    {
+      "id": "ACRC",
+      "name": "Checksum result",
+      "category": "Internal",
+      "active": "Checksum and timer starts",
+      "signals": "Checksum and timer -> Address resolution: w_crc_ok"
+    },
+    {
+      "id": "CFG",
+      "name": "Settings",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_cfg_tgt"
+    },
+    {
+      "id": "ACT",
+      "name": "Actions",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_tgt_act"
+    },
+    {
+      "id": "BUSE",
+      "name": "Bus events",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_scl_flt, i_sda_flt, i_ev_start, i_ev_stop, i_ev_rise, i_ev_fall, i_bus_busy, i_low_to"
+    },
+    {
+      "id": "LINE",
+      "name": "Line requests",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_tgt_scl, o_tgt_sda, o_tgt_hs, o_alert_req"
+    },
+    {
+      "id": "TQ",
+      "name": "Target queues",
+      "category": "Port",
+      "active": "This module",
+      "signals": "in: i_t_tx_valid, i_t_tx_data, i_t_rx_ready; out: o_t_tx_ready, o_t_rx_valid, o_t_rx_data"
+    },
+    {
+      "id": "EVT",
+      "name": "Events, status",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_tgt_event"
+    },
+    {
+      "id": "TICK",
+      "name": "Microsecond tick",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_tick"
+    },
+    {
+      "id": "WAKE",
+      "name": "Detector",
+      "category": "Port",
+      "active": "This module",
+      "signals": "in: i_wake_hold, i_wake_byte; out: o_wake_arm"
+    },
+    {
+      "id": "IDLE",
+      "name": "Clock idle",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_clk_core_idle"
+    },
+    {
+      "id": "ARPL",
+      "name": "Register load",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_arp_load"
+    }
+  ],
+  "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn.",
+  "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
+}

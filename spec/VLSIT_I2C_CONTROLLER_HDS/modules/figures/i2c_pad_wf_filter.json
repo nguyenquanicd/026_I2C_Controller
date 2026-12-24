@@ -1,0 +1,57 @@
+{
+ "signal": [
+  [
+   "Clock",
+   {
+    "name": "i_clk_core",
+    "wave": "p............"
+   }
+  ],
+  [
+   "Input",
+   {
+    "name": "i_pad_scl",
+    "wave": "101..0......."
+   },
+   {
+    "name": "synchronizer output",
+    "wave": "1..01..0....."
+   }
+  ],
+  [
+   "Filter",
+   {
+    "name": "counter",
+    "wave": "=...==..===..",
+    "data": [
+     "0",
+     "1",
+     "0",
+     "1",
+     "2",
+     "0"
+    ]
+   },
+   {
+    "name": "o_scl_flt",
+    "wave": "1.........0.."
+   }
+  ],
+  [
+   "Monitor",
+   {
+    "name": "o_ev_fall",
+    "wave": "0..........10"
+   }
+  ]
+ ],
+ "head": {
+  "text": "MWF-01: a spike is removed and a real edge passes"
+ },
+ "foot": {
+  "text": "One cell is one clock cycle. Filter length 3 for this figure."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

@@ -1,0 +1,79 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "phase",
+    "wave": "=.=.|=.=..===..",
+    "data": [
+     "S",
+     "A6",
+     "A0",
+     "P",
+     "free",
+     "next S",
+     "A6"
+    ]
+   },
+   {
+    "name": "SCL",
+    "wave": "1.01|0101...0.1"
+   },
+   {
+    "name": "SDA",
+    "wave": "101.|0...1.0.1."
+   }
+  ],
+  [
+   "Detector",
+   {
+    "name": "detector",
+    "wave": "=.=.|..........",
+    "data": [
+     "SRCH",
+     "BITS"
+    ]
+   },
+   {
+    "name": "bits",
+    "wave": "=..=|==.=...=.=",
+    "data": [
+     "0",
+     "1",
+     "6",
+     "7",
+     "8",
+     "0",
+     "1"
+    ]
+   },
+   {
+    "name": "o_wake_scl_low",
+    "wave": "0...|.........."
+   }
+  ],
+  [
+   "SoC",
+   {
+    "name": "o_wake_req",
+    "wave": "0...|.........."
+   },
+   {
+    "name": "core clock",
+    "wave": "=...|..........",
+    "data": [
+     "off"
+    ]
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-029: corner: a STOP instead of the last address bit"
+ },
+ "foot": {
+  "text": "One cell is about half an SCL period. The rising edge of the STOP counts as bit 8, but the START seen before the next falling edge clears the count, so no address is compared."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

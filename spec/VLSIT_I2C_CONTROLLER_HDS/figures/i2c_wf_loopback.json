@@ -1,0 +1,88 @@
+{
+ "signal": [
+  [
+   "Pads",
+   {
+    "name": "SCL pin",
+    "wave": "1..........."
+   },
+   {
+    "name": "SDA pin",
+    "wave": "1..........."
+   },
+   {
+    "name": "both oe outputs",
+    "wave": "0..........."
+   }
+  ],
+  [
+   "Inside",
+   {
+    "name": "inner frame",
+    "wave": "===.==.===..",
+    "data": [
+     "free",
+     "S",
+     "own addr W",
+     "ACK",
+     "D0",
+     "ACK",
+     "P",
+     "free"
+    ]
+   }
+  ],
+  [
+   "Controller",
+   {
+    "name": "command engine",
+    "wave": "===..=..===.",
+    "data": [
+     "IDLE",
+     "START",
+     "ADDR",
+     "WRITE",
+     "STOP",
+     "RESP",
+     "IDLE"
+    ]
+   }
+  ],
+  [
+   "Target",
+   {
+    "name": "target engine",
+    "wave": "=.=.==.===..",
+    "data": [
+     "IDLE",
+     "ADDR",
+     "AACK",
+     "RX",
+     "RACK",
+     "RX",
+     "IDLE"
+    ]
+   }
+  ],
+  [
+   "Queues",
+   {
+    "name": "o_resp_valid",
+    "wave": "0........10."
+   },
+   {
+    "name": "o_t_rx_valid",
+    "wave": "0...10.1010."
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-026: self-test in loopback"
+ },
+ "foot": {
+  "text": "One cell is one byte or one bus event, not a fixed time. The pads stay released; the frame runs only inside the IP."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

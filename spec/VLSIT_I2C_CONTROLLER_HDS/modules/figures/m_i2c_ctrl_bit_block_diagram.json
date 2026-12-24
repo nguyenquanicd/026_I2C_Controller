@@ -1,0 +1,303 @@
+{
+  "page_name": "BLOCK_DIAGRAM",
+  "out_name": "m_i2c_ctrl_bit_block_diagram.drawio",
+  "table_suffix": "M_I2C_CTRL_BIT",
+  "layout": {
+    "gap_h": 170,
+    "gap_v": 190,
+    "margin": 40,
+    "block_h": 60
+  },
+  "top": {
+    "frame_label": [
+      "u_ctrl_bit",
+      "(m_i2c_ctrl_bit)"
+    ],
+    "block_label": [
+      "u_ctrl_bit",
+      "(m_i2c_ctrl_bit)"
+    ],
+    "block_row": [
+      "m_i2c_ctrl_bit",
+      "Makes the SCL waveform and forms START, bits and STOP for the controller.",
+      "Section 1"
+    ]
+  },
+  "frame_row": [
+    "m_i2c_ctrl_bit frame",
+    "Makes the SCL waveform and forms START, bits and STOP for the controller.",
+    "Section 1"
+  ],
+  "frame_interfaces": [
+    "BITRQ",
+    "RES",
+    "BUSY",
+    "LINE",
+    "FLT",
+    "CFG",
+    "TICK"
+  ],
+  "blocks": [
+    {
+      "key": "req",
+      "label": [
+        "Request decoder",
+        "(function)"
+      ],
+      "width": 220,
+      "row": 0,
+      "col": 0,
+      "row_name": "Request decoder (function)",
+      "function": "Keeps the operation until it is done and splits it into START, bit and STOP requests.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "bit",
+      "label": [
+        "Bit engine",
+        "(function)"
+      ],
+      "width": 140,
+      "row": 0,
+      "col": 1,
+      "row_name": "Bit engine (function)",
+      "function": "State machine that makes SCL and the SDA edges (section 7).",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "drv",
+      "label": [
+        "Line drive and compare",
+        "(function)"
+      ],
+      "width": 240,
+      "row": 0,
+      "col": 2,
+      "row_name": "Line drive and compare (function)",
+      "function": "Registers the two line requests, samples SDA at the end of the high time and compares it with the sent bit.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "tmr",
+      "label": [
+        "Bit timer",
+        "(function)"
+      ],
+      "width": 140,
+      "row": 1,
+      "col": 1,
+      "row_name": "Bit timer (function)",
+      "function": "Down counter with a registered zero flag. It loads the time of the next phase (DP-002).",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "ext",
+      "label": [
+        "Extend timer",
+        "(function)"
+      ],
+      "width": 180,
+      "row": 1,
+      "col": 0,
+      "row_name": "Extend timer (function)",
+      "function": "Adds the ticks in which this controller holds SCL low without a request, from START to STOP.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    }
+  ],
+  "connectors": [
+    {
+      "id": "REQ",
+      "src": "req",
+      "src_side": "R",
+      "dst": "bit",
+      "dst_side": "L"
+    },
+    {
+      "id": "DRV",
+      "src": "bit",
+      "src_side": "R",
+      "dst": "drv",
+      "dst_side": "L"
+    },
+    {
+      "id": "TMR",
+      "src": "bit",
+      "src_side": "B",
+      "dst": "tmr",
+      "dst_side": "T"
+    },
+    {
+      "id": "EXT",
+      "src": "ext",
+      "src_side": "T",
+      "dst": "req",
+      "dst_side": "B"
+    }
+  ],
+  "externals": [
+    {
+      "id": "BITRQ",
+      "block": "req",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "BITRQ",
+        "Bit requests"
+      ]
+    },
+    {
+      "id": "RES",
+      "block": "drv",
+      "side": "B",
+      "dir": "out",
+      "pos": -60,
+      "text": [
+        "RES",
+        "Bit results"
+      ]
+    },
+    {
+      "id": "BUSY",
+      "block": "bit",
+      "side": "T",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "BUSY",
+        "Bus state"
+      ]
+    },
+    {
+      "id": "LINE",
+      "block": "drv",
+      "side": "R",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "LINE",
+        "Line requests"
+      ]
+    },
+    {
+      "id": "FLT",
+      "block": "drv",
+      "side": "B",
+      "dir": "in",
+      "pos": 60,
+      "text": [
+        "FLT",
+        "Filtered lines"
+      ]
+    },
+    {
+      "id": "CFG",
+      "block": "tmr",
+      "side": "B",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "CFG",
+        "Times"
+      ]
+    },
+    {
+      "id": "TICK",
+      "block": "ext",
+      "side": "B",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "TICK",
+        "Microsecond tick"
+      ]
+    }
+  ],
+  "nets": [],
+  "interfaces": [
+    {
+      "id": "REQ",
+      "name": "Requests",
+      "category": "Internal",
+      "active": "Request decoder starts",
+      "signals": "Request decoder -> Bit engine: w_req_start, w_req_bit, w_req_stop, w_req_any, w_ext_to; Bit engine -> Request decoder: w_op_end"
+    },
+    {
+      "id": "DRV",
+      "name": "Line control",
+      "category": "Internal",
+      "active": "Bit engine starts",
+      "signals": "Bit engine -> Line drive and compare: w_scl_nxt, w_sda_nxt, w_sample; Line drive and compare -> Bit engine: w_arb_lost"
+    },
+    {
+      "id": "TMR",
+      "name": "Phase times",
+      "category": "Internal",
+      "active": "Bit engine starts",
+      "signals": "Bit engine -> Bit timer: w_tmr_load, w_tmr_sel; Bit timer -> Bit engine: w_tmr_zero"
+    },
+    {
+      "id": "EXT",
+      "name": "Extend control",
+      "category": "Internal",
+      "active": "Extend timer starts",
+      "signals": "Extend timer -> Request decoder: w_ext_to; Request decoder -> Extend timer: w_wait_req"
+    },
+    {
+      "id": "BITRQ",
+      "name": "Bit requests",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_bit_valid, i_bit_op, i_bit_data, i_bit_hs; out: o_bit_ready"
+    },
+    {
+      "id": "RES",
+      "name": "Bit results",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_bit_done, o_bit_rdata, o_bit_err"
+    },
+    {
+      "id": "BUSY",
+      "name": "Bus state",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_bus_busy, i_low_to"
+    },
+    {
+      "id": "LINE",
+      "name": "Line requests",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_ctrl_scl, o_ctrl_sda, o_ctrl_cs_en, o_ctrl_hs"
+    },
+    {
+      "id": "FLT",
+      "name": "Filtered lines",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_scl_flt, i_sda_flt"
+    },
+    {
+      "id": "CFG",
+      "name": "Times",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_cfg_bit"
+    },
+    {
+      "id": "TICK",
+      "name": "Microsecond tick",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_tick"
+    }
+  ],
+  "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn.",
+  "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
+}

@@ -1,0 +1,58 @@
+{
+ "signal": [
+  [
+   "Clock",
+   {
+    "name": "i_clk_core",
+    "wave": "p..........."
+   }
+  ],
+  [
+   "Controller",
+   {
+    "name": "event pulse",
+    "wave": "010.10......"
+   },
+   {
+    "name": "software clear",
+    "wave": "0...1010...."
+   },
+   {
+    "name": "raw bit",
+    "wave": "0.1....0...."
+   },
+   {
+    "name": "o_int_ctrl",
+    "wave": "0..1....0..."
+   }
+  ],
+  [
+   "Safety",
+   {
+    "name": "flipped register bit",
+    "wave": "0......1...."
+   },
+   {
+    "name": "parity flop",
+    "wave": "0.......1..."
+   },
+   {
+    "name": "s_reg_par",
+    "wave": "0........1.."
+   },
+   {
+    "name": "o_int_safe",
+    "wave": "0.........1."
+   }
+  ]
+ ],
+ "head": {
+  "text": "MWF-02: raw bits, enables and the two outputs"
+ },
+ "foot": {
+  "text": "One cell is one clock cycle. The second event is not lost."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1630" height="685" viewBox="300 280 1630 685" font-family="Arial, Helvetica, sans-serif" font-size="18">
+<rect x="300" y="280" width="1630" height="685" fill="#FFFFFF"/>
+<rect x="550" y="410" width="1120" height="450" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<rect x="610" y="510" width="180" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="700" y="536" text-anchor="middle">Port decoder</text>
+<text x="700" y="558" text-anchor="middle">(function)</text>
+<rect x="980" y="510" width="240" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1100" y="536" text-anchor="middle">u_fifo</text>
+<text x="1100" y="558" text-anchor="middle">(m_vlsit_sfifo_top)</text>
+<rect x="1390" y="510" width="240" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1510" y="536" text-anchor="middle">Output stage and level</text>
+<text x="1510" y="558" text-anchor="middle">(function)</text>
+<rect x="590" y="760" width="220" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="700" y="786" text-anchor="middle">Register parity</text>
+<text x="700" y="808" text-anchor="middle">(function)</text>
+<rect x="990" y="760" width="220" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1100" y="786" text-anchor="middle">Interrupt logic</text>
+<text x="1100" y="808" text-anchor="middle">(function)</text>
+<rect x="1390" y="760" width="240" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1510" y="786" text-anchor="middle">Threshold and DMA</text>
+<text x="1510" y="808" text-anchor="middle">(function)</text>
+<text x="700" y="331" text-anchor="middle">ACT</text>
+<text x="700" y="353" text-anchor="middle">Actions</text>
+<text x="1100" y="331" text-anchor="middle">QWR</text>
+<text x="1100" y="353" text-anchor="middle">Writes of engines</text>
+<text x="1010" y="906" text-anchor="middle">EVT</text>
+<text x="1010" y="928" text-anchor="middle">Events</text>
+<text x="1260" y="906" text-anchor="middle">INT</text>
+<text x="1260" y="928" text-anchor="middle">Interrupts, status</text>
+<text x="1810" y="536" text-anchor="middle">QRD</text>
+<text x="1810" y="558" text-anchor="middle">Reads of engines</text>
+<text x="1510" y="331" text-anchor="middle">RDAT</text>
+<text x="1510" y="353" text-anchor="middle">Read ports</text>
+<text x="460" y="786" text-anchor="middle">CFG</text>
+<text x="460" y="808" text-anchor="middle">Fields</text>
+<text x="1795" y="786" text-anchor="middle">DMA</text>
+<text x="1795" y="808" text-anchor="middle">DMA handshake</text>
+<text x="1648" y="451" text-anchor="end">u_host</text>
+<text x="1648" y="473" text-anchor="end">(m_i2c_host)</text>
+<text x="830" y="526" text-anchor="middle">PORT</text>
+<text x="1260" y="526" text-anchor="middle">QOUT</text>
+<text x="1553" y="602" text-anchor="middle">LEVEL</text>
+<text x="1255" y="776" text-anchor="middle">THREV</text>
+<text x="850" y="776" text-anchor="middle">RPAR</text>
+<text x="733" y="602" text-anchor="middle">RWR</text>
+<text x="415" y="536" text-anchor="middle">REG</text>
+<text x="415" y="558" text-anchor="middle">Register events</text>
+<path d="M 500 540 L 610 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="610,540 598,546 598,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 700 510 L 700 360" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="700,360 706,372 694,372" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1100 360 L 1100 510" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1100,510 1094,498 1106,498" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1060 910 L 1060 820" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1060,820 1066,832 1054,832" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1150 820 L 1150 910" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1150,910 1144,898 1156,898" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1630 540 L 1720 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1720,540 1708,546 1708,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1510 510 L 1510 360" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1510,360 1516,372 1504,372" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 500 790 L 590 790" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="590,790 578,796 578,784" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1630 790 L 1720 790" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1720,790 1708,796 1708,784" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 790 540 L 980 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="980,540 968,546 968,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1220 540 L 1390 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1390,540 1378,546 1378,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1510 570 L 1510 760" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1510,760 1504,748 1516,748" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1390 790 L 1210 790" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1210,790 1222,784 1222,796" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 810 790 L 990 790" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="990,790 978,796 978,784" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 700 570 L 700 760" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="700,760 694,748 706,748" fill="#000000" stroke="#000000" stroke-width="1"/>
+</svg>

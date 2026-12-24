@@ -1,0 +1,66 @@
+{
+ "signal": [
+  [
+   "Clock",
+   {
+    "name": "i_clk_apb",
+    "wave": "p...|........"
+   }
+  ],
+  [
+   "APB",
+   {
+    "name": "i_apb_psel",
+    "wave": "01..|.0.1.0.."
+   },
+   {
+    "name": "i_apb_penable",
+    "wave": "0.1.|.0..10.."
+   },
+   {
+    "name": "i_apb_paddr",
+    "wave": "x=..|.x.=.x..",
+    "data": [
+     "A0",
+     "A1"
+    ]
+   },
+   {
+    "name": "i_apb_paddrchk",
+    "wave": "x=..|.x.=.x..",
+    "data": [
+     "good",
+     "bad"
+    ]
+   },
+   {
+    "name": "o_apb_pready",
+    "wave": "0...|10..10.."
+   },
+   {
+    "name": "o_apb_pslverr",
+    "wave": "0...|....10.."
+   }
+  ],
+  [
+   "Inside",
+   {
+    "name": "w_psel_ok",
+    "wave": "01..|.0......"
+   },
+   {
+    "name": "s_apb_par event",
+    "wave": "0...|.....10."
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-023: APB write, then a write with an address parity error"
+ },
+ "foot": {
+  "text": "One cell is one APB clock cycle. The wait time of the first access depends on the clock ratio."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

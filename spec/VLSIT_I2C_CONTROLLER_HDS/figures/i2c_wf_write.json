@@ -1,0 +1,86 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "frame",
+    "wave": "=.==.==.==.===..",
+    "data": [
+     "free",
+     "S",
+     "0x50 W",
+     "ACK",
+     "D0",
+     "ACK",
+     "D1",
+     "ACK",
+     "P",
+     "free"
+    ]
+   },
+   {
+    "name": "SDA driver",
+    "wave": "=.=..==.==.===..",
+    "data": [
+     "none",
+     "ctrl",
+     "tgt",
+     "ctrl",
+     "tgt",
+     "ctrl",
+     "tgt",
+     "ctrl",
+     "none"
+    ]
+   }
+  ],
+  [
+   "Engine",
+   {
+    "name": "command engine",
+    "wave": "====..=.....===.",
+    "data": [
+     "IDLE",
+     "LOAD",
+     "START",
+     "ADDR",
+     "WRITE",
+     "STOP",
+     "RESP",
+     "IDLE"
+    ]
+   }
+  ],
+  [
+   "Queues",
+   {
+    "name": "o_cmd_ready",
+    "wave": "010............."
+   },
+   {
+    "name": "o_tx_ready",
+    "wave": "0.....1.0......."
+   },
+   {
+    "name": "o_resp_valid",
+    "wave": "0............10."
+   }
+  ],
+  [
+   "Interrupt",
+   {
+    "name": "o_int_ctrl",
+    "wave": "0.............1."
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-002: 7-bit write of two bytes, with STOP"
+ },
+ "foot": {
+  "text": "One cell is one byte or one bus event, not a fixed time."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

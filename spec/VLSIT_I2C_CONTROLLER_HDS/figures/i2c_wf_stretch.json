@@ -1,0 +1,64 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "phase",
+    "wave": "=...=.......=.=...",
+    "data": [
+     "ACK",
+     "target holds SCL low",
+     "bit 7",
+     "bit 6"
+    ]
+   },
+   {
+    "name": "SCL",
+    "wave": "0.1.0.......1.0.1."
+   },
+   {
+    "name": "SDA",
+    "wave": "0..........1..0..."
+   }
+  ],
+  [
+   "This controller",
+   {
+    "name": "w_ctrl_scl",
+    "wave": "0.1.0.1.......0.1."
+   }
+  ],
+  [
+   "Target",
+   {
+    "name": "SCL request",
+    "wave": "1...0.......1....."
+   }
+  ],
+  [
+   "This controller",
+   {
+    "name": "bit engine",
+    "wave": "=.=.=.=.....=.=.=.",
+    "data": [
+     "LOWB",
+     "HIGH",
+     "LOWA",
+     "RISE",
+     "HIGH",
+     "LOWA",
+     "HIGH"
+    ]
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-007: a target stretches SCL after the acknowledge"
+ },
+ "foot": {
+  "text": "One cell is about a quarter of an SCL period."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

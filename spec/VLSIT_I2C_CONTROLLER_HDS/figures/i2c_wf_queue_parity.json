@@ -1,0 +1,73 @@
+{
+ "signal": [
+  [
+   "Clock",
+   {
+    "name": "i_clk_core",
+    "wave": "p......|..."
+   }
+  ],
+  [
+   "Queue",
+   {
+    "name": "i_tx_valid",
+    "wave": "0.1.0..|..."
+   },
+   {
+    "name": "parity check",
+    "wave": "x.=.x..|...",
+    "data": [
+     "wrong"
+    ]
+   }
+  ],
+  [
+   "Engine",
+   {
+    "name": "command engine",
+    "wave": "=...=.=|==.",
+    "data": [
+     "WRITE",
+     "PEC",
+     "STOP",
+     "RESP",
+     "HALT"
+    ]
+   }
+  ],
+  [
+   "Queue",
+   {
+    "name": "o_resp_valid",
+    "wave": "0......|10."
+   },
+   {
+    "name": "err field",
+    "wave": "x......|=x.",
+    "data": [
+     "0xB"
+    ]
+   }
+  ],
+  [
+   "Interrupt",
+   {
+    "name": "s_que_par raw bit",
+    "wave": "0...1..|..."
+   },
+   {
+    "name": "o_int_safe",
+    "wave": "0.....1|..."
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-025: parity error of a transmit word"
+ },
+ "foot": {
+  "text": "One cell is one core clock cycle; // marks left-out time. The word is not sent."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

@@ -1,0 +1,265 @@
+{
+  "page_name": "BLOCK_DIAGRAM",
+  "out_name": "m_i2c_ctrl_cmd_block_diagram.drawio",
+  "table_suffix": "M_I2C_CTRL_CMD",
+  "layout": {
+    "gap_h": 170,
+    "gap_v": 190,
+    "margin": 40,
+    "block_h": 60
+  },
+  "top": {
+    "frame_label": [
+      "u_ctrl_cmd",
+      "(m_i2c_ctrl_cmd)"
+    ],
+    "block_label": [
+      "u_ctrl_cmd",
+      "(m_i2c_ctrl_cmd)"
+    ],
+    "block_row": [
+      "m_i2c_ctrl_cmd",
+      "Runs the commands of the queue as frames on the bus and writes one response for each command.",
+      "Section 1"
+    ]
+  },
+  "frame_row": [
+    "m_i2c_ctrl_cmd frame",
+    "Runs the commands of the queue as frames on the bus and writes one response for each command.",
+    "Section 1"
+  ],
+  "frame_interfaces": [
+    "CMDI",
+    "ACT",
+    "RESPO",
+    "DATA",
+    "BITRQ"
+  ],
+  "blocks": [
+    {
+      "key": "chk",
+      "label": [
+        "Command check",
+        "(function)"
+      ],
+      "width": 180,
+      "row": 0,
+      "col": 0,
+      "row_name": "Command check (function)",
+      "function": "Checks the command against the build and the mode, keeps its fields during the frame, and counts the repeats.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "cmd",
+      "label": [
+        "Command engine",
+        "(function)"
+      ],
+      "width": 200,
+      "row": 0,
+      "col": 1,
+      "row_name": "Command engine (function)",
+      "function": "State machine that runs one command or one recovery (section 7).",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "rsp",
+      "label": [
+        "Response builder",
+        "(function)"
+      ],
+      "width": 240,
+      "row": 0,
+      "col": 2,
+      "row_name": "Response builder (function)",
+      "function": "Keeps the first error, the moved length and the command number, and writes the response word.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "shf",
+      "label": [
+        "Byte data path",
+        "(function)"
+      ],
+      "width": 200,
+      "row": 1,
+      "col": 1,
+      "row_name": "Byte data path (function)",
+      "function": "Shifts bytes, counts bits and bytes, and packs and unpacks 32-bit words.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "crc",
+      "label": [
+        "Checksum",
+        "(function)"
+      ],
+      "width": 140,
+      "row": 1,
+      "col": 2,
+      "row_name": "Checksum (function)",
+      "function": "CRC-8 over all address and data bytes since the first START, one bit for each step (DP-007).",
+      "source": "Section 4.1",
+      "block_type": "function"
+    }
+  ],
+  "connectors": [
+    {
+      "id": "CHK",
+      "src": "chk",
+      "src_side": "R",
+      "dst": "cmd",
+      "dst_side": "L"
+    },
+    {
+      "id": "RSP",
+      "src": "cmd",
+      "src_side": "R",
+      "dst": "rsp",
+      "dst_side": "L"
+    },
+    {
+      "id": "BYTE",
+      "src": "cmd",
+      "src_side": "B",
+      "dst": "shf",
+      "dst_side": "T"
+    },
+    {
+      "id": "CRCB",
+      "src": "shf",
+      "src_side": "R",
+      "dst": "crc",
+      "dst_side": "L"
+    }
+  ],
+  "externals": [
+    {
+      "id": "CMDI",
+      "block": "chk",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "CMDI",
+        "Commands"
+      ]
+    },
+    {
+      "id": "ACT",
+      "block": "cmd",
+      "side": "T",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "ACT",
+        "Actions and settings"
+      ]
+    },
+    {
+      "id": "RESPO",
+      "block": "rsp",
+      "side": "R",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "RESPO",
+        "Responses, events"
+      ]
+    },
+    {
+      "id": "DATA",
+      "block": "shf",
+      "side": "B",
+      "dir": "out",
+      "pos": -60,
+      "text": [
+        "DATA",
+        "Data queues"
+      ]
+    },
+    {
+      "id": "BITRQ",
+      "block": "shf",
+      "side": "B",
+      "dir": "out",
+      "pos": 60,
+      "text": [
+        "BITRQ",
+        "Bit requests"
+      ]
+    }
+  ],
+  "nets": [],
+  "interfaces": [
+    {
+      "id": "CHK",
+      "name": "Checked command",
+      "category": "Internal",
+      "active": "Command check starts",
+      "signals": "Command check -> Command engine: w_cmd_legal, reg_rnw, reg_len, w_retry; Command engine -> Command check: w_load, w_retry_dec"
+    },
+    {
+      "id": "RSP",
+      "name": "Response request",
+      "category": "Internal",
+      "active": "Command engine starts",
+      "signals": "Command engine -> Response builder: w_resp_push, w_err_code"
+    },
+    {
+      "id": "BYTE",
+      "name": "Byte control",
+      "category": "Internal",
+      "active": "Command engine starts",
+      "signals": "Command engine -> Byte data path: w_byte_start, w_byte_sel; Byte data path -> Command engine: w_byte_done, w_ack, w_last"
+    },
+    {
+      "id": "CRCB",
+      "name": "Bits for the checksum",
+      "category": "Internal",
+      "active": "Byte data path starts",
+      "signals": "Byte data path -> Checksum: w_crc_bit, w_crc_en; Checksum -> Byte data path: reg_crc"
+    },
+    {
+      "id": "CMDI",
+      "name": "Commands",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_cmd_valid, i_cmd_data; out: o_cmd_ready"
+    },
+    {
+      "id": "ACT",
+      "name": "Actions and settings",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_ctrl_act, i_cfg_cmd"
+    },
+    {
+      "id": "RESPO",
+      "name": "Responses, events",
+      "category": "Port",
+      "active": "This module",
+      "signals": "in: i_resp_ready; out: o_resp_valid, o_resp_data, o_ctrl_event"
+    },
+    {
+      "id": "DATA",
+      "name": "Data queues",
+      "category": "Port",
+      "active": "This module",
+      "signals": "in: i_tx_valid, i_tx_data, i_rx_ready; out: o_tx_ready, o_rx_valid, o_rx_data"
+    },
+    {
+      "id": "BITRQ",
+      "name": "Bit requests",
+      "category": "Port",
+      "active": "This module",
+      "signals": "in: i_bit_ready, i_bit_done, i_bit_rdata, i_bit_err; out: o_bit_valid, o_bit_op, o_bit_data, o_bit_hs"
+    }
+  ],
+  "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn.",
+  "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
+}

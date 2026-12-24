@@ -1,0 +1,220 @@
+{
+  "page_name": "FSM_ARP",
+  "out_name": "i2c_fsm_arp.drawio",
+  "function": "Address resolution engine",
+  "initial": "ENUM_ST_ARP_IDLE",
+  "reset": {
+    "signal": "i_rst_n_core",
+    "active_level": "low"
+  },
+  "states": [
+    {
+      "name": "ENUM_ST_ARP_IDLE",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_ARP_CODE",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_ARP_CHK",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_ARP_CMP",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_ARP_WRD",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_ARP_SEND",
+      "conditional_exit": true,
+      "hold_conditions": []
+    }
+  ],
+  "transitions": [
+    {
+      "src": "ENUM_ST_ARP_IDLE",
+      "dst": "ENUM_ST_ARP_IDLE",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_ARP_CODE",
+      "dst": "ENUM_ST_ARP_CODE",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_ARP_CHK",
+      "dst": "ENUM_ST_ARP_CHK",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_ARP_CMP",
+      "dst": "ENUM_ST_ARP_CMP",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_ARP_WRD",
+      "dst": "ENUM_ST_ARP_WRD",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_ARP_SEND",
+      "dst": "ENUM_ST_ARP_SEND",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_ARP_IDLE",
+      "dst": "ENUM_ST_ARP_CODE",
+      "label": "default address",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_ARP_CODE",
+      "dst": "ENUM_ST_ARP_CHK",
+      "label": "prepare or reset",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_ARP_CODE",
+      "dst": "ENUM_ST_ARP_CMP",
+      "label": "assign",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_ARP_CODE",
+      "dst": "ENUM_ST_ARP_WRD",
+      "label": "get identifier",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_ARP_CODE",
+      "dst": "ENUM_ST_ARP_IDLE",
+      "label": "other code",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_ARP_CHK",
+      "dst": "ENUM_ST_ARP_IDLE",
+      "label": "checksum done",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_ARP_CMP",
+      "dst": "ENUM_ST_ARP_CHK",
+      "label": "all equal",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_ARP_CMP",
+      "dst": "ENUM_ST_ARP_IDLE",
+      "label": "difference",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_ARP_WRD",
+      "dst": "ENUM_ST_ARP_SEND",
+      "label": "read address",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_ARP_SEND",
+      "dst": "ENUM_ST_ARP_IDLE",
+      "label": "last byte or collision",
+      "route_type": "straight"
+    }
+  ],
+  "condition_aliases": [
+    {
+      "label": "default address",
+      "expression": "w_arp_hit && !reg_rnw"
+    },
+    {
+      "label": "prepare or reset",
+      "expression": "w_code_prep || w_code_rst"
+    },
+    {
+      "label": "assign",
+      "expression": "w_code_asg"
+    },
+    {
+      "label": "get identifier",
+      "expression": "w_code_get && (!reg_ar || w_code_dir)"
+    },
+    {
+      "label": "other code",
+      "expression": "w_code_bad"
+    },
+    {
+      "label": "checksum done",
+      "expression": "w_byte_end && w_chk_last"
+    },
+    {
+      "label": "all equal",
+      "expression": "w_byte_end && w_cmp_last && w_cmp_eq"
+    },
+    {
+      "label": "difference",
+      "expression": "w_byte_end && !w_cmp_eq"
+    },
+    {
+      "label": "read address",
+      "expression": "w_arp_hit && reg_rnw"
+    },
+    {
+      "label": "last byte or collision",
+      "expression": "w_send_end || w_sda_lost"
+    }
+  ],
+  "layout": {
+    "margin": 160,
+    "positions": {
+      "ENUM_ST_ARP_IDLE": [
+        900,
+        1422
+      ],
+      "ENUM_ST_ARP_CODE": [
+        2142,
+        1422
+      ],
+      "ENUM_ST_ARP_CHK": [
+        1590,
+        828
+      ],
+      "ENUM_ST_ARP_CMP": [
+        2142,
+        300
+      ],
+      "ENUM_ST_ARP_WRD": [
+        2142,
+        1884
+      ],
+      "ENUM_ST_ARP_SEND": [
+        1130,
+        1884
+      ]
+    }
+  },
+  "global_overrides": [
+    {
+      "id": "G1",
+      "source": "ANY STATE",
+      "destination": "ENUM_ST_ARP_IDLE",
+      "expression": "i_ev_stop || i_low_to || !w_arp_on",
+      "note": "An incomplete command changes nothing."
+    }
+  ]
+}

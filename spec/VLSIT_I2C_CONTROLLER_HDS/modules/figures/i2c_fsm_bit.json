@@ -1,0 +1,271 @@
+{
+  "page_name": "FSM_BIT",
+  "out_name": "i2c_fsm_bit.drawio",
+  "function": "Bit engine",
+  "initial": "ENUM_ST_BIT_FREE",
+  "reset": {
+    "signal": "i_rst_n_core",
+    "active_level": "low"
+  },
+  "states": [
+    {
+      "name": "ENUM_ST_BIT_FREE",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_BIT_STAH",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_BIT_LOWA",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_BIT_LOWB",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_BIT_RISE",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_BIT_HIGH",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_BIT_RSTA",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_BIT_STOP",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_BIT_BUF",
+      "conditional_exit": true,
+      "hold_conditions": []
+    }
+  ],
+  "transitions": [
+    {
+      "src": "ENUM_ST_BIT_FREE",
+      "dst": "ENUM_ST_BIT_FREE",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_BIT_STAH",
+      "dst": "ENUM_ST_BIT_STAH",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_BIT_LOWA",
+      "dst": "ENUM_ST_BIT_LOWA",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_BIT_LOWB",
+      "dst": "ENUM_ST_BIT_LOWB",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_BIT_RISE",
+      "dst": "ENUM_ST_BIT_RISE",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_BIT_HIGH",
+      "dst": "ENUM_ST_BIT_HIGH",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_BIT_RSTA",
+      "dst": "ENUM_ST_BIT_RSTA",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_BIT_STOP",
+      "dst": "ENUM_ST_BIT_STOP",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_BIT_BUF",
+      "dst": "ENUM_ST_BIT_BUF",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_BIT_FREE",
+      "dst": "ENUM_ST_BIT_STAH",
+      "label": "START allowed",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_BIT_STAH",
+      "dst": "ENUM_ST_BIT_LOWA",
+      "label": "hold time over",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_BIT_LOWA",
+      "dst": "ENUM_ST_BIT_LOWB",
+      "label": "data placed",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_BIT_LOWB",
+      "dst": "ENUM_ST_BIT_RISE",
+      "label": "low time over",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_BIT_RISE",
+      "dst": "ENUM_ST_BIT_HIGH",
+      "label": "bit clock high",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_BIT_RISE",
+      "dst": "ENUM_ST_BIT_RSTA",
+      "label": "repeated START",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_BIT_RISE",
+      "dst": "ENUM_ST_BIT_STOP",
+      "label": "STOP",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_BIT_HIGH",
+      "dst": "ENUM_ST_BIT_LOWA",
+      "label": "high time over",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_BIT_RSTA",
+      "dst": "ENUM_ST_BIT_STAH",
+      "label": "setup time over",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_BIT_STOP",
+      "dst": "ENUM_ST_BIT_BUF",
+      "label": "setup time over",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_BIT_BUF",
+      "dst": "ENUM_ST_BIT_FREE",
+      "label": "free time over",
+      "route_type": "straight"
+    }
+  ],
+  "condition_aliases": [
+    {
+      "label": "START allowed",
+      "expression": "w_req_start && !i_bus_busy"
+    },
+    {
+      "label": "hold time over",
+      "expression": "w_tmr_zero"
+    },
+    {
+      "label": "data placed",
+      "expression": "w_tmr_zero"
+    },
+    {
+      "label": "low time over",
+      "expression": "w_tmr_zero && w_req_any"
+    },
+    {
+      "label": "bit clock high",
+      "expression": "i_scl_flt && w_req_bit"
+    },
+    {
+      "label": "repeated START",
+      "expression": "i_scl_flt && w_req_start"
+    },
+    {
+      "label": "STOP",
+      "expression": "i_scl_flt && w_req_stop"
+    },
+    {
+      "label": "high time over",
+      "expression": "w_tmr_zero || !i_scl_flt"
+    },
+    {
+      "label": "setup time over",
+      "expression": "w_tmr_zero"
+    },
+    {
+      "label": "free time over",
+      "expression": "w_tmr_zero"
+    }
+  ],
+  "layout": {
+    "margin": 160,
+    "positions": {
+      "ENUM_ST_BIT_FREE": [
+        900,
+        300
+      ],
+      "ENUM_ST_BIT_STAH": [
+        1452,
+        300
+      ],
+      "ENUM_ST_BIT_LOWA": [
+        2004,
+        300
+      ],
+      "ENUM_ST_BIT_LOWB": [
+        2556,
+        300
+      ],
+      "ENUM_ST_BIT_RISE": [
+        2556,
+        729
+      ],
+      "ENUM_ST_BIT_HIGH": [
+        2004,
+        679
+      ],
+      "ENUM_ST_BIT_RSTA": [
+        1452,
+        1026
+      ],
+      "ENUM_ST_BIT_STOP": [
+        2280,
+        1323
+      ],
+      "ENUM_ST_BIT_BUF": [
+        900,
+        1323
+      ]
+    }
+  },
+  "global_overrides": [
+    {
+      "id": "G1",
+      "source": "ANY STATE",
+      "destination": "ENUM_ST_BIT_BUF",
+      "expression": "w_arb_lost || i_low_to || w_ext_to",
+      "note": "Both lines are released in the same clock."
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "frame",
+    "wave": "=.=..=.|=.=..=.",
+    "data": [
+     "write D3, ACK",
+     "wait",
+     "D4, ACK",
+     "read D7, ACK",
+     "wait",
+     "D8, ACK"
+    ]
+   },
+   {
+    "name": "SDA driver",
+    "wave": "=.=..=.|=.=..=.",
+    "data": [
+     "ctrl, tgt",
+     "none",
+     "ctrl, tgt",
+     "tgt, ctrl",
+     "none",
+     "tgt, ctrl"
+    ]
+   },
+   {
+    "name": "SCL held low",
+    "wave": "0.1..0.|..1..0."
+   }
+  ],
+  [
+   "Transmit queue",
+   {
+    "name": "i_tx_valid",
+    "wave": "0...10.|......."
+   },
+   {
+    "name": "o_tx_ready",
+    "wave": "0...10.|......."
+   }
+  ],
+  [
+   "Receive queue",
+   {
+    "name": "o_rx_valid",
+    "wave": "0......|..1..0."
+   },
+   {
+    "name": "i_rx_ready",
+    "wave": "1......|0...1.."
+   }
+  ],
+  [
+   "Timer",
+   {
+    "name": "extend sum",
+    "wave": "=.=..=.|..=..=.",
+    "data": [
+     "0",
+     "counts",
+     "0",
+     "counts",
+     "0"
+    ]
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-009: transmit queue empty, then receive queue full"
+ },
+ "foot": {
+  "text": "One cell is one byte or one bus event, not a fixed time. The controller holds SCL low until the queue is ready."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

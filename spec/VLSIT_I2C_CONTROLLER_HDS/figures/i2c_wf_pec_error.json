@@ -1,0 +1,83 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "frame",
+    "wave": "==.==.==.===..",
+    "data": [
+     "Sr",
+     "0x58 R",
+     "ACK",
+     "data",
+     "ACK",
+     "PEC",
+     "NACK",
+     "P",
+     "free"
+    ]
+   },
+   {
+    "name": "SDA driver",
+    "wave": "=..=..==.===..",
+    "data": [
+     "ctrl",
+     "tgt",
+     "ctrl",
+     "tgt",
+     "none",
+     "ctrl",
+     "none"
+    ]
+   }
+  ],
+  [
+   "Checksum",
+   {
+    "name": "calculated",
+    "wave": "=.....=.......",
+    "data": [
+     "runs",
+     "0x3C"
+    ]
+   },
+   {
+    "name": "received",
+    "wave": "x........=....",
+    "data": [
+     "0x3D"
+    ]
+   }
+  ],
+  [
+   "Queues",
+   {
+    "name": "o_resp_valid",
+    "wave": "0..........10."
+   },
+   {
+    "name": "err field",
+    "wave": "x..........=x.",
+    "data": [
+     "0x4"
+    ]
+   }
+  ],
+  [
+   "Interrupt",
+   {
+    "name": "resp_err event",
+    "wave": "0..........10."
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-015: SMBus read with a wrong checksum"
+ },
+ "foot": {
+  "text": "One cell is one byte or one bus event, not a fixed time. The data bytes stay in the receive queue; software discards them."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1490" height="685" viewBox="390 280 1490 685" font-family="Arial, Helvetica, sans-serif" font-size="18">
+<rect x="390" y="280" width="1490" height="685" fill="#FFFFFF"/>
+<rect x="570" y="410" width="1040" height="450" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<rect x="610" y="510" width="180" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="700" y="536" text-anchor="middle">Command check</text>
+<text x="700" y="558" text-anchor="middle">(function)</text>
+<rect x="960" y="510" width="200" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1060" y="536" text-anchor="middle">Command engine</text>
+<text x="1060" y="558" text-anchor="middle">(function)</text>
+<rect x="1330" y="510" width="240" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1450" y="536" text-anchor="middle">Response builder</text>
+<text x="1450" y="558" text-anchor="middle">(function)</text>
+<rect x="960" y="760" width="200" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1060" y="786" text-anchor="middle">Byte data path</text>
+<text x="1060" y="808" text-anchor="middle">(function)</text>
+<rect x="1380" y="760" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1450" y="786" text-anchor="middle">Checksum</text>
+<text x="1450" y="808" text-anchor="middle">(function)</text>
+<text x="1755" y="536" text-anchor="middle">RESPO</text>
+<text x="1755" y="558" text-anchor="middle">Responses, events</text>
+<text x="945" y="906" text-anchor="middle">DATA</text>
+<text x="945" y="928" text-anchor="middle">Data queues</text>
+<text x="1190" y="906" text-anchor="middle">BITRQ</text>
+<text x="1190" y="928" text-anchor="middle">Bit requests</text>
+<text x="1588" y="451" text-anchor="end">u_ctrl_cmd</text>
+<text x="1588" y="473" text-anchor="end">(m_i2c_ctrl_cmd)</text>
+<text x="815" y="526" text-anchor="middle">CHK</text>
+<text x="1185" y="526" text-anchor="middle">RSP</text>
+<text x="1098" y="602" text-anchor="middle">BYTE</text>
+<text x="1200" y="776" text-anchor="middle">CRCB</text>
+<text x="470" y="536" text-anchor="middle">CMDI</text>
+<text x="470" y="558" text-anchor="middle">Commands</text>
+<text x="1060" y="331" text-anchor="middle">ACT</text>
+<text x="1060" y="353" text-anchor="middle">Actions and settings</text>
+<path d="M 520 540 L 610 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="610,540 598,546 598,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1060 360 L 1060 510" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1060,510 1054,498 1066,498" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1570 540 L 1660 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1660,540 1648,546 1648,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1020 820 L 1020 910" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1020,910 1014,898 1026,898" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1110 820 L 1110 910" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1110,910 1104,898 1116,898" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 790 540 L 960 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="960,540 948,546 948,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1160 540 L 1330 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1330,540 1318,546 1318,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1060 570 L 1060 760" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1060,760 1054,748 1066,748" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1160 790 L 1380 790" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1380,790 1368,796 1368,784" fill="#000000" stroke="#000000" stroke-width="1"/>
+</svg>

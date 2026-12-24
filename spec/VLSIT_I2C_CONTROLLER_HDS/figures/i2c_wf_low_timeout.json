@@ -1,0 +1,83 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "phase",
+    "wave": "=...=..|=...=.",
+    "data": [
+     "data",
+     "SCL stuck low",
+     "limit reached",
+     "line released"
+    ]
+   },
+   {
+    "name": "SCL",
+    "wave": "0.1.0..|....1."
+   },
+   {
+    "name": "SDA",
+    "wave": "0......|.1...."
+   }
+  ],
+  [
+   "This controller",
+   {
+    "name": "o_pad_sda_oe",
+    "wave": "1......|.0...."
+   }
+  ],
+  [
+   "Timer",
+   {
+    "name": "low timer",
+    "wave": "=...=..|=...=.",
+    "data": [
+     "0",
+     "counts us",
+     "30000",
+     "0"
+    ]
+   }
+  ],
+  [
+   "Engine",
+   {
+    "name": "command engine",
+    "wave": "=......|.==...",
+    "data": [
+     "WRITE",
+     "RESP",
+     "HALT"
+    ]
+   }
+  ],
+  [
+   "Queues",
+   {
+    "name": "err field",
+    "wave": "x......|..=.x.",
+    "data": [
+     "0x5"
+    ]
+   }
+  ],
+  [
+   "Interrupt",
+   {
+    "name": "low_to event",
+    "wave": "0......|10...."
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-010: SCL held low for longer than the limit"
+ },
+ "foot": {
+  "text": "Times are not to scale. The IP releases both lines and cannot send a STOP while SCL is low."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

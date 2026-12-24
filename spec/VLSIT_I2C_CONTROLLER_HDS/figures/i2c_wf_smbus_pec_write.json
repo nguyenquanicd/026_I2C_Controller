@@ -1,0 +1,87 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "frame",
+    "wave": "==.==.==.==.===.",
+    "data": [
+     "S",
+     "0x58 W",
+     "ACK",
+     "code",
+     "ACK",
+     "data",
+     "ACK",
+     "PEC",
+     "ACK",
+     "P",
+     "free"
+    ]
+   },
+   {
+    "name": "SDA driver",
+    "wave": "=..==.==.==.===.",
+    "data": [
+     "ctrl",
+     "tgt",
+     "ctrl",
+     "tgt",
+     "ctrl",
+     "tgt",
+     "ctrl",
+     "tgt",
+     "ctrl",
+     "none"
+    ]
+   }
+  ],
+  [
+   "Engine",
+   {
+    "name": "command engine",
+    "wave": "==..=.....=..===",
+    "data": [
+     "START",
+     "ADDR",
+     "WRITE",
+     "PEC",
+     "STOP",
+     "RESP",
+     "IDLE"
+    ]
+   }
+  ],
+  [
+   "Checksum",
+   {
+    "name": "checksum over",
+    "wave": "==..=..=..=...=.",
+    "data": [
+     "cleared",
+     "address",
+     "2 bytes",
+     "3 bytes",
+     "sent",
+     "idle"
+    ]
+   }
+  ],
+  [
+   "Queues",
+   {
+    "name": "o_resp_valid",
+    "wave": "0.............10"
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-014: SMBus Write Byte with checksum"
+ },
+ "foot": {
+  "text": "One cell is one byte or one bus event, not a fixed time. len = 2, pec = 1. Software writes only the command code and the data."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

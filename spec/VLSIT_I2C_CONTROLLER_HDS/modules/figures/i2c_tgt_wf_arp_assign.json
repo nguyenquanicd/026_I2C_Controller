@@ -1,0 +1,87 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "frame",
+    "wave": "==.=.=.=..=.=.==.",
+    "data": [
+     "S",
+     "0x61 W",
+     "0x04",
+     "0x11",
+     "16 id bytes",
+     "new addr",
+     "PEC",
+     "P",
+     "free"
+    ]
+   },
+   {
+    "name": "acknowledge",
+    "wave": "x=............x..",
+    "data": [
+     "yes"
+    ]
+   }
+  ],
+  [
+   "Engines",
+   {
+    "name": "target engine",
+    "wave": "=..=..........=..",
+    "data": [
+     "ADDR",
+     "RX",
+     "IDLE"
+    ]
+   },
+   {
+    "name": "ARP engine",
+    "wave": "=..=.=....=...=..",
+    "data": [
+     "IDLE",
+     "CODE",
+     "CMP",
+     "CHK",
+     "IDLE"
+    ]
+   }
+  ],
+  [
+   "Registers",
+   {
+    "name": "address in entry 0",
+    "wave": "=.............=..",
+    "data": [
+     "none",
+     "new"
+    ]
+   },
+   {
+    "name": "AV and AR",
+    "wave": "=.............=..",
+    "data": [
+     "0, 0",
+     "1, 1"
+    ]
+   }
+  ],
+  [
+   "Interrupt",
+   {
+    "name": "t_arp_addr event",
+    "wave": "0.............10."
+   }
+  ]
+ ],
+ "head": {
+  "text": "MWF-02: Assign Address handled by hardware"
+ },
+ "foot": {
+  "text": "One cell is one byte or one bus event. PARA_ARP_HW = 1."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

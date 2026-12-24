@@ -1,0 +1,87 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "phase",
+    "wave": "===.|=.=.......=.=.",
+    "data": [
+     "free",
+     "S",
+     "A6",
+     "W",
+     "SCL held low",
+     "ACK",
+     "D7"
+    ]
+   },
+   {
+    "name": "SCL",
+    "wave": "1.01|010........101"
+   },
+   {
+    "name": "SDA",
+    "wave": "101.|0...........1."
+   }
+  ],
+  [
+   "Detector",
+   {
+    "name": "detector",
+    "wave": "=.=.|..=......=....",
+    "data": [
+     "SRCH",
+     "BITS",
+     "HOLD",
+     "SRCH"
+    ]
+   },
+   {
+    "name": "o_wake_scl_low",
+    "wave": "0...|..1......0...."
+   }
+  ],
+  [
+   "SoC",
+   {
+    "name": "o_wake_req",
+    "wave": "0...|..1......0...."
+   },
+   {
+    "name": "core clock",
+    "wave": "=...|...=..=.......",
+    "data": [
+     "off",
+     "starting",
+     "on"
+    ]
+   }
+  ],
+  [
+   "Core side",
+   {
+    "name": "handover",
+    "wave": "=...|.......=.==...",
+    "data": [
+     "ON",
+     "TAKE",
+     "REL",
+     "OFF"
+    ]
+   },
+   {
+    "name": "w_tgt_scl",
+    "wave": "1...|........0..1.."
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-022: wake-up on an own address without the core clock"
+ },
+ "foot": {
+  "text": "One cell is about half an SCL period. The core clock returns while SCL is held low."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

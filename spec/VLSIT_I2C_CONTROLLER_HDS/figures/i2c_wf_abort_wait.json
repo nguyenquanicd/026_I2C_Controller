@@ -1,0 +1,84 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "frame",
+    "wave": "=.=..==....",
+    "data": [
+     "D0, ACK",
+     "wait",
+     "P",
+     "free"
+    ]
+   },
+   {
+    "name": "SDA driver",
+    "wave": "=.=..==....",
+    "data": [
+     "ctrl, tgt",
+     "none",
+     "ctrl",
+     "none"
+    ]
+   },
+   {
+    "name": "SCL held low",
+    "wave": "0.1..0....."
+   }
+  ],
+  [
+   "Queue",
+   {
+    "name": "i_tx_valid",
+    "wave": "0.........."
+   }
+  ],
+  [
+   "Register",
+   {
+    "name": "abort",
+    "wave": "0...1...0.."
+   }
+  ],
+  [
+   "Engine",
+   {
+    "name": "command engine",
+    "wave": "=....==.=..",
+    "data": [
+     "WRITE",
+     "STOP",
+     "RESP",
+     "HALT"
+    ]
+   }
+  ],
+  [
+   "Queues",
+   {
+    "name": "err, count",
+    "wave": "x.....=.x..",
+    "data": [
+     "0x9, 1"
+    ]
+   }
+  ],
+  [
+   "Interrupt",
+   {
+    "name": "abort_done event",
+    "wave": "0.......10."
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-031: corner: abort while the controller waits for write data"
+ },
+ "foot": {
+  "text": "One cell is one byte or one bus event, not a fixed time. The abort ends the wait; the response counts the bytes that were sent."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

@@ -1,0 +1,55 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "SCL",
+    "wave": "0.1.0.1|0.1..."
+   },
+   {
+    "name": "SDA",
+    "wave": "01.0.1.|0..1.."
+   }
+  ],
+  [
+   "Engine",
+   {
+    "name": "state",
+    "wave": "=======|====.=",
+    "data": [
+     "LOWA",
+     "LOWB",
+     "RSTA",
+     "STAH",
+     "LOWA",
+     "LOWB",
+     "HIGH",
+     "LOWA",
+     "LOWB",
+     "STOP",
+     "BUF",
+     "FREE"
+    ]
+   },
+   {
+    "name": "operation",
+    "wave": "=...=..|=....=",
+    "data": [
+     "repeated START",
+     "bits",
+     "STOP",
+     "none"
+    ]
+   }
+  ]
+ ],
+ "head": {
+  "text": "MWF-02: repeated START and STOP"
+ },
+ "foot": {
+  "text": "One cell is half an SCL period."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

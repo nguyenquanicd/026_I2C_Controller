@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1610" height="710" viewBox="280 280 1610 710" font-family="Arial, Helvetica, sans-serif" font-size="18">
+<rect x="280" y="280" width="1610" height="710" fill="#FFFFFF"/>
+<rect x="530" y="410" width="1120" height="450" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<rect x="570" y="510" width="260" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="700" y="536" text-anchor="middle">u_sync</text>
+<text x="700" y="558" text-anchor="middle">(m_vlsit_afifo_cell_sync)</text>
+<rect x="1000" y="510" width="180" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1090" y="536" text-anchor="middle">Spike filter</text>
+<text x="1090" y="558" text-anchor="middle">(function)</text>
+<rect x="1400" y="510" width="160" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1480" y="536" text-anchor="middle">Bus monitor</text>
+<text x="1480" y="558" text-anchor="middle">(function)</text>
+<rect x="580" y="760" width="240" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="700" y="786" text-anchor="middle">Scan clock select</text>
+<text x="700" y="808" text-anchor="middle">(function)</text>
+<rect x="1000" y="760" width="180" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1090" y="786" text-anchor="middle">Output merge</text>
+<text x="1090" y="808" text-anchor="middle">(function)</text>
+<rect x="1350" y="760" width="260" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1480" y="786" text-anchor="middle">Tick and low timer</text>
+<text x="1480" y="808" text-anchor="middle">(function)</text>
+<text x="1760" y="536" text-anchor="middle">EVO</text>
+<text x="1760" y="558" text-anchor="middle">Bus events</text>
+<text x="1480" y="331" text-anchor="middle">STS</text>
+<text x="1480" y="353" text-anchor="middle">Line status</text>
+<text x="965" y="906" text-anchor="middle">LINE</text>
+<text x="965" y="928" text-anchor="middle">Line requests</text>
+<text x="1220" y="906" text-anchor="middle">PADO</text>
+<text x="1220" y="928" text-anchor="middle">Pad controls</text>
+<text x="700" y="931" text-anchor="middle">SCAN</text>
+<text x="700" y="953" text-anchor="middle">Scan pins</text>
+<text x="395" y="786" text-anchor="middle">PCK</text>
+<text x="395" y="808" text-anchor="middle">Detector clocks</text>
+<text x="450" y="536" text-anchor="middle">PINS</text>
+<text x="450" y="558" text-anchor="middle">Pins</text>
+<text x="1480" y="931" text-anchor="middle">CFG</text>
+<text x="1480" y="953" text-anchor="middle">Settings</text>
+<text x="1780" y="786" text-anchor="middle">TIM</text>
+<text x="1780" y="808" text-anchor="middle">Tick, time-out</text>
+<text x="1628" y="451" text-anchor="end">u_pad</text>
+<text x="1628" y="473" text-anchor="end">(m_i2c_pad)</text>
+<text x="855" y="526" text-anchor="middle">SYN</text>
+<text x="1205" y="526" text-anchor="middle">FLT</text>
+<text x="1128" y="602" text-anchor="middle">LOOP</text>
+<text x="860" y="776" text-anchor="middle">MODE</text>
+<text x="1518" y="602" text-anchor="middle">LOWT</text>
+<text x="1090" y="331" text-anchor="middle">FLTO</text>
+<text x="1090" y="353" text-anchor="middle">Filtered lines</text>
+<path d="M 1090 510 L 1090 360" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1090,360 1096,372 1084,372" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1560 540 L 1700 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1700,540 1688,546 1688,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1480 510 L 1480 360" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1480,360 1486,372 1474,372" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1050 910 L 1050 820" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1050,820 1056,832 1044,832" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1140 820 L 1140 910" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1140,910 1134,898 1146,898" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 700 910 L 700 820" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="700,820 706,832 694,832" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 580 790 L 480 790" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="480,790 492,784 492,796" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 480 540 L 570 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="570,540 558,546 558,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1480 910 L 1480 820" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1480,820 1486,832 1474,832" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1610 790 L 1700 790" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1700,790 1688,796 1688,784" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 830 540 L 1000 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1000,540 988,546 988,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1180 540 L 1400 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1400,540 1388,546 1388,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1090 760 L 1090 570" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1090,570 1096,582 1084,582" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 820 790 L 1000 790" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1000,790 988,796 988,784" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1480 570 L 1480 760" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1480,760 1474,748 1486,748" fill="#000000" stroke="#000000" stroke-width="1"/>
+</svg>

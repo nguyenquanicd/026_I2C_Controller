@@ -1,0 +1,400 @@
+{
+  "page_name": "FSM_CMD",
+  "out_name": "i2c_fsm_cmd.drawio",
+  "function": "Command engine",
+  "initial": "ENUM_ST_CMD_IDLE",
+  "reset": {
+    "signal": "i_rst_n_core",
+    "active_level": "low"
+  },
+  "states": [
+    {
+      "name": "ENUM_ST_CMD_IDLE",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_CMD_LOAD",
+      "conditional_exit": false,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_CMD_START",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_CMD_CODE",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_CMD_ADDR",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_CMD_WRITE",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_CMD_READ",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_CMD_PEC",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_CMD_STOP",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_CMD_RESP",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_CMD_HALT",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_CMD_RECOV",
+      "conditional_exit": true,
+      "hold_conditions": []
+    }
+  ],
+  "transitions": [
+    {
+      "src": "ENUM_ST_CMD_IDLE",
+      "dst": "ENUM_ST_CMD_IDLE",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_CMD_START",
+      "dst": "ENUM_ST_CMD_START",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_CMD_CODE",
+      "dst": "ENUM_ST_CMD_CODE",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_CMD_ADDR",
+      "dst": "ENUM_ST_CMD_ADDR",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_CMD_WRITE",
+      "dst": "ENUM_ST_CMD_WRITE",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_CMD_READ",
+      "dst": "ENUM_ST_CMD_READ",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_CMD_PEC",
+      "dst": "ENUM_ST_CMD_PEC",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_CMD_STOP",
+      "dst": "ENUM_ST_CMD_STOP",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_CMD_RESP",
+      "dst": "ENUM_ST_CMD_RESP",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_CMD_HALT",
+      "dst": "ENUM_ST_CMD_HALT",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_CMD_RECOV",
+      "dst": "ENUM_ST_CMD_RECOV",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_CMD_IDLE",
+      "dst": "ENUM_ST_CMD_LOAD",
+      "label": "command ready",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_CMD_IDLE",
+      "dst": "ENUM_ST_CMD_RECOV",
+      "label": "recovery",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_CMD_LOAD",
+      "dst": "ENUM_ST_CMD_START",
+      "label": "legal",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_CMD_LOAD",
+      "dst": "ENUM_ST_CMD_RESP",
+      "label": "not legal",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_CMD_START",
+      "dst": "ENUM_ST_CMD_CODE",
+      "label": "prefix byte",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_CMD_START",
+      "dst": "ENUM_ST_CMD_ADDR",
+      "label": "START sent",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_CMD_CODE",
+      "dst": "ENUM_ST_CMD_START",
+      "label": "prefix sent",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_CMD_ADDR",
+      "dst": "ENUM_ST_CMD_WRITE",
+      "label": "write",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_CMD_ADDR",
+      "dst": "ENUM_ST_CMD_READ",
+      "label": "read",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_CMD_ADDR",
+      "dst": "ENUM_ST_CMD_STOP",
+      "label": "refused or empty",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_CMD_WRITE",
+      "dst": "ENUM_ST_CMD_PEC",
+      "label": "write data over",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_CMD_READ",
+      "dst": "ENUM_ST_CMD_PEC",
+      "label": "read data over",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_CMD_PEC",
+      "dst": "ENUM_ST_CMD_STOP",
+      "label": "checksum done",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_CMD_STOP",
+      "dst": "ENUM_ST_CMD_RESP",
+      "label": "bus released",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_CMD_STOP",
+      "dst": "ENUM_ST_CMD_START",
+      "label": "retry",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_CMD_RESP",
+      "dst": "ENUM_ST_CMD_IDLE",
+      "label": "stored",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_CMD_RESP",
+      "dst": "ENUM_ST_CMD_HALT",
+      "label": "error stored",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_CMD_HALT",
+      "dst": "ENUM_ST_CMD_IDLE",
+      "label": "resume",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_CMD_HALT",
+      "dst": "ENUM_ST_CMD_RECOV",
+      "label": "recovery",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_CMD_RECOV",
+      "dst": "ENUM_ST_CMD_IDLE",
+      "label": "recovery done",
+      "route_type": "curved"
+    }
+  ],
+  "condition_aliases": [
+    {
+      "label": "command ready",
+      "expression": "i_cmd_valid && w_run"
+    },
+    {
+      "label": "recovery",
+      "expression": "w_recover_req"
+    },
+    {
+      "label": "legal",
+      "expression": "w_cmd_legal"
+    },
+    {
+      "label": "not legal",
+      "expression": "!w_cmd_legal"
+    },
+    {
+      "label": "prefix byte",
+      "expression": "i_bit_done && w_need_code"
+    },
+    {
+      "label": "START sent",
+      "expression": "i_bit_done && !w_need_code"
+    },
+    {
+      "label": "prefix sent",
+      "expression": "w_byte_done"
+    },
+    {
+      "label": "write",
+      "expression": "w_byte_done && w_ack && !reg_rnw && (reg_len != 0)"
+    },
+    {
+      "label": "read",
+      "expression": "w_byte_done && w_ack && reg_rnw && (reg_len != 0)"
+    },
+    {
+      "label": "refused or empty",
+      "expression": "w_byte_done && (!w_ack || (reg_len == 0))"
+    },
+    {
+      "label": "write data over",
+      "expression": "w_byte_done && (w_last || !w_ack)"
+    },
+    {
+      "label": "read data over",
+      "expression": "w_byte_done && w_last"
+    },
+    {
+      "label": "checksum done",
+      "expression": "w_byte_done || !w_pec_run"
+    },
+    {
+      "label": "bus released",
+      "expression": "i_bit_done && !w_retry"
+    },
+    {
+      "label": "retry",
+      "expression": "i_bit_done && w_retry"
+    },
+    {
+      "label": "stored",
+      "expression": "i_resp_ready && (!w_err || w_nack_go)"
+    },
+    {
+      "label": "error stored",
+      "expression": "i_resp_ready && w_err && !w_nack_go"
+    },
+    {
+      "label": "resume",
+      "expression": "w_resume"
+    },
+    {
+      "label": "recovery done",
+      "expression": "w_recover_done"
+    }
+  ],
+  "layout": {
+    "margin": 160,
+    "positions": {
+      "ENUM_ST_CMD_IDLE": [
+        900,
+        630
+      ],
+      "ENUM_ST_CMD_LOAD": [
+        1406,
+        630
+      ],
+      "ENUM_ST_CMD_START": [
+        1912,
+        630
+      ],
+      "ENUM_ST_CMD_CODE": [
+        1912,
+        234
+      ],
+      "ENUM_ST_CMD_ADDR": [
+        2464,
+        630
+      ],
+      "ENUM_ST_CMD_WRITE": [
+        2970,
+        333
+      ],
+      "ENUM_ST_CMD_READ": [
+        2970,
+        762
+      ],
+      "ENUM_ST_CMD_PEC": [
+        3476,
+        564
+      ],
+      "ENUM_ST_CMD_STOP": [
+        2464,
+        1422
+      ],
+      "ENUM_ST_CMD_RESP": [
+        1406,
+        1422
+      ],
+      "ENUM_ST_CMD_HALT": [
+        900,
+        1488
+      ],
+      "ENUM_ST_CMD_RECOV": [
+        393,
+        1257
+      ]
+    }
+  },
+  "global_overrides": [
+    {
+      "id": "G1",
+      "source": "ANY STATE",
+      "destination": "ENUM_ST_CMD_RESP",
+      "expression": "w_bus_err",
+      "note": "Arbitration lost without a retry, or a time-out. The bit engine has already released both lines."
+    }
+  ]
+}

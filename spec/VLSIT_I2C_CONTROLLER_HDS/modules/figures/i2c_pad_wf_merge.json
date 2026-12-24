@@ -1,0 +1,46 @@
+{
+ "signal": [
+  [
+   "Clock",
+   {
+    "name": "i_clk_core",
+    "wave": "p.......|......."
+   }
+  ],
+  [
+   "Requests",
+   {
+    "name": "i_ctrl_scl",
+    "wave": "10..1...|......."
+   },
+   {
+    "name": "i_tgt_scl",
+    "wave": "1..0..1.|.0...1."
+   },
+   {
+    "name": "i_wake_scl_low",
+    "wave": "0.......|1...0.."
+   }
+  ],
+  [
+   "Pad",
+   {
+    "name": "o_pad_scl_oe",
+    "wave": "0.1....0|1.....0"
+   },
+   {
+    "name": "o_pad_scl",
+    "wave": "0.......|......."
+   }
+  ]
+ ],
+ "head": {
+  "text": "MWF-02: SCL is released when the last hold ends"
+ },
+ "foot": {
+  "text": "One cell is one clock cycle."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

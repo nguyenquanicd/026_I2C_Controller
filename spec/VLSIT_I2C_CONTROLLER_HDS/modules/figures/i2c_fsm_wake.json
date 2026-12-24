@@ -1,0 +1,137 @@
+{
+  "page_name": "FSM_WAKE",
+  "out_name": "i2c_fsm_wake.drawio",
+  "function": "Wake-up detector",
+  "initial": "ENUM_ST_WAKE_SRCH",
+  "reset": {
+    "signal": "w_rst_n_wake",
+    "active_level": "low"
+  },
+  "states": [
+    {
+      "name": "ENUM_ST_WAKE_SRCH",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_WAKE_BITS",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_WAKE_HOLD",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_WAKE_MISS",
+      "conditional_exit": true,
+      "hold_conditions": []
+    }
+  ],
+  "transitions": [
+    {
+      "src": "ENUM_ST_WAKE_SRCH",
+      "dst": "ENUM_ST_WAKE_SRCH",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_WAKE_BITS",
+      "dst": "ENUM_ST_WAKE_BITS",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_WAKE_HOLD",
+      "dst": "ENUM_ST_WAKE_HOLD",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_WAKE_MISS",
+      "dst": "ENUM_ST_WAKE_MISS",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_WAKE_SRCH",
+      "dst": "ENUM_ST_WAKE_BITS",
+      "label": "START",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_WAKE_BITS",
+      "dst": "ENUM_ST_WAKE_HOLD",
+      "label": "own address",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_WAKE_BITS",
+      "dst": "ENUM_ST_WAKE_MISS",
+      "label": "other address",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_WAKE_BITS",
+      "dst": "ENUM_ST_WAKE_SRCH",
+      "label": "STOP",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_WAKE_MISS",
+      "dst": "ENUM_ST_WAKE_BITS",
+      "label": "repeated START",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_WAKE_MISS",
+      "dst": "ENUM_ST_WAKE_SRCH",
+      "label": "STOP",
+      "route_type": "straight"
+    }
+  ],
+  "condition_aliases": [
+    {
+      "label": "START",
+      "expression": "w_start_seen"
+    },
+    {
+      "label": "own address",
+      "expression": "w_bit8 && w_wake_match && !w_start_seen"
+    },
+    {
+      "label": "other address",
+      "expression": "w_bit8 && !w_wake_match && !w_start_seen"
+    },
+    {
+      "label": "STOP",
+      "expression": "w_stop_seen && !w_start_seen"
+    },
+    {
+      "label": "repeated START",
+      "expression": "w_start_seen"
+    }
+  ],
+  "layout": {
+    "margin": 160,
+    "positions": {
+      "ENUM_ST_WAKE_SRCH": [
+        900,
+        300
+      ],
+      "ENUM_ST_WAKE_BITS": [
+        1728,
+        300
+      ],
+      "ENUM_ST_WAKE_HOLD": [
+        2556,
+        300
+      ],
+      "ENUM_ST_WAKE_MISS": [
+        1728,
+        762
+      ]
+    }
+  }
+}

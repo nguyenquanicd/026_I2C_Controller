@@ -1,0 +1,81 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "frame",
+    "wave": "==.==.==.===.",
+    "data": [
+     "S",
+     "own addr W",
+     "ACK",
+     "D0",
+     "ACK",
+     "D1",
+     "ACK",
+     "P",
+     "free"
+    ]
+   },
+   {
+    "name": "SDA driver",
+    "wave": "=..==.==.===.",
+    "data": [
+     "other",
+     "this",
+     "other",
+     "this",
+     "other",
+     "this",
+     "other",
+     "none"
+    ]
+   }
+  ],
+  [
+   "Target",
+   {
+    "name": "target engine",
+    "wave": "=..==.==.===.",
+    "data": [
+     "ADDR",
+     "AACK",
+     "RX",
+     "RACK",
+     "RX",
+     "RACK",
+     "RX",
+     "IDLE"
+    ]
+   },
+   {
+    "name": "w_tgt_sda",
+    "wave": "1..01.01.01.."
+   },
+   {
+    "name": "o_t_rx_valid",
+    "wave": "0..10.10.1010"
+   }
+  ],
+  [
+   "Interrupt",
+   {
+    "name": "t_match event",
+    "wave": "0..10........"
+   },
+   {
+    "name": "t_stop event",
+    "wave": "0..........10"
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-018: target receives a write to one of its addresses"
+ },
+ "foot": {
+  "text": "One cell is one byte or one bus event, not a fixed time."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

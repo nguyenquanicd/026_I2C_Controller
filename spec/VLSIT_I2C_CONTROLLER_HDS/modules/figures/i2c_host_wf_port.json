@@ -1,0 +1,65 @@
+{
+ "signal": [
+  [
+   "Clock",
+   {
+    "name": "i_clk_core",
+    "wave": "p........."
+   }
+  ],
+  [
+   "Register",
+   {
+    "name": "i_reg_wr_en",
+    "wave": "010......."
+   },
+   {
+    "name": "i_queue_wdata",
+    "wave": "x=.x......",
+    "data": [
+     "W0"
+    ]
+   }
+  ],
+  [
+   "Queue",
+   {
+    "name": "w_push",
+    "wave": "0.10......"
+   },
+   {
+    "name": "level",
+    "wave": "=..=....=.",
+    "data": [
+     "0",
+     "1",
+     "0"
+    ]
+   },
+   {
+    "name": "o_tx_valid",
+    "wave": "0....1..0."
+   },
+   {
+    "name": "o_tx_data",
+    "wave": "x....=..x.",
+    "data": [
+     "W0"
+    ]
+   },
+   {
+    "name": "i_tx_ready",
+    "wave": "0......10."
+   }
+  ]
+ ],
+ "head": {
+  "text": "MWF-01: a word goes from the APB port to the engine"
+ },
+ "foot": {
+  "text": "One cell is one clock cycle."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

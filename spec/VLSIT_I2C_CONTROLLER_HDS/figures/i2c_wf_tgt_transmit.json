@@ -1,0 +1,89 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "frame",
+    "wave": "=.==...=.===.===",
+    "data": [
+     "own addr R",
+     "ACK",
+     "wait",
+     "D0",
+     "ACK",
+     "load",
+     "D1",
+     "NACK",
+     "P",
+     "free"
+    ]
+   },
+   {
+    "name": "SDA driver",
+    "wave": "=.==...=.===.===",
+    "data": [
+     "other",
+     "this",
+     "none",
+     "this",
+     "other",
+     "none",
+     "this",
+     "none",
+     "other",
+     "none"
+    ]
+   },
+   {
+    "name": "SCL held low",
+    "wave": "0..1...0........"
+   }
+  ],
+  [
+   "Target",
+   {
+    "name": "target engine",
+    "wave": "=.==...=.===.===",
+    "data": [
+     "ADDR",
+     "AACK",
+     "LOAD",
+     "TX",
+     "CACK",
+     "LOAD",
+     "TX",
+     "CACK",
+     "IGN",
+     "IDLE"
+    ]
+   }
+  ],
+  [
+   "Queue",
+   {
+    "name": "i_t_tx_valid",
+    "wave": "0.....1....0...."
+   },
+   {
+    "name": "o_t_tx_ready",
+    "wave": "0.....10..10...."
+   }
+  ],
+  [
+   "Interrupt",
+   {
+    "name": "t_tx_wait event",
+    "wave": "0..10..........."
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-019: target sends data and waits for software"
+ },
+ "foot": {
+  "text": "One cell is one byte or one bus event, not a fixed time. The transmit queue is empty when the read arrives."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

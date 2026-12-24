@@ -1,0 +1,382 @@
+{
+  "page_name": "BLOCK_DIAGRAM",
+  "out_name": "m_i2c_host_block_diagram.drawio",
+  "table_suffix": "M_I2C_HOST",
+  "layout": {
+    "gap_h": 170,
+    "gap_v": 190,
+    "margin": 40,
+    "block_h": 60
+  },
+  "top": {
+    "frame_label": [
+      "u_host",
+      "(m_i2c_host)"
+    ],
+    "block_label": [
+      "u_host",
+      "(m_i2c_host)"
+    ],
+    "block_row": [
+      "m_i2c_host",
+      "Turns register events into queue operations, holds the six queues, makes the interrupts and DMA requests, and checks parity.",
+      "Section 1"
+    ]
+  },
+  "frame_row": [
+    "m_i2c_host frame",
+    "Turns register events into queue operations, holds the six queues, makes the interrupts and DMA requests, and checks parity.",
+    "Section 1"
+  ],
+  "frame_interfaces": [
+    "REG",
+    "ACT",
+    "QWR",
+    "RDAT",
+    "QRD",
+    "CFG",
+    "EVT",
+    "INT",
+    "DMA"
+  ],
+  "blocks": [
+    {
+      "key": "dec",
+      "label": [
+        "Port decoder",
+        "(function)"
+      ],
+      "width": 180,
+      "row": 0,
+      "col": 0,
+      "row_name": "Port decoder (function)",
+      "function": "Decodes the address of a register event into push, pop, clear and action pulses, and blocks a push into a full queue and a pop from an empty one.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "fifo",
+      "label": [
+        "u_fifo",
+        "(m_vlsit_sfifo_top)"
+      ],
+      "width": 240,
+      "row": 0,
+      "col": 1,
+      "row_name": "u_fifo (m_vlsit_sfifo_top)",
+      "function": "Six queues: command, response, transmit, receive, target transmit, target receive. The parity bits are stored with the word.",
+      "source": "Section 4.1"
+    },
+    {
+      "key": "ost",
+      "label": [
+        "Output stage and level",
+        "(function)"
+      ],
+      "width": 240,
+      "row": 0,
+      "col": 2,
+      "row_name": "Output stage and level (function)",
+      "function": "Registers the first word of each queue (DP-004), checks its parity and counts the level of the queue with this stage.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "par",
+      "label": [
+        "Register parity",
+        "(function)"
+      ],
+      "width": 220,
+      "row": 1,
+      "col": 0,
+      "row_name": "Register parity (function)",
+      "function": "Stores one parity bit for each protected register when it is written or loaded by hardware, and compares it in every cycle (DP-006).",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "irq",
+      "label": [
+        "Interrupt logic",
+        "(function)"
+      ],
+      "width": 220,
+      "row": 1,
+      "col": 1,
+      "row_name": "Interrupt logic (function)",
+      "function": "Combines events with the stored raw bits, the injection and the enables, and registers three outputs. A new event wins over a clear.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "thr",
+      "label": [
+        "Threshold and DMA",
+        "(function)"
+      ],
+      "width": 240,
+      "row": 1,
+      "col": 2,
+      "row_name": "Threshold and DMA (function)",
+      "function": "Compares each level with its threshold and runs the four request and acknowledge pairs.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    }
+  ],
+  "connectors": [
+    {
+      "id": "PORT",
+      "src": "dec",
+      "src_side": "R",
+      "dst": "fifo",
+      "dst_side": "L"
+    },
+    {
+      "id": "QOUT",
+      "src": "fifo",
+      "src_side": "R",
+      "dst": "ost",
+      "dst_side": "L"
+    },
+    {
+      "id": "LEVEL",
+      "src": "ost",
+      "src_side": "B",
+      "dst": "thr",
+      "dst_side": "T"
+    },
+    {
+      "id": "THREV",
+      "src": "thr",
+      "src_side": "L",
+      "dst": "irq",
+      "dst_side": "R"
+    },
+    {
+      "id": "RPAR",
+      "src": "par",
+      "src_side": "R",
+      "dst": "irq",
+      "dst_side": "L"
+    },
+    {
+      "id": "RWR",
+      "src": "dec",
+      "src_side": "B",
+      "dst": "par",
+      "dst_side": "T"
+    }
+  ],
+  "externals": [
+    {
+      "id": "REG",
+      "block": "dec",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "REG",
+        "Register events"
+      ]
+    },
+    {
+      "id": "ACT",
+      "block": "dec",
+      "side": "T",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "ACT",
+        "Actions"
+      ]
+    },
+    {
+      "id": "QWR",
+      "block": "fifo",
+      "side": "T",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "QWR",
+        "Writes of engines"
+      ]
+    },
+    {
+      "id": "RDAT",
+      "block": "ost",
+      "side": "T",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "RDAT",
+        "Read ports"
+      ]
+    },
+    {
+      "id": "QRD",
+      "block": "ost",
+      "side": "R",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "QRD",
+        "Reads of engines"
+      ]
+    },
+    {
+      "id": "CFG",
+      "block": "par",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "CFG",
+        "Fields"
+      ]
+    },
+    {
+      "id": "EVT",
+      "block": "irq",
+      "side": "B",
+      "dir": "in",
+      "pos": -60,
+      "text": [
+        "EVT",
+        "Events"
+      ]
+    },
+    {
+      "id": "INT",
+      "block": "irq",
+      "side": "B",
+      "dir": "out",
+      "pos": 60,
+      "text": [
+        "INT",
+        "Interrupts, status"
+      ]
+    },
+    {
+      "id": "DMA",
+      "block": "thr",
+      "side": "R",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "DMA",
+        "DMA handshake"
+      ]
+    }
+  ],
+  "nets": [],
+  "interfaces": [
+    {
+      "id": "PORT",
+      "name": "Queue operations",
+      "category": "Internal",
+      "active": "Port decoder starts",
+      "signals": "Port decoder -> u_fifo: w_push, w_push_data, w_clr; u_fifo -> Port decoder: w_full"
+    },
+    {
+      "id": "QOUT",
+      "name": "First words",
+      "category": "Internal",
+      "active": "u_fifo starts",
+      "signals": "u_fifo -> Output stage and level: w_rd_data, w_empty; Output stage and level -> u_fifo: w_rd_en"
+    },
+    {
+      "id": "LEVEL",
+      "name": "Fill levels",
+      "category": "Internal",
+      "active": "Output stage and level starts",
+      "signals": "Output stage and level -> Threshold and DMA: reg_level"
+    },
+    {
+      "id": "THREV",
+      "name": "Threshold events",
+      "category": "Internal",
+      "active": "Threshold and DMA starts",
+      "signals": "Threshold and DMA -> Interrupt logic: w_thr_flag"
+    },
+    {
+      "id": "RPAR",
+      "name": "Register fault",
+      "category": "Internal",
+      "active": "Register parity starts",
+      "signals": "Register parity -> Interrupt logic: w_reg_par_err"
+    },
+    {
+      "id": "RWR",
+      "name": "Register written",
+      "category": "Internal",
+      "active": "Port decoder starts",
+      "signals": "Port decoder -> Register parity: w_reg_upd"
+    },
+    {
+      "id": "REG",
+      "name": "Register events",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_reg_wr_en, i_reg_wr_addr, i_reg_rd_en, i_reg_rd_addr, i_queue_wdata"
+    },
+    {
+      "id": "ACT",
+      "name": "Actions",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_ctrl_act, o_tgt_act"
+    },
+    {
+      "id": "QWR",
+      "name": "Writes of engines",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_rx_valid, i_rx_data, i_resp_valid, i_resp_data, i_t_rx_valid, i_t_rx_data; out: o_rx_ready, o_resp_ready, o_t_rx_ready"
+    },
+    {
+      "id": "RDAT",
+      "name": "Read ports",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_queue_rdata"
+    },
+    {
+      "id": "QRD",
+      "name": "Reads of engines",
+      "category": "Port",
+      "active": "This module",
+      "signals": "in: i_cmd_ready, i_tx_ready, i_t_tx_ready; out: o_cmd_valid, o_cmd_data, o_tx_valid, o_tx_data, o_t_tx_valid, o_t_tx_data"
+    },
+    {
+      "id": "CFG",
+      "name": "Fields",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_cfg_host"
+    },
+    {
+      "id": "EVT",
+      "name": "Events",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_ctrl_event, i_tgt_event, i_arp_load, i_sts_pad"
+    },
+    {
+      "id": "INT",
+      "name": "Interrupts, status",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_int_ctrl, o_int_tgt, o_int_safe, o_sts_host"
+    },
+    {
+      "id": "DMA",
+      "name": "DMA handshake",
+      "category": "Port",
+      "active": "This module",
+      "signals": "in: i_dma_tx_ack, i_dma_rx_ack, i_dma_tgt_tx_ack, i_dma_tgt_rx_ack; out: o_dma_tx_req, o_dma_rx_req, o_dma_tgt_tx_req, o_dma_tgt_rx_req"
+    }
+  ],
+  "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn.",
+  "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
+}
