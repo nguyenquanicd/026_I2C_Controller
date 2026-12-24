@@ -664,7 +664,7 @@ None.
 
 ### 12.1 Inconsistencies between files
 
-1. HDS section 12, row ERR-006, and section 10.2, row OP-008, disagree about the STOP after an extend time-out: BUG-008.
+None found that is still open. The two texts about the STOP after an extend time-out (BUG-008) agree since 2026-12-25.
 
 ### 12.2 Gaps of the method
 

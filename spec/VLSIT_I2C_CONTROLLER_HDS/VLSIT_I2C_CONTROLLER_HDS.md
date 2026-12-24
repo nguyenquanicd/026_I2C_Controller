@@ -6271,7 +6271,7 @@ If software writes a field in the cycle in which hardware loads it, the generate
 | ERR-003 | Arbitration lost after all repeats, or after the first data byte | Error 0x3 | `arb_lost`, `resp_err` | Both lines released; software queues the transfer again | Lines released |
 | ERR-004 | Received checksum is wrong | Error 0x4 | `resp_err` | Software throws the data away | Halt cleared |
 | ERR-005 | SCL low for longer than `low_max` | Error 0x5 in the controller, STOP entry 0x7 in the target | `low_to`, `t_low_to` | Both lines released; no STOP is possible. Section 11.2.12 | Timer 0 |
-| ERR-006 | Extensions of this controller in one byte above `ext_ctrl`, or of this target in one message above `ext_tgt` | Error 0x6, or STOP entry 0x7 | `ext_to`, `t_ext_to` | The controller releases the bus after a STOP; the target releases both lines | Timer 0 |
+| ERR-006 | Extensions of this controller in one byte above `ext_ctrl`, or of this target in one message above `ext_tgt` | Error 0x6, or STOP entry 0x7 | `ext_to`, `t_ext_to` | Both lines released at once, without a STOP | Timer 0 |
 | ERR-007 | Block count of 0 or above `len` | Error 0x7 | `resp_err` | NACK, STOP | Halt cleared |
 | ERR-008 | Command that this build or mode does not support | Error 0x8, nothing is sent | `resp_err` | Software corrects the command | Halt cleared |
 | ERR-009 | Software abort | Error 0x9 | `abort_done` | STOP at the next byte border | Request cleared |
@@ -6632,7 +6632,7 @@ The entries are the plan. The simulation tests that exist and their results are 
 | DEC-022 | Decision | Detector: the first byte of a 10-bit read and the alert response address do not wake the core. | Module file M05, section 11 | Author choice 2026-12-25 |
 | DEC-023 | Decision | Pad stage: bus busy covers the bus free time, and the free timer reloads while both roles are off. | Module file M06, section 11 | Author choice 2026-12-25 |
 | DEC-024 | Decision | Top: the APB parity is checked in the top, and an illegal parameter stops the elaboration through a module that does not exist (`m_i2c_illegal_*`). | Sections 4 and 11.4 | Author choice 2026-12-25 |
-| DEC-017 | Decision | Row ERR-006 of section 12 asks for a STOP after an extend time-out; section 10.2, row OP-008, asks for the release of both lines. | The RTL follows OP-008 | Open: BUG-008, to be decided by the IP owner |
+| DEC-017 | Decision | After an extend time-out both lines are released at once and no STOP is sent. | Row ERR-006 of section 12 now agrees with OP-008 and the RTL (BUG-008) | Decided by the user 2026-12-25 |
 
 ## 21. Glossary
 
