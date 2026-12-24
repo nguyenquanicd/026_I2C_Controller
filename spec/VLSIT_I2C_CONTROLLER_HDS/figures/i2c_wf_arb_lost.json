@@ -1,0 +1,79 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "phase",
+    "wave": "=.=.=.=.=.|=.=.=.",
+    "data": [
+     "S",
+     "bit = 1",
+     "bit = 0",
+     "1 against 0",
+     "lost",
+     "P",
+     "bus free time",
+     "S, retry"
+    ]
+   },
+   {
+    "name": "SCL",
+    "wave": "1.01010101|......"
+   },
+   {
+    "name": "SDA",
+    "wave": "101.0.....|.1...0"
+   }
+  ],
+  [
+   "This controller",
+   {
+    "name": "w_ctrl_sda",
+    "wave": "101.0.1...|.....0"
+   }
+  ],
+  [
+   "Other controller",
+   {
+    "name": "its SDA",
+    "wave": "101.0.....|.1...."
+   }
+  ],
+  [
+   "This controller",
+   {
+    "name": "bit engine",
+    "wave": "=========.|....==",
+    "data": [
+     "FREE",
+     "STAH",
+     "LOWA",
+     "HIGH",
+     "LOWA",
+     "HIGH",
+     "LOWA",
+     "HIGH",
+     "BUF",
+     "FREE",
+     "STAH"
+    ]
+   }
+  ],
+  [
+   "Interrupt",
+   {
+    "name": "arb_lost event",
+    "wave": "0.......10|......"
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-008: arbitration lost in the address, then a retry"
+ },
+ "foot": {
+  "text": "One cell is half an SCL period. // marks the frame of the other controller."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

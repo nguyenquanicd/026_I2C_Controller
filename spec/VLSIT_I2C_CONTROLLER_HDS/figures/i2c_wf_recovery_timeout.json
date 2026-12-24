@@ -1,0 +1,89 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "phase",
+    "wave": "=.=...=...|=.=.",
+    "data": [
+     "SDA stuck low",
+     "pulses",
+     "a device holds SCL",
+     "limit reached",
+     "lines released"
+    ]
+   },
+   {
+    "name": "SCL",
+    "wave": "1.01010...|...."
+   },
+   {
+    "name": "SDA",
+    "wave": "0.........|...."
+   }
+  ],
+  [
+   "This controller",
+   {
+    "name": "w_ctrl_scl",
+    "wave": "1.010101..|...."
+   }
+  ],
+  [
+   "Counter",
+   {
+    "name": "pulse",
+    "wave": "=.=.=.=...|....",
+    "data": [
+     "0",
+     "1",
+     "2",
+     "3"
+    ]
+   }
+  ],
+  [
+   "Timer",
+   {
+    "name": "low timer",
+    "wave": "=......=..|=...",
+    "data": [
+     "0",
+     "counts us",
+     "30000"
+    ]
+   }
+  ],
+  [
+   "Engine",
+   {
+    "name": "command engine",
+    "wave": "=.........|..=.",
+    "data": [
+     "RECOV",
+     "HALT"
+    ]
+   }
+  ],
+  [
+   "Interrupt",
+   {
+    "name": "low_to event",
+    "wave": "0.........|1.0."
+   },
+   {
+    "name": "rec_fail event",
+    "wave": "0.........|1.0."
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-028: corner: SCL is held low during a bus recovery"
+ },
+ "foot": {
+  "text": "Times are not to scale. The recovery ends without a STOP and the engine halts."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

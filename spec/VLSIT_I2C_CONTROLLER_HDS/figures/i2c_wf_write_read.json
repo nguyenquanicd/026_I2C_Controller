@@ -1,0 +1,86 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "frame",
+    "wave": "===.==.===.==..===.",
+    "data": [
+     "free",
+     "S",
+     "0x50 W",
+     "ACK",
+     "offset",
+     "ACK",
+     "Sr",
+     "0x50 R",
+     "ACK",
+     "D0 to D3, ACK",
+     "NACK",
+     "P",
+     "free"
+    ]
+   },
+   {
+    "name": "SDA driver",
+    "wave": "==..==.==..==..===.",
+    "data": [
+     "none",
+     "ctrl",
+     "tgt",
+     "ctrl",
+     "tgt",
+     "ctrl",
+     "tgt",
+     "tgt, ctrl",
+     "none",
+     "ctrl",
+     "none"
+    ]
+   }
+  ],
+  [
+   "Engine",
+   {
+    "name": "command",
+    "wave": "==......=........=.",
+    "data": [
+     "none",
+     "0: write, 1 byte",
+     "1: read, 4 bytes",
+     "none"
+    ]
+   }
+  ],
+  [
+   "Queues",
+   {
+    "name": "o_tx_ready",
+    "wave": "0....1.0..........."
+   },
+   {
+    "name": "o_rx_valid",
+    "wave": "0..............10.."
+   },
+   {
+    "name": "response",
+    "wave": "=.......==.......=.",
+    "data": [
+     "none",
+     "ok 0",
+     "none",
+     "ok 1"
+    ]
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-003: EEPROM read with two commands and one repeated START"
+ },
+ "foot": {
+  "text": "One cell is one byte or one bus event, not a fixed time. Command 0 has no STOP; command 1 has the STOP."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

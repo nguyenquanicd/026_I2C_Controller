@@ -1,0 +1,55 @@
+{
+ "signal": [
+  [
+   "Pins",
+   {
+    "name": "SCL",
+    "wave": "010101|01.01"
+   },
+   {
+    "name": "SDA",
+    "wave": "1.0.1.|..0.."
+   }
+  ],
+  [
+   "Detector",
+   {
+    "name": "bits",
+    "wave": "==.=x.|...==",
+    "data": [
+     "6",
+     "7",
+     "8",
+     "0",
+     "1"
+    ]
+   },
+   {
+    "name": "state",
+    "wave": "=...=.|...=.",
+    "data": [
+     "BITS",
+     "MISS",
+     "BITS"
+    ]
+   },
+   {
+    "name": "o_wake_scl_low",
+    "wave": "0.....|....."
+   },
+   {
+    "name": "o_wake_req",
+    "wave": "0.....|....."
+   }
+  ]
+ ],
+ "head": {
+  "text": "MWF-02: the detector stays silent and catches the repeated START"
+ },
+ "foot": {
+  "text": "One cell is half an SCL period."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

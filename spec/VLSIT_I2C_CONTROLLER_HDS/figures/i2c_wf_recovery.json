@@ -1,0 +1,70 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "phase",
+    "wave": "=.=.....|=..=...=.",
+    "data": [
+     "SDA stuck low",
+     "pulses",
+     "released",
+     "STOP",
+     "free"
+    ]
+   },
+   {
+    "name": "SCL",
+    "wave": "1.010101|0.10.1..."
+   },
+   {
+    "name": "SDA",
+    "wave": "0.......|.1..0.1.."
+   }
+  ],
+  [
+   "This controller",
+   {
+    "name": "w_ctrl_sda",
+    "wave": "1.......|....0.1.."
+   }
+  ],
+  [
+   "Counter",
+   {
+    "name": "pulse",
+    "wave": "=.=.=.=.|=........",
+    "data": [
+     "0",
+     "1",
+     "2",
+     "3",
+     "7"
+    ]
+   }
+  ],
+  [
+   "Register",
+   {
+    "name": "recover",
+    "wave": "01......|.......0."
+   }
+  ],
+  [
+   "Interrupt",
+   {
+    "name": "rec_done event",
+    "wave": "0.......|.......1."
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-011: bus recovery with up to nine clock pulses"
+ },
+ "foot": {
+  "text": "One cell is half an SCL period. The target releases SDA after the pulse in which its byte ends."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

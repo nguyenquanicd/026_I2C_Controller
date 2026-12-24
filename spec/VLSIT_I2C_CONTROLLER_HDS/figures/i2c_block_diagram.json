@@ -1,0 +1,500 @@
+{
+  "page_name": "BLOCK_DIAGRAM",
+  "out_name": "i2c_block_diagram.drawio",
+  "table_suffix": "",
+  "layout": {
+    "gap_h": 170,
+    "gap_v": 170,
+    "margin": 40,
+    "block_h": 60
+  },
+  "top": {
+    "frame_label": [
+      "I2C controller and target",
+      "(m_i2c_top)"
+    ],
+    "block_label": [
+      "I2C controller and target",
+      "(m_i2c_top)"
+    ],
+    "block_row": [
+      "m_i2c_top",
+      "I2C, SMBus and PMBus controller and target with APB4 port",
+      "Section 5"
+    ]
+  },
+  "frame_row": [
+    "m_i2c_top frame",
+    "I2C, SMBus and PMBus controller and target with APB4 port",
+    "Section 5"
+  ],
+  "frame_interfaces": [
+    "CRST",
+    "APB",
+    "APBP",
+    "INT",
+    "DMA",
+    "WKUP",
+    "DFT",
+    "BUS",
+    "ALERT"
+  ],
+  "blocks": [
+    {
+      "key": "tie",
+      "label": [
+        "u_tie",
+        "(m_vlsit_tie)"
+      ],
+      "width": 180,
+      "row": 0,
+      "col": 1,
+      "row_name": "u_tie (m_vlsit_tie)",
+      "function": "Tie cells that give the constant version number to the register block.",
+      "source": "Section 14.2"
+    },
+    {
+      "key": "par",
+      "label": [
+        "APB parity check",
+        "(function)"
+      ],
+      "width": 220,
+      "row": 1,
+      "col": 0,
+      "row_name": "APB parity check (function)",
+      "function": "Checks the parity of the APB inputs, blocks an access with an error, and makes the parity of the APB outputs. Without `PARA_APB_PAR_EN` it only passes the bus through.",
+      "source": "Section 14.2",
+      "block_type": "function"
+    },
+    {
+      "key": "rst_core",
+      "label": [
+        "u_rst_core",
+        "(m_vlsit_rst_sync_scan)"
+      ],
+      "width": 300,
+      "row": 0,
+      "col": 0,
+      "row_name": "u_rst_core (m_vlsit_rst_sync_scan)",
+      "function": "Reset synchronizers, one for each clock domain. They assert at once and release with the clock.",
+      "source": "Section 14.2"
+    },
+    {
+      "key": "csr",
+      "label": [
+        "u_csr",
+        "(m_vlsit_csr_i2c)"
+      ],
+      "width": 220,
+      "row": 1,
+      "col": 1,
+      "row_name": "u_csr (m_vlsit_csr_i2c)",
+      "function": "Generated register block. It accepts APB accesses, moves them from the bus clock to the core clock and holds the software settings.",
+      "source": "Section 14.2"
+    },
+    {
+      "key": "host",
+      "label": [
+        "u_host",
+        "(m_i2c_host)"
+      ],
+      "width": 160,
+      "row": 1,
+      "col": 2,
+      "row_name": "u_host (m_i2c_host)",
+      "function": "Host logic. It turns register accesses into queue operations, holds the six queues, compares fill levels with thresholds, checks the parity of queues and registers, and creates interrupts and DMA requests.",
+      "source": "Section 14.2"
+    },
+    {
+      "key": "ctrl_cmd",
+      "label": [
+        "u_ctrl_cmd",
+        "(m_i2c_ctrl_cmd)"
+      ],
+      "width": 220,
+      "row": 0,
+      "col": 3,
+      "row_name": "u_ctrl_cmd (m_i2c_ctrl_cmd)",
+      "function": "Command engine. It turns one command into START, address, data, checksum and STOP, repeats refused or lost frames, runs the bus recovery and writes responses.",
+      "source": "Section 14.2"
+    },
+    {
+      "key": "ctrl_bit",
+      "label": [
+        "u_ctrl_bit",
+        "(m_i2c_ctrl_bit)"
+      ],
+      "width": 220,
+      "row": 0,
+      "col": 4,
+      "row_name": "u_ctrl_bit (m_i2c_ctrl_bit)",
+      "function": "Bit engine. It makes SCL from the core clock, forms START, STOP and data bits with the programmed times, follows clock stretching and detects lost arbitration.",
+      "source": "Section 14.2"
+    },
+    {
+      "key": "tgt",
+      "label": [
+        "u_tgt",
+        "(m_i2c_tgt)"
+      ],
+      "width": 140,
+      "row": 1,
+      "col": 3,
+      "row_name": "u_tgt (m_i2c_tgt)",
+      "function": "Target engine. It compares addresses, receives and sends bytes, holds SCL low when software or a queue is not ready, checks the checksum and can answer the SMBus address resolution.",
+      "source": "Section 14.2"
+    },
+    {
+      "key": "tgt_wake",
+      "label": [
+        "u_tgt_wake",
+        "(m_i2c_tgt_wake)"
+      ],
+      "width": 220,
+      "row": 2,
+      "col": 3,
+      "row_name": "u_tgt_wake (m_i2c_tgt_wake)",
+      "function": "Wake-up detector. It uses SCL as clock, finds an own address while the core clock is off, holds SCL low and asks for the clock.",
+      "source": "Section 14.2"
+    },
+    {
+      "key": "pad",
+      "label": [
+        "u_pad",
+        "(m_i2c_pad)"
+      ],
+      "width": 140,
+      "row": 1,
+      "col": 4,
+      "row_name": "u_pad (m_i2c_pad)",
+      "function": "Pad stage. It joins the requests of all engines, synchronizes and filters SCL and SDA, detects START, STOP and time-outs for both roles, connects the loopback and drives the alert line.",
+      "source": "Section 14.2"
+    }
+  ],
+  "connectors": [
+    {
+      "id": "RST",
+      "src": "rst_core",
+      "src_side": "B",
+      "dst": "par",
+      "dst_side": "T"
+    },
+    {
+      "id": "PAPB",
+      "src": "par",
+      "src_side": "R",
+      "dst": "csr",
+      "dst_side": "L"
+    },
+    {
+      "id": "VER",
+      "src": "tie",
+      "src_side": "B",
+      "dst": "csr",
+      "dst_side": "T"
+    },
+    {
+      "id": "REG",
+      "src": "csr",
+      "src_side": "R",
+      "dst": "host",
+      "dst_side": "L"
+    },
+    {
+      "id": "CQ",
+      "src": "host",
+      "src_side": "T",
+      "dst": "ctrl_cmd",
+      "dst_side": "L"
+    },
+    {
+      "id": "TQ",
+      "src": "host",
+      "src_side": "R",
+      "dst": "tgt",
+      "dst_side": "L"
+    },
+    {
+      "id": "BITRQ",
+      "src": "ctrl_cmd",
+      "src_side": "R",
+      "dst": "ctrl_bit",
+      "dst_side": "L"
+    },
+    {
+      "id": "CPAD",
+      "src": "ctrl_bit",
+      "src_side": "B",
+      "dst": "pad",
+      "dst_side": "T"
+    },
+    {
+      "id": "TPAD",
+      "src": "tgt",
+      "src_side": "R",
+      "dst": "pad",
+      "dst_side": "L"
+    },
+    {
+      "id": "WAKE",
+      "src": "tgt",
+      "src_side": "B",
+      "dst": "tgt_wake",
+      "dst_side": "T"
+    },
+    {
+      "id": "WPAD",
+      "src": "tgt_wake",
+      "src_side": "R",
+      "dst": "pad",
+      "dst_side": "B"
+    }
+  ],
+  "externals": [
+    {
+      "id": "CRST",
+      "block": "rst_core",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "CRST",
+        "clocks, resets"
+      ]
+    },
+    {
+      "id": "APB",
+      "block": "par",
+      "side": "L",
+      "dir": "in",
+      "pos": -8,
+      "text": [
+        "APB",
+        "APB4"
+      ]
+    },
+    {
+      "id": "APBP",
+      "block": "par",
+      "side": "L",
+      "dir": "in",
+      "pos": 12,
+      "text": [
+        "APBP",
+        "APB parity"
+      ]
+    },
+    {
+      "id": "INT",
+      "block": "host",
+      "side": "B",
+      "dir": "out",
+      "pos": -40,
+      "text": [
+        "INT",
+        "interrupts"
+      ]
+    },
+    {
+      "id": "DMA",
+      "block": "host",
+      "side": "B",
+      "dir": "out",
+      "pos": 40,
+      "text": [
+        "DMA",
+        "DMA requests"
+      ]
+    },
+    {
+      "id": "WKUP",
+      "block": "tgt_wake",
+      "side": "L",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "WKUP",
+        "wake-up, clock idle"
+      ]
+    },
+    {
+      "id": "DFT",
+      "block": "tgt_wake",
+      "side": "B",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "DFT",
+        "scan"
+      ]
+    },
+    {
+      "id": "BUS",
+      "block": "pad",
+      "side": "R",
+      "dir": "out",
+      "pos": -8,
+      "text": [
+        "BUS",
+        "SCL, SDA pads"
+      ]
+    },
+    {
+      "id": "ALERT",
+      "block": "pad",
+      "side": "R",
+      "dir": "out",
+      "pos": 12,
+      "text": [
+        "ALERT",
+        "alert pad"
+      ]
+    }
+  ],
+  "nets": [],
+  "interfaces": [
+    {
+      "id": "RST",
+      "name": "Synchronized resets",
+      "category": "custom",
+      "active": "u_rst_core -> APB parity check",
+      "signals": "u_rst_core -> APB parity check: w_rst_n_apb, w_rst_n_core"
+    },
+    {
+      "id": "PAPB",
+      "name": "Checked APB access",
+      "category": "APB4",
+      "active": "APB parity check -> u_csr",
+      "signals": "APB parity check -> u_csr: w_psel_ok, w_paddr, w_penable, w_pwrite, w_pwdata, w_pstrb, w_pprot; u_csr -> APB parity check: w_pready, w_prdata, w_pslverr"
+    },
+    {
+      "id": "VER",
+      "name": "Version number",
+      "category": "custom",
+      "active": "u_tie -> u_csr",
+      "signals": "u_tie -> u_csr: w_ver_major, w_ver_minor"
+    },
+    {
+      "id": "REG",
+      "name": "Register fields and queue port events",
+      "category": "custom",
+      "active": "u_csr -> u_host",
+      "signals": "u_csr -> u_host: w_reg_wr_en, w_reg_wr_addr, w_reg_rd_en, w_reg_rd_addr, w_cfg_host, w_queue_wdata; u_host -> u_csr: w_sts_host, w_queue_rdata"
+    },
+    {
+      "id": "CQ",
+      "name": "Controller queues and actions",
+      "category": "custom",
+      "active": "u_host -> u_ctrl_cmd",
+      "signals": "u_host -> u_ctrl_cmd: w_cmd_valid, w_cmd_data, w_tx_valid, w_tx_data, w_rx_ready, w_resp_ready, w_ctrl_act; u_ctrl_cmd -> u_host: w_cmd_ready, w_tx_ready, w_rx_valid, w_rx_data, w_resp_valid, w_resp_data, w_ctrl_event"
+    },
+    {
+      "id": "TQ",
+      "name": "Target queues and events",
+      "category": "custom",
+      "active": "u_host -> u_tgt",
+      "signals": "u_host -> u_tgt: w_t_tx_valid, w_t_tx_data, w_t_rx_ready, w_tgt_act; u_tgt -> u_host: w_t_tx_ready, w_t_rx_valid, w_t_rx_data, w_tgt_event, w_arp_load"
+    },
+    {
+      "id": "BITRQ",
+      "name": "Bit and bus condition requests",
+      "category": "custom",
+      "active": "u_ctrl_cmd -> u_ctrl_bit",
+      "signals": "u_ctrl_cmd -> u_ctrl_bit: w_bit_valid, w_bit_op, w_bit_data, w_bit_hs; u_ctrl_bit -> u_ctrl_cmd: w_bit_ready, w_bit_done, w_bit_rdata, w_bit_err"
+    },
+    {
+      "id": "CPAD",
+      "name": "Controller line requests and bus state",
+      "category": "custom",
+      "active": "u_ctrl_bit -> u_pad",
+      "signals": "u_ctrl_bit -> u_pad: w_ctrl_scl, w_ctrl_sda, w_ctrl_cs_en, w_ctrl_hs; u_pad -> u_ctrl_bit: w_scl_flt, w_sda_flt, w_bus_busy, w_low_to, w_tick"
+    },
+    {
+      "id": "TPAD",
+      "name": "Target line requests and bus events",
+      "category": "custom",
+      "active": "u_tgt -> u_pad",
+      "signals": "u_tgt -> u_pad: w_tgt_scl, w_tgt_sda, w_tgt_hs, w_alert_req; u_pad -> u_tgt: w_scl_flt, w_sda_flt, w_ev_start, w_ev_stop, w_ev_rise, w_ev_fall, w_bus_busy, w_low_to, w_tick"
+    },
+    {
+      "id": "WAKE",
+      "name": "Wake-up handover",
+      "category": "custom",
+      "active": "u_tgt -> u_tgt_wake",
+      "signals": "u_tgt -> u_tgt_wake: w_wake_arm; u_tgt_wake -> u_tgt: w_wake_hold, w_wake_byte"
+    },
+    {
+      "id": "WPAD",
+      "name": "Pin clocks and low hold",
+      "category": "custom",
+      "active": "u_tgt_wake -> u_pad",
+      "signals": "u_pad -> u_tgt_wake: w_clk_scl, w_clk_sda_n; u_tgt_wake -> u_pad: w_wake_scl_low"
+    },
+    {
+      "id": "CRST",
+      "name": "clocks, resets",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_clk_core, i_rst_n_core, i_clk_apb, i_rst_n_apb, i_dft_scan_mode"
+    },
+    {
+      "id": "APB",
+      "name": "APB4",
+      "category": "APB4",
+      "active": "Peer",
+      "signals": "in: i_apb_psel, i_apb_penable, i_apb_pwrite, i_apb_paddr, i_apb_pwdata, i_apb_pstrb, i_apb_pprot; out: o_apb_pready, o_apb_prdata, o_apb_pslverr"
+    },
+    {
+      "id": "APBP",
+      "name": "APB parity",
+      "category": "APB5 parity",
+      "active": "Peer",
+      "signals": "in: i_apb_paddrchk, i_apb_pctrlchk, i_apb_pselchk, i_apb_penablechk, i_apb_pwdatachk, i_apb_pstrbchk; out: o_apb_preadychk, o_apb_prdatachk, o_apb_pslverrchk"
+    },
+    {
+      "id": "INT",
+      "name": "interrupts",
+      "category": "Port",
+      "active": "u_host",
+      "signals": "out: o_int_ctrl, o_int_tgt, o_int_safe"
+    },
+    {
+      "id": "DMA",
+      "name": "DMA requests",
+      "category": "Port",
+      "active": "u_host",
+      "signals": "out: o_dma_tx_req, o_dma_rx_req, o_dma_tgt_tx_req, o_dma_tgt_rx_req; in: i_dma_tx_ack, i_dma_rx_ack, i_dma_tgt_tx_ack, i_dma_tgt_rx_ack"
+    },
+    {
+      "id": "WKUP",
+      "name": "wake-up, clock idle",
+      "category": "Port",
+      "active": "u_tgt_wake",
+      "signals": "out: o_wake_req, o_clk_core_idle"
+    },
+    {
+      "id": "DFT",
+      "name": "scan",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_dft_scan_mode, i_dft_scan_en, i_clk_dft_scan, i_rst_n_dft_scan"
+    },
+    {
+      "id": "BUS",
+      "name": "SCL, SDA pads",
+      "category": "I2C",
+      "active": "u_pad",
+      "signals": "in: i_pad_scl, i_pad_sda; out: o_pad_scl, o_pad_scl_oe, o_pad_scl_cs_en, o_pad_sda, o_pad_sda_oe, o_pad_drv_sel, o_pad_flt_sel"
+    },
+    {
+      "id": "ALERT",
+      "name": "alert pad",
+      "category": "SMBus",
+      "active": "u_pad",
+      "signals": "in: i_pad_alert_n; out: o_pad_alert_oe"
+    }
+  ],
+  "legend_note": "Clocks and resets reach every block and are not drawn after the reset synchronizers. The dashed box is logic written in the top.",
+  "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
+}

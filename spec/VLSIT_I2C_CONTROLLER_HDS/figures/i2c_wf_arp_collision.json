@@ -1,0 +1,78 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "phase",
+    "wave": "=.=.=.=.=.=.|=..=",
+    "data": [
+     "bit 7",
+     "bit 6",
+     "1 against 0",
+     "bit 4",
+     "bit 3",
+     "bit 2",
+     "P",
+     "free"
+    ]
+   },
+   {
+    "name": "SCL",
+    "wave": "010101010101|01.."
+   },
+   {
+    "name": "SDA",
+    "wave": "0.1.0.1.0.1.|0.1."
+   }
+  ],
+  [
+   "This device",
+   {
+    "name": "w_tgt_sda",
+    "wave": "0.1.........|...."
+   }
+  ],
+  [
+   "Other device",
+   {
+    "name": "its SDA",
+    "wave": "0.1.0.1.0...|..1."
+   }
+  ],
+  [
+   "This device",
+   {
+    "name": "target engine",
+    "wave": "=.....=.....|...=",
+    "data": [
+     "TX",
+     "IGN",
+     "IDLE"
+    ]
+   }
+  ],
+  [
+   "Interrupt",
+   {
+    "name": "t_arb event",
+    "wave": "0.....10....|...."
+   }
+  ],
+  [
+   "Queue",
+   {
+    "name": "queue emptied",
+    "wave": "0.....10....|...."
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-021: two devices answer Get UDID; this device loses"
+ },
+ "foot": {
+  "text": "One cell is half an SCL period. Both devices send the same bits up to bit 5."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

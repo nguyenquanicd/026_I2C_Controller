@@ -1,0 +1,74 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "frame",
+    "wave": "==.==.==.==.===.",
+    "data": [
+     "S",
+     "0x08 W",
+     "ACK",
+     "address",
+     "ACK",
+     "low byte",
+     "ACK",
+     "high byte",
+     "ACK",
+     "P",
+     "free"
+    ]
+   },
+   {
+    "name": "SDA driver",
+    "wave": "=..==.==.==.===.",
+    "data": [
+     "other",
+     "this",
+     "other",
+     "this",
+     "other",
+     "this",
+     "other",
+     "this",
+     "other",
+     "none"
+    ]
+   }
+  ],
+  [
+   "Target",
+   {
+    "name": "queue entry",
+    "wave": "x..=x.=x.=x.=x=x",
+    "data": [
+     "START",
+     "data",
+     "data",
+     "data",
+     "STOP"
+    ]
+   },
+   {
+    "name": "o_t_rx_valid",
+    "wave": "0..10.10.10.1010"
+   }
+  ],
+  [
+   "Interrupt",
+   {
+    "name": "t_host_ntf event",
+    "wave": "0.............10"
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-017: host notify received at the address 0x08"
+ },
+ "foot": {
+  "text": "One cell is one byte or one bus event, not a fixed time. Each byte and each bus event makes one entry in the target receive queue."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

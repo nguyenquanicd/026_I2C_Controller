@@ -1,0 +1,284 @@
+{
+  "page_name": "BLOCK_DIAGRAM",
+  "out_name": "m_i2c_tgt_wake_block_diagram.drawio",
+  "table_suffix": "M_I2C_TGT_WAKE",
+  "layout": {
+    "gap_h": 170,
+    "gap_v": 190,
+    "margin": 40,
+    "block_h": 60
+  },
+  "top": {
+    "frame_label": [
+      "u_tgt_wake",
+      "(m_i2c_tgt_wake)"
+    ],
+    "block_label": [
+      "u_tgt_wake",
+      "(m_i2c_tgt_wake)"
+    ],
+    "block_row": [
+      "m_i2c_tgt_wake",
+      "Finds an own address with SCL and SDA as the only clocks and holds SCL low until the core clock runs.",
+      "Section 1"
+    ]
+  },
+  "frame_row": [
+    "m_i2c_tgt_wake frame",
+    "Finds an own address with SCL and SDA as the only clocks and holds SCL low until the core clock runs.",
+    "Section 1"
+  ],
+  "frame_interfaces": [
+    "PIN",
+    "CFG",
+    "BYTE",
+    "ARM",
+    "SCAN",
+    "HOLD"
+  ],
+  "blocks": [
+    {
+      "key": "edg",
+      "label": [
+        "START and STOP toggles",
+        "(function)"
+      ],
+      "width": 260,
+      "row": 0,
+      "col": 0,
+      "row_name": "START and STOP toggles (function)",
+      "function": "One flop toggles at a falling edge of SDA with SCL high, one at a rising edge.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "det",
+      "label": [
+        "Wake-up detector",
+        "(function)"
+      ],
+      "width": 240,
+      "row": 0,
+      "col": 1,
+      "row_name": "Wake-up detector (function)",
+      "function": "State machine on the falling edge of SCL (section 7). It compares the toggles with their last values.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "cmp",
+      "label": [
+        "Shift and compare",
+        "(function)"
+      ],
+      "width": 240,
+      "row": 0,
+      "col": 2,
+      "row_name": "Shift and compare (function)",
+      "function": "Shifts SDA in at the rising edge of SCL and compares the byte with all entries (DP-011).",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "rst",
+      "label": [
+        "Reset control",
+        "(function)"
+      ],
+      "width": 180,
+      "row": 1,
+      "col": 0,
+      "row_name": "Reset control (function)",
+      "function": "Holds all flops in reset while the detector is not armed; the scan reset takes over in scan mode.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "hld",
+      "label": [
+        "Hold and request",
+        "(function)"
+      ],
+      "width": 240,
+      "row": 1,
+      "col": 1,
+      "row_name": "Hold and request (function)",
+      "function": "Keeps the hold and the request until the reset.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    }
+  ],
+  "connectors": [
+    {
+      "id": "EDG",
+      "src": "edg",
+      "src_side": "R",
+      "dst": "det",
+      "dst_side": "L"
+    },
+    {
+      "id": "SHF",
+      "src": "det",
+      "src_side": "R",
+      "dst": "cmp",
+      "dst_side": "L"
+    },
+    {
+      "id": "HLD",
+      "src": "det",
+      "src_side": "B",
+      "dst": "hld",
+      "dst_side": "T"
+    },
+    {
+      "id": "WRST",
+      "src": "rst",
+      "src_side": "R",
+      "dst": "hld",
+      "dst_side": "L"
+    }
+  ],
+  "externals": [
+    {
+      "id": "PIN",
+      "block": "edg",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "PIN",
+        "Pin clocks, levels"
+      ]
+    },
+    {
+      "id": "CFG",
+      "block": "cmp",
+      "side": "B",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "CFG",
+        "Own addresses"
+      ]
+    },
+    {
+      "id": "BYTE",
+      "block": "cmp",
+      "side": "R",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "BYTE",
+        "Address byte"
+      ]
+    },
+    {
+      "id": "ARM",
+      "block": "rst",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "ARM",
+        "Arm"
+      ]
+    },
+    {
+      "id": "SCAN",
+      "block": "rst",
+      "side": "B",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "SCAN",
+        "Scan reset"
+      ]
+    },
+    {
+      "id": "HOLD",
+      "block": "hld",
+      "side": "B",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "HOLD",
+        "Hold, request"
+      ]
+    }
+  ],
+  "nets": [],
+  "interfaces": [
+    {
+      "id": "EDG",
+      "name": "Bus conditions",
+      "category": "Internal",
+      "active": "START and STOP toggles starts",
+      "signals": "START and STOP toggles -> Wake-up detector: reg_start_tgl, reg_stop_tgl"
+    },
+    {
+      "id": "SHF",
+      "name": "Compare",
+      "category": "Internal",
+      "active": "Wake-up detector starts",
+      "signals": "Wake-up detector -> Shift and compare: w_shift_en; Shift and compare -> Wake-up detector: w_wake_match"
+    },
+    {
+      "id": "HLD",
+      "name": "Address found",
+      "category": "Internal",
+      "active": "Wake-up detector starts",
+      "signals": "Wake-up detector -> Hold and request: w_hold_set"
+    },
+    {
+      "id": "WRST",
+      "name": "Reset",
+      "category": "Internal",
+      "active": "Reset control starts",
+      "signals": "Reset control -> Hold and request: w_rst_n_wake"
+    },
+    {
+      "id": "PIN",
+      "name": "Pin clocks, levels",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_clk_scl, i_clk_sda_n, i_scl_pin, i_sda_pin"
+    },
+    {
+      "id": "CFG",
+      "name": "Own addresses",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_cfg_addr"
+    },
+    {
+      "id": "BYTE",
+      "name": "Address byte",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_wake_byte"
+    },
+    {
+      "id": "ARM",
+      "name": "Arm",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_wake_arm"
+    },
+    {
+      "id": "SCAN",
+      "name": "Scan reset",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_dft_scan_mode, i_rst_n_dft_scan"
+    },
+    {
+      "id": "HOLD",
+      "name": "Hold, request",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_wake_hold, o_wake_scl_low, o_wake_req"
+    }
+  ],
+  "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn.",
+  "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
+}

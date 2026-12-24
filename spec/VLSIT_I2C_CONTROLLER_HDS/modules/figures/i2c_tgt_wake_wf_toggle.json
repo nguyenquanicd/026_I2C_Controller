@@ -1,0 +1,52 @@
+{
+ "signal": [
+  [
+   "Pins",
+   {
+    "name": "SCL",
+    "wave": "1.0101|01..01"
+   },
+   {
+    "name": "SDA",
+    "wave": "101.0.|..10.."
+   }
+  ],
+  [
+   "SDA clock",
+   {
+    "name": "START toggle",
+    "wave": "01....|...0.."
+   },
+   {
+    "name": "STOP toggle",
+    "wave": "0.....|..1..."
+   }
+  ],
+  [
+   "SCL clock",
+   {
+    "name": "last START toggle",
+    "wave": "0.1...|....0."
+   },
+   {
+    "name": "state",
+    "wave": "=.=...|=...=.",
+    "data": [
+     "SRCH",
+     "BITS",
+     "MISS",
+     "BITS"
+    ]
+   }
+  ]
+ ],
+ "head": {
+  "text": "MWF-01: START and STOP make toggles that the next falling edge of SCL reads"
+ },
+ "foot": {
+  "text": "One cell is half an SCL period."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

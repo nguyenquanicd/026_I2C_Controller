@@ -1,0 +1,85 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "frame",
+    "wave": "===.===.==.===.",
+    "data": [
+     "free",
+     "S",
+     "0000 1001",
+     "NACK",
+     "Sr",
+     "0x48 W",
+     "ACK",
+     "D0",
+     "ACK",
+     "P",
+     "free"
+    ]
+   },
+   {
+    "name": "SDA driver",
+    "wave": "==..==..==.===.",
+    "data": [
+     "none",
+     "ctrl",
+     "none",
+     "ctrl",
+     "tgt",
+     "ctrl",
+     "tgt",
+     "ctrl",
+     "none"
+    ]
+   }
+  ],
+  [
+   "Timing",
+   {
+    "name": "SCL timing",
+    "wave": "=....=.......=.",
+    "data": [
+     "Fm",
+     "Hs",
+     "Fm"
+    ]
+   }
+  ],
+  [
+   "Pads",
+   {
+    "name": "o_pad_scl_cs_en",
+    "wave": "0.....1.....0.."
+   },
+   {
+    "name": "o_pad_drv_sel",
+    "wave": "=....=.......=.",
+    "data": [
+     "0x0",
+     "0x2",
+     "0x0"
+    ]
+   },
+   {
+    "name": "o_pad_flt_sel",
+    "wave": "=....=.......=.",
+    "data": [
+     "0x0",
+     "0x1",
+     "0x0"
+    ]
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-012: change to High-speed mode"
+ },
+ "foot": {
+  "text": "One cell is one byte or one bus event, not a fixed time. No device acknowledges the controller code. The short off times of the current source after Sr and ACK are not drawn."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

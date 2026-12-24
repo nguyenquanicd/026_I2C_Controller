@@ -1,0 +1,74 @@
+{
+ "signal": [
+  [
+   "Clock",
+   {
+    "name": "i_clk_core",
+    "wave": "p......|.."
+   }
+  ],
+  [
+   "Bus",
+   {
+    "name": "i_scl_flt",
+    "wave": "1.0....|.."
+   },
+   {
+    "name": "i_ev_fall",
+    "wave": "0.10...|.."
+   }
+  ],
+  [
+   "Engine",
+   {
+    "name": "state",
+    "wave": "=..=..=|..",
+    "data": [
+     "ADDR",
+     "ADEC",
+     "AACK"
+    ]
+   }
+  ],
+  [
+   "Compare",
+   {
+    "name": "match vector",
+    "wave": "x...=..|..",
+    "data": [
+     "entry 1"
+    ]
+   }
+  ],
+  [
+   "Queue",
+   {
+    "name": "o_t_rx_valid",
+    "wave": "0....10|.."
+   },
+   {
+    "name": "o_t_rx_data",
+    "wave": "x....=x|..",
+    "data": [
+     "START"
+    ]
+   }
+  ],
+  [
+   "Lines",
+   {
+    "name": "o_tgt_sda",
+    "wave": "1......|0."
+   }
+  ]
+ ],
+ "head": {
+  "text": "MWF-01: from the eighth address bit to the acknowledge"
+ },
+ "foot": {
+  "text": "One cell is one clock cycle."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

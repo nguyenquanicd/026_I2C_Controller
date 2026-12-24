@@ -1,0 +1,69 @@
+{
+ "signal": [
+  [
+   "Clock",
+   {
+    "name": "i_clk_core",
+    "wave": "p........."
+   }
+  ],
+  [
+   "Bus",
+   {
+    "name": "w_sda_flt",
+    "wave": "1...0....."
+   },
+   {
+    "name": "i_bus_busy",
+    "wave": "0....1...."
+   }
+  ],
+  [
+   "Register",
+   {
+    "name": "arm",
+    "wave": "0.1...0..."
+   },
+   {
+    "name": "wake_sts",
+    "wave": "=.........",
+    "data": [
+     "0x0"
+    ]
+   }
+  ],
+  [
+   "Core side",
+   {
+    "name": "handover",
+    "wave": "=..=..=...",
+    "data": [
+     "OFF",
+     "ARM",
+     "OFF"
+    ]
+   },
+   {
+    "name": "o_clk_core_idle",
+    "wave": "0........."
+   },
+   {
+    "name": "target engine",
+    "wave": "=....=....",
+    "data": [
+     "IDLE",
+     "ADDR"
+    ]
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-030: corner: a START arrives while the detector is armed"
+ },
+ "foot": {
+  "text": "One cell is one core clock cycle; // marks left-out time. The core clock engine keeps the frame and the clock must stay on."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

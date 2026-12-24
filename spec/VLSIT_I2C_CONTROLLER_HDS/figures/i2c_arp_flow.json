@@ -1,0 +1,221 @@
+{
+  "title": "Address resolution by software",
+  "out_name": "i2c_arp_flow.drawio",
+  "nodes": [
+    {
+      "id": "BEGIN",
+      "kind": "start",
+      "text": "Start"
+    },
+    {
+      "id": "AR01",
+      "kind": "step",
+      "option": "M",
+      "text": "Load the flags and the identifier"
+    },
+    {
+      "id": "AR02",
+      "kind": "step",
+      "option": "M",
+      "text": "Turn the support on"
+    },
+    {
+      "id": "AR03",
+      "kind": "step",
+      "option": "M",
+      "text": "Wait for a byte"
+    },
+    {
+      "id": "AR04",
+      "kind": "decision",
+      "option": "M",
+      "text": "Is it Prepare or Reset?"
+    },
+    {
+      "id": "AR05",
+      "kind": "step",
+      "option": "O",
+      "text": "Accept the bytes"
+    },
+    {
+      "id": "AR06",
+      "kind": "step",
+      "option": "O",
+      "text": "Change the flags"
+    },
+    {
+      "id": "AR07",
+      "kind": "decision",
+      "option": "M",
+      "text": "Is it Get UDID, and may this device answer?"
+    },
+    {
+      "id": "AR08",
+      "kind": "step",
+      "option": "O",
+      "text": "Fill the answer"
+    },
+    {
+      "id": "AR09",
+      "kind": "step",
+      "option": "O",
+      "text": "Acknowledge the code"
+    },
+    {
+      "id": "AR10",
+      "kind": "step",
+      "option": "O",
+      "text": "Watch the result"
+    },
+    {
+      "id": "AR11",
+      "kind": "decision",
+      "option": "M",
+      "text": "Is it Assign Address?"
+    },
+    {
+      "id": "AR12",
+      "kind": "step",
+      "option": "O",
+      "text": "Compare the identifier"
+    },
+    {
+      "id": "AR13",
+      "kind": "step",
+      "option": "O",
+      "text": "Take the new address"
+    },
+    {
+      "id": "AR14",
+      "kind": "decision",
+      "option": "O",
+      "text": "Is the checksum correct?"
+    },
+    {
+      "id": "AR15",
+      "kind": "step",
+      "option": "O",
+      "text": "Use the address, then acknowledge"
+    },
+    {
+      "id": "AR16",
+      "kind": "step",
+      "option": "O",
+      "text": "Refuse"
+    },
+    {
+      "id": "DONE1",
+      "kind": "end",
+      "text": "Back to AR03"
+    },
+    {
+      "id": "DONE2",
+      "kind": "end",
+      "text": "Back to AR03"
+    },
+    {
+      "id": "DONE3",
+      "kind": "end",
+      "text": "Back to AR03"
+    },
+    {
+      "id": "DONE4",
+      "kind": "end",
+      "text": "Back to AR03"
+    }
+  ],
+  "edges": [
+    {
+      "src": "BEGIN",
+      "dst": "AR01"
+    },
+    {
+      "src": "AR01",
+      "dst": "AR02"
+    },
+    {
+      "src": "AR02",
+      "dst": "AR03"
+    },
+    {
+      "src": "AR03",
+      "dst": "AR04"
+    },
+    {
+      "src": "AR04",
+      "dst": "AR05",
+      "label": "yes"
+    },
+    {
+      "src": "AR04",
+      "dst": "AR07",
+      "label": "no"
+    },
+    {
+      "src": "AR05",
+      "dst": "AR06"
+    },
+    {
+      "src": "AR06",
+      "dst": "DONE1"
+    },
+    {
+      "src": "AR07",
+      "dst": "AR08",
+      "label": "yes"
+    },
+    {
+      "src": "AR07",
+      "dst": "AR11",
+      "label": "no"
+    },
+    {
+      "src": "AR08",
+      "dst": "AR09"
+    },
+    {
+      "src": "AR09",
+      "dst": "AR10"
+    },
+    {
+      "src": "AR10",
+      "dst": "DONE2"
+    },
+    {
+      "src": "AR11",
+      "dst": "AR12",
+      "label": "yes"
+    },
+    {
+      "src": "AR11",
+      "dst": "AR16",
+      "label": "no"
+    },
+    {
+      "src": "AR12",
+      "dst": "AR13"
+    },
+    {
+      "src": "AR13",
+      "dst": "AR14"
+    },
+    {
+      "src": "AR14",
+      "dst": "AR15",
+      "label": "yes"
+    },
+    {
+      "src": "AR14",
+      "dst": "AR16",
+      "label": "no"
+    },
+    {
+      "src": "AR15",
+      "dst": "DONE3"
+    },
+    {
+      "src": "AR16",
+      "dst": "DONE4"
+    }
+  ]
+}

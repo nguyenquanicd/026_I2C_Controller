@@ -1,0 +1,79 @@
+{
+ "signal": [
+  [
+   "Engine",
+   {
+    "name": "state",
+    "wave": "==.=..=.=..=.",
+    "data": [
+     "HIGH",
+     "LOWA",
+     "LOWB",
+     "RISE",
+     "HIGH",
+     "LOWA"
+    ]
+   }
+  ],
+  [
+   "Timer",
+   {
+    "name": "timer loaded with",
+    "wave": "==.=..=.=..=.",
+    "data": [
+     "high",
+     "dat_hd",
+     "low, rest",
+     "stopped",
+     "high",
+     "dat_hd"
+    ]
+   }
+  ],
+  [
+   "Requests",
+   {
+    "name": "i_bit_valid",
+    "wave": "1............"
+   }
+  ],
+  [
+   "Lines",
+   {
+    "name": "o_ctrl_scl",
+    "wave": "10....1....0."
+   },
+   {
+    "name": "o_ctrl_sda",
+    "wave": "0..1........."
+   }
+  ],
+  [
+   "Bus",
+   {
+    "name": "SCL",
+    "wave": "10.....1...0."
+   },
+   {
+    "name": "i_scl_flt",
+    "wave": "1.0.....1...0"
+   }
+  ],
+  [
+   "Result",
+   {
+    "name": "o_bit_done",
+    "wave": "010........10"
+   }
+  ]
+ ],
+ "head": {
+  "text": "MWF-01: the phases of one bit with their times"
+ },
+ "foot": {
+  "text": "Cells are not to scale. The high time starts when the filtered SCL is high."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

@@ -1,0 +1,170 @@
+{
+  "title": "Initialization and first use of m_i2c_top",
+  "out_name": "i2c_init_flow.drawio",
+  "nodes": [
+    {
+      "id": "BEGIN",
+      "kind": "start",
+      "text": "Start"
+    },
+    {
+      "id": "IN01",
+      "kind": "step",
+      "option": "M",
+      "text": "Release resets with both clocks on"
+    },
+    {
+      "id": "IN02",
+      "kind": "step",
+      "option": "M",
+      "text": "Read version and options"
+    },
+    {
+      "id": "IN03",
+      "kind": "step",
+      "option": "M",
+      "text": "Set timing and filter"
+    },
+    {
+      "id": "IN04",
+      "kind": "decision",
+      "option": "M",
+      "text": "Is this an SMBus?"
+    },
+    {
+      "id": "IN05",
+      "kind": "step",
+      "option": "O",
+      "text": "Set the time-outs"
+    },
+    {
+      "id": "IN06",
+      "kind": "step",
+      "option": "M",
+      "text": "Set the bus mode"
+    },
+    {
+      "id": "IN07",
+      "kind": "decision",
+      "option": "M",
+      "text": "Is the target used?"
+    },
+    {
+      "id": "IN08",
+      "kind": "step",
+      "option": "O",
+      "text": "Set the own addresses"
+    },
+    {
+      "id": "IN09",
+      "kind": "step",
+      "option": "M",
+      "text": "Set thresholds and interrupts"
+    },
+    {
+      "id": "IN10",
+      "kind": "step",
+      "option": "M",
+      "text": "Turn the roles on"
+    },
+    {
+      "id": "IN11",
+      "kind": "decision",
+      "option": "M",
+      "text": "Is SDA high?"
+    },
+    {
+      "id": "IN12",
+      "kind": "step",
+      "option": "O",
+      "text": "Recover the bus"
+    },
+    {
+      "id": "IN13",
+      "kind": "step",
+      "option": "M",
+      "text": "Queue commands"
+    },
+    {
+      "id": "FINISH",
+      "kind": "end",
+      "text": "End"
+    }
+  ],
+  "edges": [
+    {
+      "src": "BEGIN",
+      "dst": "IN01"
+    },
+    {
+      "src": "IN01",
+      "dst": "IN02"
+    },
+    {
+      "src": "IN02",
+      "dst": "IN03"
+    },
+    {
+      "src": "IN03",
+      "dst": "IN04"
+    },
+    {
+      "src": "IN04",
+      "dst": "IN05",
+      "label": "yes"
+    },
+    {
+      "src": "IN04",
+      "dst": "IN06",
+      "label": "no"
+    },
+    {
+      "src": "IN05",
+      "dst": "IN06"
+    },
+    {
+      "src": "IN06",
+      "dst": "IN07"
+    },
+    {
+      "src": "IN07",
+      "dst": "IN08",
+      "label": "yes"
+    },
+    {
+      "src": "IN07",
+      "dst": "IN09",
+      "label": "no"
+    },
+    {
+      "src": "IN08",
+      "dst": "IN09"
+    },
+    {
+      "src": "IN09",
+      "dst": "IN10"
+    },
+    {
+      "src": "IN10",
+      "dst": "IN11"
+    },
+    {
+      "src": "IN11",
+      "dst": "IN12",
+      "label": "no"
+    },
+    {
+      "src": "IN11",
+      "dst": "IN13",
+      "label": "yes"
+    },
+    {
+      "src": "IN12",
+      "dst": "IN13"
+    },
+    {
+      "src": "IN13",
+      "dst": "FINISH"
+    }
+  ]
+}

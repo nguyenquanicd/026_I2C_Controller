@@ -1,0 +1,71 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "frame",
+    "wave": "==.==.===.==.===",
+    "data": [
+     "S",
+     "0xF4",
+     "ACK",
+     "0xA5",
+     "ACK",
+     "Sr",
+     "0xF5",
+     "ACK",
+     "D0",
+     "NACK",
+     "P",
+     "free"
+    ]
+   },
+   {
+    "name": "SDA driver",
+    "wave": "=..==.==..=..===",
+    "data": [
+     "ctrl",
+     "tgt",
+     "ctrl",
+     "tgt",
+     "ctrl",
+     "tgt",
+     "none",
+     "ctrl",
+     "none"
+    ]
+   }
+  ],
+  [
+   "Engine",
+   {
+    "name": "command engine",
+    "wave": "==.........=..==",
+    "data": [
+     "START",
+     "ADDR",
+     "READ",
+     "STOP",
+     "RESP"
+    ]
+   },
+   {
+    "name": "direction bit",
+    "wave": "x=..x...=..x....",
+    "data": [
+     "W",
+     "R"
+    ]
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-004: 10-bit read of address 0x2A5"
+ },
+ "foot": {
+  "text": "One cell is one byte or one bus event, not a fixed time. The IP sends the two extra bytes of the 10-bit format."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

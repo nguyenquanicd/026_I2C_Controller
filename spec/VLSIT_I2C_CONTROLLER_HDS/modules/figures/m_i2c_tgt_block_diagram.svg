@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="710" viewBox="360 280 1560 710" font-family="Arial, Helvetica, sans-serif" font-size="18">
+<rect x="360" y="280" width="1560" height="710" fill="#FFFFFF"/>
+<rect x="540" y="410" width="1140" height="450" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<rect x="590" y="510" width="220" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="700" y="536" text-anchor="middle">Address compare</text>
+<text x="700" y="558" text-anchor="middle">(function)</text>
+<rect x="1020" y="510" width="180" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1110" y="536" text-anchor="middle">Target engine</text>
+<text x="1110" y="558" text-anchor="middle">(function)</text>
+<rect x="1420" y="510" width="200" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1520" y="536" text-anchor="middle">Byte data path</text>
+<text x="1520" y="558" text-anchor="middle">(function)</text>
+<rect x="580" y="760" width="240" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="700" y="786" text-anchor="middle">Wake-up handover</text>
+<text x="700" y="808" text-anchor="middle">(function)</text>
+<rect x="990" y="760" width="240" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1110" y="786" text-anchor="middle">Address resolution</text>
+<text x="1110" y="808" text-anchor="middle">(function)</text>
+<rect x="1400" y="760" width="240" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1520" y="786" text-anchor="middle">Checksum and timer</text>
+<text x="1520" y="808" text-anchor="middle">(function)</text>
+<text x="700" y="331" text-anchor="middle">ACT</text>
+<text x="700" y="353" text-anchor="middle">Actions</text>
+<text x="1110" y="931" text-anchor="middle">ARPL</text>
+<text x="1110" y="953" text-anchor="middle">Register load</text>
+<text x="1520" y="931" text-anchor="middle">TICK</text>
+<text x="1520" y="953" text-anchor="middle">Microsecond tick</text>
+<text x="1810" y="786" text-anchor="middle">EVT</text>
+<text x="1810" y="808" text-anchor="middle">Events, status</text>
+<text x="1805" y="536" text-anchor="middle">TQ</text>
+<text x="1805" y="558" text-anchor="middle">Target queues</text>
+<text x="1520" y="331" text-anchor="middle">LINE</text>
+<text x="1520" y="353" text-anchor="middle">Line requests</text>
+<text x="700" y="931" text-anchor="middle">IDLE</text>
+<text x="700" y="953" text-anchor="middle">Clock idle</text>
+<text x="440" y="786" text-anchor="middle">WAKE</text>
+<text x="440" y="808" text-anchor="middle">Detector</text>
+<text x="1110" y="331" text-anchor="middle">BUSE</text>
+<text x="1110" y="353" text-anchor="middle">Bus events</text>
+<text x="1658" y="451" text-anchor="end">u_tgt</text>
+<text x="1658" y="473" text-anchor="end">(m_i2c_tgt)</text>
+<text x="835" y="526" text-anchor="middle">ADR</text>
+<text x="1225" y="526" text-anchor="middle">DAT</text>
+<text x="1143" y="602" text-anchor="middle">ARP</text>
+<text x="1553" y="602" text-anchor="middle">CRC</text>
+<text x="733" y="602" text-anchor="middle">HND</text>
+<text x="1270" y="776" text-anchor="middle">ACRC</text>
+<text x="440" y="536" text-anchor="middle">CFG</text>
+<text x="440" y="558" text-anchor="middle">Settings</text>
+<path d="M 490 540 L 590 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="590,540 578,546 578,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 700 360 L 700 510" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="700,510 694,498 706,498" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1110 820 L 1110 910" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1110,910 1104,898 1116,898" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1520 910 L 1520 820" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1520,820 1526,832 1514,832" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1640 790 L 1730 790" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1730,790 1718,796 1718,784" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1620 540 L 1730 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1730,540 1718,546 1718,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1520 510 L 1520 360" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1520,360 1526,372 1514,372" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 700 820 L 700 910" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="700,910 694,898 706,898" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 580 790 L 490 790" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="490,790 502,784 502,796" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1110 360 L 1110 510" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1110,510 1104,498 1116,498" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 810 540 L 1020 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1020,540 1008,546 1008,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1200 540 L 1420 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1420,540 1408,546 1408,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1110 570 L 1110 760" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1110,760 1104,748 1116,748" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1520 570 L 1520 760" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1520,760 1514,748 1526,748" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 700 760 L 700 570" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="700,570 706,582 694,582" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1400 790 L 1230 790" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1230,790 1242,784 1242,796" fill="#000000" stroke="#000000" stroke-width="1"/>
+</svg>

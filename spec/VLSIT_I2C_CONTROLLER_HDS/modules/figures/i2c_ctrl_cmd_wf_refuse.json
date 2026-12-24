@@ -1,0 +1,66 @@
+{
+ "signal": [
+  [
+   "Clock",
+   {
+    "name": "i_clk_core",
+    "wave": "p......|..."
+   }
+  ],
+  [
+   "Queue",
+   {
+    "name": "i_cmd_valid",
+    "wave": "01.0...|..."
+   },
+   {
+    "name": "o_cmd_ready",
+    "wave": "0.10...|..."
+   }
+  ],
+  [
+   "Engine",
+   {
+    "name": "state",
+    "wave": "=.==.=.|.=.",
+    "data": [
+     "IDLE",
+     "LOAD",
+     "RESP",
+     "HALT",
+     "IDLE"
+    ]
+   }
+  ],
+  [
+   "Response",
+   {
+    "name": "o_resp_valid",
+    "wave": "0...10.|..."
+   },
+   {
+    "name": "err field",
+    "wave": "x...=x.|...",
+    "data": [
+     "0x8"
+    ]
+   }
+  ],
+  [
+   "Register",
+   {
+    "name": "resume",
+    "wave": "0......|10."
+   }
+  ]
+ ],
+ "head": {
+  "text": "MWF-02: a read command in Ultra Fast-mode is refused"
+ },
+ "foot": {
+  "text": "One cell is one clock cycle. Nothing is sent. Software writes resume later."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

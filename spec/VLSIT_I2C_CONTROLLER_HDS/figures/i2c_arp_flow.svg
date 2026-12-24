@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1190" height="2440" viewBox="180 80 1190 2440" font-family="Arial, Helvetica, sans-serif" font-size="18">
+<rect x="180" y="80" width="1190" height="2440" fill="#FFFFFF"/>
+<rect x="330" y="110" width="140" height="60" rx="9" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="400" y="147" text-anchor="middle">Start</text>
+<rect x="270" y="270" width="260" height="100" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="400" y="305" text-anchor="middle">AR01 [M]</text>
+<text x="400" y="327" text-anchor="middle">Load the flags and the</text>
+<text x="400" y="349" text-anchor="middle">identifier</text>
+<rect x="290" y="470" width="220" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="400" y="496" text-anchor="middle">AR02 [M]</text>
+<text x="400" y="518" text-anchor="middle">Turn the support on</text>
+<rect x="310" y="630" width="180" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="400" y="656" text-anchor="middle">AR03 [M]</text>
+<text x="400" y="678" text-anchor="middle">Wait for a byte</text>
+<polygon points="400,790 550,880 400,970 250,880" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="400" y="865" text-anchor="middle">AR04 [M]</text>
+<text x="400" y="887" text-anchor="middle">Is it Prepare or</text>
+<text x="400" y="909" text-anchor="middle">Reset?</text>
+<rect x="740" y="1150" width="200" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="840" y="1176" text-anchor="middle">AR05 [O]</text>
+<text x="840" y="1198" text-anchor="middle">Accept the bytes</text>
+<rect x="740" y="1410" width="200" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="840" y="1436" text-anchor="middle">AR06 [O]</text>
+<text x="840" y="1458" text-anchor="middle">Change the flags</text>
+<polygon points="400,1070 580,1180 400,1290 220,1180" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="400" y="1154" text-anchor="middle">AR07 [M]</text>
+<text x="400" y="1176" text-anchor="middle">Is it Get UDID, and</text>
+<text x="400" y="1198" text-anchor="middle">may this device</text>
+<text x="400" y="1220" text-anchor="middle">answer?</text>
+<rect x="1130" y="1410" width="180" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1220" y="1436" text-anchor="middle">AR08 [O]</text>
+<text x="1220" y="1458" text-anchor="middle">Fill the answer</text>
+<rect x="1100" y="1610" width="240" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1220" y="1636" text-anchor="middle">AR09 [O]</text>
+<text x="1220" y="1658" text-anchor="middle">Acknowledge the code</text>
+<rect x="1120" y="1770" width="200" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1220" y="1796" text-anchor="middle">AR10 [O]</text>
+<text x="1220" y="1818" text-anchor="middle">Watch the result</text>
+<polygon points="400,1380 590,1440 400,1500 210,1440" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="400" y="1436" text-anchor="middle">AR11 [M]</text>
+<text x="400" y="1458" text-anchor="middle">Is it Assign Address?</text>
+<rect x="270" y="1610" width="260" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="400" y="1636" text-anchor="middle">AR12 [O]</text>
+<text x="400" y="1658" text-anchor="middle">Compare the identifier</text>
+<rect x="280" y="1770" width="240" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="400" y="1796" text-anchor="middle">AR13 [O]</text>
+<text x="400" y="1818" text-anchor="middle">Take the new address</text>
+<polygon points="400,1930 550,2020 400,2110 250,2020" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="400" y="2005" text-anchor="middle">AR14 [O]</text>
+<text x="400" y="2027" text-anchor="middle">Is the checksum</text>
+<text x="400" y="2049" text-anchor="middle">correct?</text>
+<rect x="280" y="2210" width="240" height="100" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="400" y="2245" text-anchor="middle">AR15 [O]</text>
+<text x="400" y="2267" text-anchor="middle">Use the address, then</text>
+<text x="400" y="2289" text-anchor="middle">acknowledge</text>
+<rect x="750" y="2230" width="180" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="840" y="2256" text-anchor="middle">AR16 [O]</text>
+<text x="840" y="2278" text-anchor="middle">Refuse</text>
+<rect x="760" y="1610" width="160" height="60" rx="9" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="840" y="1647" text-anchor="middle">Back to AR03</text>
+<rect x="1140" y="1990" width="160" height="60" rx="9" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1220" y="2027" text-anchor="middle">Back to AR03</text>
+<rect x="320" y="2410" width="160" height="60" rx="9" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="400" y="2447" text-anchor="middle">Back to AR03</text>
+<rect x="760" y="2410" width="160" height="60" rx="9" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="840" y="2447" text-anchor="middle">Back to AR03</text>
+<text x="579" y="868" text-anchor="middle">yes</text>
+<text x="422" y="998" text-anchor="middle">no</text>
+<text x="609" y="1168" text-anchor="middle">yes</text>
+<text x="422" y="1318" text-anchor="middle">no</text>
+<text x="427" y="1528" text-anchor="middle">yes</text>
+<text x="614" y="1428" text-anchor="middle">no</text>
+<text x="427" y="2138" text-anchor="middle">yes</text>
+<text x="574" y="2008" text-anchor="middle">no</text>
+<path d="M 400 170 L 400 270" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="400,270 394,258 406,258" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 400 370 L 400 470" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="400,470 394,458 406,458" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 400 530 L 400 630" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="400,630 394,618 406,618" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 400 690 L 400 790" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="400,790 394,778 406,778" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 550 880 L 840 880 L 840 1150" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="840,1150 834,1138 846,1138" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 400 970 L 400 1070" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="400,1070 394,1058 406,1058" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 840 1210 L 840 1410" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="840,1410 834,1398 846,1398" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 840 1470 L 840 1610" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="840,1610 834,1598 846,1598" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 580 1180 L 720 1180 L 720 1690 L 1080 1690 L 1080 1380 L 1220 1380 L 1220 1410" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1220,1410 1214,1398 1226,1398" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 400 1290 L 400 1380" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="400,1380 394,1368 406,1368" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1220 1470 L 1220 1610" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1220,1610 1214,1598 1226,1598" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1220 1670 L 1220 1770" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1220,1770 1214,1758 1226,1758" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1220 1830 L 1220 1990" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1220,1990 1214,1978 1226,1978" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 400 1500 L 400 1610" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="400,1610 394,1598 406,1598" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 590 1440 L 700 1440 L 700 2000 L 950 2000 L 950 2490 L 730 2490 L 730 2200 L 810 2200 L 810 2230" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="810,2230 804,2218 816,2218" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 400 1670 L 400 1770" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="400,1770 394,1758 406,1758" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 400 1830 L 400 1930" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="400,1930 394,1918 406,1918" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 400 2110 L 400 2210" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="400,2210 394,2198 406,2198" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 550 2020 L 870 2020 L 870 2230" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="870,2230 864,2218 876,2218" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 400 2310 L 400 2410" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="400,2410 394,2398 406,2398" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 840 2290 L 840 2410" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="840,2410 834,2398 846,2398" fill="#000000" stroke="#000000" stroke-width="1"/>
+</svg>

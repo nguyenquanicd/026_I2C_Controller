@@ -1,0 +1,92 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "frame",
+    "wave": "==.===.==.===..",
+    "data": [
+     "S",
+     "0x51 W",
+     "NACK",
+     "P",
+     "free",
+     "S",
+     "0x51 W",
+     "NACK",
+     "P",
+     "free"
+    ]
+   },
+   {
+    "name": "SDA driver",
+    "wave": "=..===.=..===..",
+    "data": [
+     "ctrl",
+     "none",
+     "ctrl",
+     "none",
+     "ctrl",
+     "none",
+     "ctrl",
+     "none"
+    ]
+   }
+  ],
+  [
+   "Engine",
+   {
+    "name": "command engine",
+    "wave": "==..==..=..===.",
+    "data": [
+     "START",
+     "ADDR",
+     "STOP",
+     "START",
+     "ADDR",
+     "STOP",
+     "RESP",
+     "HALT"
+    ]
+   },
+   {
+    "name": "retries left",
+    "wave": "=....=.........",
+    "data": [
+     "1",
+     "0"
+    ]
+   }
+  ],
+  [
+   "Queues",
+   {
+    "name": "o_resp_valid",
+    "wave": "0...........10."
+   },
+   {
+    "name": "err field",
+    "wave": "x...........=x.",
+    "data": [
+     "0x1"
+    ]
+   }
+  ],
+  [
+   "Status",
+   {
+    "name": "halted",
+    "wave": "0............1."
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-005: address not acknowledged, one retry, then an error"
+ },
+ "foot": {
+  "text": "One cell is one byte or one bus event, not a fixed time. retry_nack = 1."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

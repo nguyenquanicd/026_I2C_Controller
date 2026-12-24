@@ -1,0 +1,350 @@
+{
+  "page_name": "FSM_TGT",
+  "out_name": "i2c_fsm_tgt.drawio",
+  "function": "Target engine",
+  "initial": "ENUM_ST_TGT_IDLE",
+  "reset": {
+    "signal": "i_rst_n_core",
+    "active_level": "low"
+  },
+  "states": [
+    {
+      "name": "ENUM_ST_TGT_IDLE",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_TGT_ADDR",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_TGT_ADEC",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_TGT_AACK",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_TGT_RX",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_TGT_RDEC",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_TGT_RACK",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_TGT_LOAD",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_TGT_TX",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_TGT_CACK",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_TGT_IGN",
+      "conditional_exit": true,
+      "hold_conditions": []
+    }
+  ],
+  "transitions": [
+    {
+      "src": "ENUM_ST_TGT_IDLE",
+      "dst": "ENUM_ST_TGT_IDLE",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_TGT_ADDR",
+      "dst": "ENUM_ST_TGT_ADDR",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_TGT_ADEC",
+      "dst": "ENUM_ST_TGT_ADEC",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_TGT_AACK",
+      "dst": "ENUM_ST_TGT_AACK",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_TGT_RX",
+      "dst": "ENUM_ST_TGT_RX",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_TGT_RDEC",
+      "dst": "ENUM_ST_TGT_RDEC",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_TGT_RACK",
+      "dst": "ENUM_ST_TGT_RACK",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_TGT_LOAD",
+      "dst": "ENUM_ST_TGT_LOAD",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_TGT_TX",
+      "dst": "ENUM_ST_TGT_TX",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_TGT_CACK",
+      "dst": "ENUM_ST_TGT_CACK",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_TGT_IGN",
+      "dst": "ENUM_ST_TGT_IGN",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_TGT_IDLE",
+      "dst": "ENUM_ST_TGT_ADDR",
+      "label": "START",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_TGT_ADDR",
+      "dst": "ENUM_ST_TGT_ADEC",
+      "label": "byte complete",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_TGT_ADEC",
+      "dst": "ENUM_ST_TGT_AACK",
+      "label": "accepted",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_TGT_ADEC",
+      "dst": "ENUM_ST_TGT_IGN",
+      "label": "no match or refused",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_TGT_AACK",
+      "dst": "ENUM_ST_TGT_RX",
+      "label": "write",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_TGT_AACK",
+      "dst": "ENUM_ST_TGT_LOAD",
+      "label": "read",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_TGT_AACK",
+      "dst": "ENUM_ST_TGT_ADDR",
+      "label": "second address byte",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_TGT_RX",
+      "dst": "ENUM_ST_TGT_RDEC",
+      "label": "byte complete",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_TGT_RDEC",
+      "dst": "ENUM_ST_TGT_RACK",
+      "label": "decision made",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_TGT_RACK",
+      "dst": "ENUM_ST_TGT_RX",
+      "label": "acknowledged",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_TGT_RACK",
+      "dst": "ENUM_ST_TGT_IGN",
+      "label": "refused",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_TGT_LOAD",
+      "dst": "ENUM_ST_TGT_TX",
+      "label": "byte ready",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_TGT_TX",
+      "dst": "ENUM_ST_TGT_CACK",
+      "label": "byte complete",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_TGT_TX",
+      "dst": "ENUM_ST_TGT_IGN",
+      "label": "collision",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_TGT_CACK",
+      "dst": "ENUM_ST_TGT_LOAD",
+      "label": "acknowledged",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_TGT_CACK",
+      "dst": "ENUM_ST_TGT_IGN",
+      "label": "last byte",
+      "route_type": "straight"
+    }
+  ],
+  "condition_aliases": [
+    {
+      "label": "START",
+      "expression": "i_ev_start && w_tgt_on"
+    },
+    {
+      "label": "byte complete",
+      "expression": "w_byte_end"
+    },
+    {
+      "label": "accepted",
+      "expression": "w_match && w_dec_ack"
+    },
+    {
+      "label": "no match or refused",
+      "expression": "!w_match || w_dec_nack"
+    },
+    {
+      "label": "write",
+      "expression": "w_ack_end && !reg_rnw && !w_ten_more"
+    },
+    {
+      "label": "read",
+      "expression": "w_ack_end && reg_rnw"
+    },
+    {
+      "label": "second address byte",
+      "expression": "w_ack_end && w_ten_more"
+    },
+    {
+      "label": "decision made",
+      "expression": "w_dec_ack || w_dec_nack"
+    },
+    {
+      "label": "acknowledged",
+      "expression": "w_ack_end && reg_ack / w_ack_end && !i_sda_flt"
+    },
+    {
+      "label": "refused",
+      "expression": "w_ack_end && !reg_ack"
+    },
+    {
+      "label": "byte ready",
+      "expression": "i_t_tx_valid || w_send_crc || w_send_ff"
+    },
+    {
+      "label": "collision",
+      "expression": "w_sda_lost"
+    },
+    {
+      "label": "last byte",
+      "expression": "w_ack_end && i_sda_flt"
+    }
+  ],
+  "layout": {
+    "margin": 160,
+    "positions": {
+      "ENUM_ST_TGT_IDLE": [
+        808,
+        300
+      ],
+      "ENUM_ST_TGT_ADDR": [
+        1452,
+        300
+      ],
+      "ENUM_ST_TGT_ADEC": [
+        900,
+        696
+      ],
+      "ENUM_ST_TGT_AACK": [
+        2004,
+        696
+      ],
+      "ENUM_ST_TGT_RX": [
+        2694,
+        696
+      ],
+      "ENUM_ST_TGT_RDEC": [
+        3246,
+        1026
+      ],
+      "ENUM_ST_TGT_RACK": [
+        2694,
+        1422
+      ],
+      "ENUM_ST_TGT_IGN": [
+        1452,
+        1917
+      ],
+      "ENUM_ST_TGT_LOAD": [
+        2004,
+        1059
+      ],
+      "ENUM_ST_TGT_TX": [
+        2096,
+        1455
+      ],
+      "ENUM_ST_TGT_CACK": [
+        1452,
+        1323
+      ]
+    }
+  },
+  "global_overrides": [
+    {
+      "id": "G1",
+      "source": "ANY STATE",
+      "destination": "ENUM_ST_TGT_IDLE",
+      "expression": "i_ev_stop || i_low_to || !w_tgt_on",
+      "note": "A STOP entry is stored when the target was addressed."
+    },
+    {
+      "id": "G2",
+      "source": "ANY STATE",
+      "destination": "ENUM_ST_TGT_ADDR",
+      "expression": "i_ev_start && w_tgt_on",
+      "note": "A START or repeated START is accepted in every state."
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "frame",
+    "wave": "=....==.==.===.",
+    "data": [
+     "free",
+     "S",
+     "0x0C R",
+     "ACK",
+     "own address",
+     "NACK",
+     "P",
+     "free"
+    ]
+   },
+   {
+    "name": "SDA driver",
+    "wave": "=....=..=..===.",
+    "data": [
+     "none",
+     "ctrl",
+     "tgt",
+     "none",
+     "ctrl",
+     "none"
+    ]
+   }
+  ],
+  [
+   "Alert line",
+   {
+    "name": "i_pad_alert_n",
+    "wave": "1.0..........1."
+   }
+  ],
+  [
+   "Controller",
+   {
+    "name": "alert event",
+    "wave": "0..10.........."
+   }
+  ],
+  [
+   "Target",
+   {
+    "name": "alert req",
+    "wave": "01..........0.."
+   },
+   {
+    "name": "o_pad_alert_oe",
+    "wave": "0.1..........0."
+   },
+   {
+    "name": "t_alert_ok event",
+    "wave": "0...........10."
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-016: SMBus alert and alert response, both sides"
+ },
+ "foot": {
+  "text": "One cell is one byte or one bus event, not a fixed time. Software queues the read of address 0x0C after the interrupt."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

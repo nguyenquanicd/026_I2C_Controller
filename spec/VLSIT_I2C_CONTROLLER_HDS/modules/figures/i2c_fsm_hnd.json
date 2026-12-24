@@ -1,0 +1,166 @@
+{
+  "page_name": "FSM_HND",
+  "out_name": "i2c_fsm_hnd.drawio",
+  "function": "Wake-up handover",
+  "initial": "ENUM_ST_HND_OFF",
+  "reset": {
+    "signal": "i_rst_n_core",
+    "active_level": "low"
+  },
+  "states": [
+    {
+      "name": "ENUM_ST_HND_OFF",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_HND_ARM",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_HND_ON",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_HND_TAKE",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_HND_REL",
+      "conditional_exit": true,
+      "hold_conditions": []
+    }
+  ],
+  "transitions": [
+    {
+      "src": "ENUM_ST_HND_OFF",
+      "dst": "ENUM_ST_HND_OFF",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_HND_ARM",
+      "dst": "ENUM_ST_HND_ARM",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_HND_ON",
+      "dst": "ENUM_ST_HND_ON",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_HND_TAKE",
+      "dst": "ENUM_ST_HND_TAKE",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_HND_REL",
+      "dst": "ENUM_ST_HND_REL",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_HND_OFF",
+      "dst": "ENUM_ST_HND_ARM",
+      "label": "arm request",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_HND_ARM",
+      "dst": "ENUM_ST_HND_OFF",
+      "label": "START came first",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_HND_ARM",
+      "dst": "ENUM_ST_HND_ON",
+      "label": "bus quiet",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_HND_ON",
+      "dst": "ENUM_ST_HND_TAKE",
+      "label": "address found",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_HND_ON",
+      "dst": "ENUM_ST_HND_OFF",
+      "label": "disarm",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_HND_TAKE",
+      "dst": "ENUM_ST_HND_REL",
+      "label": "hold taken over",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_HND_REL",
+      "dst": "ENUM_ST_HND_OFF",
+      "label": "detector off",
+      "route_type": "straight"
+    }
+  ],
+  "condition_aliases": [
+    {
+      "label": "arm request",
+      "expression": "w_arm_req && !i_bus_busy"
+    },
+    {
+      "label": "START came first",
+      "expression": "i_bus_busy || !w_arm_req"
+    },
+    {
+      "label": "bus quiet",
+      "expression": "w_quiet_done"
+    },
+    {
+      "label": "address found",
+      "expression": "w_wake_hold_sync"
+    },
+    {
+      "label": "disarm",
+      "expression": "!w_arm_req && !w_wake_hold_sync"
+    },
+    {
+      "label": "hold taken over",
+      "expression": "w_tgt_hold"
+    },
+    {
+      "label": "detector off",
+      "expression": "!w_wake_hold_sync"
+    }
+  ],
+  "layout": {
+    "margin": 160,
+    "positions": {
+      "ENUM_ST_HND_OFF": [
+        900,
+        630
+      ],
+      "ENUM_ST_HND_ARM": [
+        1544,
+        300
+      ],
+      "ENUM_ST_HND_ON": [
+        2188,
+        630
+      ],
+      "ENUM_ST_HND_TAKE": [
+        2004,
+        1059
+      ],
+      "ENUM_ST_HND_REL": [
+        1130,
+        1059
+      ]
+    }
+  }
+}

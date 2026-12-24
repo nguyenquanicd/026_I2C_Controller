@@ -1,0 +1,51 @@
+{
+ "signal": [
+  [
+   "Clock",
+   {
+    "name": "i_clk_core",
+    "wave": "p...|..|......"
+   }
+  ],
+  [
+   "Queue",
+   {
+    "name": "fill level",
+    "wave": "==..|.=|.=....",
+    "data": [
+     "8",
+     "7",
+     "8",
+     "15"
+    ]
+   }
+  ],
+  [
+   "DMA",
+   {
+    "name": "o_dma_tx_req",
+    "wave": "0.1.|..|...0.."
+   },
+   {
+    "name": "i_dma_tx_ack",
+    "wave": "0...|..|..10.."
+   }
+  ],
+  [
+   "APB",
+   {
+    "name": "write to i2c_tx",
+    "wave": "0...|10|10...."
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-024: DMA fills the transmit queue"
+ },
+ "foot": {
+  "text": "One cell is one core clock cycle; // marks left-out time. Threshold 8 words, burst of 8 words."
+ },
+ "config": {
+  "hscale": 1
+ }
+}

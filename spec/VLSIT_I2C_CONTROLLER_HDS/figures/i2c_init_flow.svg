@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="2580" viewBox="170 80 460 2580" font-family="Arial, Helvetica, sans-serif" font-size="18">
+<rect x="170" y="80" width="460" height="2580" fill="#FFFFFF"/>
+<rect x="310" y="110" width="140" height="60" rx="9" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="380" y="147" text-anchor="middle">Start</text>
+<rect x="240" y="270" width="280" height="100" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="380" y="305" text-anchor="middle">IN01 [M]</text>
+<text x="380" y="327" text-anchor="middle">Release resets with both</text>
+<text x="380" y="349" text-anchor="middle">clocks on</text>
+<rect x="240" y="470" width="280" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="380" y="496" text-anchor="middle">IN02 [M]</text>
+<text x="380" y="518" text-anchor="middle">Read version and options</text>
+<rect x="260" y="630" width="240" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="380" y="656" text-anchor="middle">IN03 [M]</text>
+<text x="380" y="678" text-anchor="middle">Set timing and filter</text>
+<polygon points="380,780 540,840 380,900 220,840" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="380" y="836" text-anchor="middle">IN04 [M]</text>
+<text x="380" y="858" text-anchor="middle">Is this an SMBus?</text>
+<rect x="280" y="1010" width="200" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="380" y="1036" text-anchor="middle">IN05 [O]</text>
+<text x="380" y="1058" text-anchor="middle">Set the time-outs</text>
+<rect x="280" y="1170" width="200" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="380" y="1196" text-anchor="middle">IN06 [M]</text>
+<text x="380" y="1218" text-anchor="middle">Set the bus mode</text>
+<polygon points="380,1320 560,1380 380,1440 200,1380" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="380" y="1376" text-anchor="middle">IN07 [M]</text>
+<text x="380" y="1398" text-anchor="middle">Is the target used?</text>
+<rect x="260" y="1550" width="240" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="380" y="1576" text-anchor="middle">IN08 [O]</text>
+<text x="380" y="1598" text-anchor="middle">Set the own addresses</text>
+<rect x="220" y="1710" width="320" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="380" y="1736" text-anchor="middle">IN09 [M]</text>
+<text x="380" y="1758" text-anchor="middle">Set thresholds and interrupts</text>
+<rect x="280" y="1870" width="200" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="380" y="1896" text-anchor="middle">IN10 [M]</text>
+<text x="380" y="1918" text-anchor="middle">Turn the roles on</text>
+<polygon points="380,2020 500,2080 380,2140 260,2080" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="380" y="2076" text-anchor="middle">IN11 [M]</text>
+<text x="380" y="2098" text-anchor="middle">Is SDA high?</text>
+<rect x="290" y="2250" width="180" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="380" y="2276" text-anchor="middle">IN12 [O]</text>
+<text x="380" y="2298" text-anchor="middle">Recover the bus</text>
+<rect x="290" y="2410" width="180" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="380" y="2436" text-anchor="middle">IN13 [M]</text>
+<text x="380" y="2458" text-anchor="middle">Queue commands</text>
+<rect x="310" y="2570" width="140" height="60" rx="9" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="380" y="2607" text-anchor="middle">End</text>
+<text x="407" y="928" text-anchor="middle">yes</text>
+<text x="564" y="828" text-anchor="middle">no</text>
+<text x="407" y="1468" text-anchor="middle">yes</text>
+<text x="584" y="1368" text-anchor="middle">no</text>
+<text x="402" y="2168" text-anchor="middle">no</text>
+<text x="529" y="2068" text-anchor="middle">yes</text>
+<path d="M 380 170 L 380 270" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="380,270 374,258 386,258" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 380 370 L 380 470" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="380,470 374,458 386,458" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 380 530 L 380 630" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="380,630 374,618 386,618" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 380 690 L 380 780" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="380,780 374,768 386,768" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 380 900 L 380 1010" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="380,1010 374,998 386,998" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 540 840 L 560 840 L 560 1140 L 430 1140 L 430 1170" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="430,1170 424,1158 436,1158" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 380 1070 L 380 1170" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="380,1170 374,1158 386,1158" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 380 1230 L 380 1320" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="380,1320 374,1308 386,1308" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 380 1440 L 380 1550" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="380,1550 374,1538 386,1538" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 560 1380 L 580 1380 L 580 1680 L 460 1680 L 460 1710" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="460,1710 454,1698 466,1698" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 380 1610 L 380 1710" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="380,1710 374,1698 386,1698" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 380 1770 L 380 1870" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="380,1870 374,1858 386,1858" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 380 1930 L 380 2020" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="380,2020 374,2008 386,2008" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 380 2140 L 380 2250" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="380,2250 374,2238 386,2238" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 500 2080 L 520 2080 L 520 2380 L 420 2380 L 420 2410" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="420,2410 414,2398 426,2398" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 380 2310 L 380 2410" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="380,2410 374,2398 386,2398" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 380 2470 L 380 2570" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="380,2570 374,2558 386,2558" fill="#000000" stroke="#000000" stroke-width="1"/>
+</svg>
