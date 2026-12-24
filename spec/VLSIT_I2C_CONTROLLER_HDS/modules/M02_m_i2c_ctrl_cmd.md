@@ -6,7 +6,7 @@ revision: "0.1"
 
 # M02. m_i2c_ctrl_cmd module specification
 
-This file is one part of the IP specification. The [TOP specification](../VLSIT_I2C_CONTROLLER_HDS.md) holds the requirements, registers and targets of the whole IP and has priority. No RTL exists yet.
+This file is one part of the IP specification. The [TOP specification](../VLSIT_I2C_CONTROLLER_HDS.md) holds the requirements, registers and targets of the whole IP and has priority. The RTL is `rtl/m_i2c_ctrl_cmd.sv`.
 
 ## 1. Overview
 
@@ -298,14 +298,14 @@ The port groups are listed in section 5.2.
       "name": "Actions and settings",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_ctrl_act, i_cfg_cmd"
+      "signals": "in: i_act_*, i_inj_*, i_cfg_*"
     },
     {
       "id": "RESPO",
       "name": "Responses, events",
       "category": "Port",
       "active": "This module",
-      "signals": "in: i_resp_ready; out: o_resp_valid, o_resp_data, o_ctrl_event"
+      "signals": "in: i_resp_ready; out: o_resp_valid, o_resp_data, o_ev_*, o_sts_*"
     },
     {
       "id": "DATA",
@@ -339,37 +339,72 @@ The port groups are listed in section 5.2.
 | `i_rst_n_core` | input | 1 | reset | CLK-CORE | 0 in reset | Core reset, active low | u_rst_core |
 | `i_cmd_valid` | input | 1 | level | CLK-CORE | 0 | A command is at the head of the queue | u_host `o_cmd_valid` |
 | `i_cmd_data` | input | 32 | data, valid with cmd_valid | CLK-CORE | 0 | Command word | u_host `o_cmd_data` |
-| `i_tx_valid` | input | 1 | level | CLK-CORE | 0 | A transmit word is available | u_host `o_tx_valid` |
-| `i_tx_data` | input | 32 + 1 | data, valid with tx_valid | CLK-CORE | 0 | Transmit word and its parity error flag | u_host `o_tx_data` |
-| `i_rx_ready` | input | 1 | level | CLK-CORE | 1 | The receive queue has space | u_host `o_rx_ready` |
-| `i_resp_ready` | input | 1 | level | CLK-CORE | 1 | The response queue has space | u_host `o_resp_ready` |
-| `i_ctrl_act` | input | 5 | pulse, 1 cycle each | CLK-CORE | 0 | Abort, resume, recover, long low, fault injection | u_host `o_ctrl_act` |
+| `i_cmd_perr` | input | 1 | level | CLK-CORE | 0 | Parity error of the command word | u_host `o_cmd_perr` |
 | `o_cmd_ready` | output | 1 | level | CLK-CORE | 0 | Takes the command | u_host `i_cmd_ready` |
+| `i_tx_valid` | input | 1 | level | CLK-CORE | 0 | A transmit word is available | u_host `o_tx_valid` |
+| `i_tx_data` | input | 32 | data, valid with tx_valid | CLK-CORE | 0 | Transmit word | u_host `o_tx_data` |
+| `i_tx_perr` | input | 1 | level | CLK-CORE | 0 | Parity error of the transmit word | u_host `o_tx_perr` |
 | `o_tx_ready` | output | 1 | level | CLK-CORE | 0 | Takes the transmit word | u_host `i_tx_ready` |
 | `o_rx_valid` | output | 1 | level | CLK-CORE | 0 | A received word is offered | u_host `i_rx_valid` |
 | `o_rx_data` | output | 32 | data, valid with rx_valid | CLK-CORE | 0 | Received word | u_host `i_rx_data` |
+| `i_rx_ready` | input | 1 | level | CLK-CORE | 1 | The receive queue has space | u_host `o_rx_ready` |
 | `o_resp_valid` | output | 1 | level | CLK-CORE | 0 | A response is offered | u_host `i_resp_valid` |
 | `o_resp_data` | output | 28 | data, valid with resp_valid | CLK-CORE | 0 | Count, command number and error code | u_host `i_resp_data` |
-| `o_ctrl_event` | output | 8 + 4 | pulse, 1 cycle each; state is a level | CLK-CORE | 0 | Events of the controller interrupt set and the state for status | u_host `i_ctrl_event` |
+| `i_resp_ready` | input | 1 | level | CLK-CORE | 1 | The response queue has space | u_host `o_resp_ready` |
+| `i_act_abort` | input | 1 | level, until its done pulse | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `o_i2c_ctrl_act_abort` |
+| `i_act_resume` | input | 1 | level, until its done pulse | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `o_i2c_ctrl_act_resume` |
+| `i_act_recover` | input | 1 | level, until its done pulse | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `o_i2c_ctrl_act_recover` |
+| `i_act_rec_low` | input | 1 | level, until its done pulse | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `o_i2c_ctrl_act_rec_low` |
+| `o_done_abort` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `i_hw_we_i2c_ctrl_act_abort`, u_host `i_ev_abort_done` |
+| `o_done_resume` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `i_hw_we_i2c_ctrl_act_resume` |
+| `o_done_recover` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `i_hw_we_i2c_ctrl_act_recover` |
+| `o_done_rec_low` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `i_hw_we_i2c_ctrl_act_rec_low` |
+| `i_inj_arb` | input | 1 | level, until its done pulse | CLK-CORE | 0 | Fault injection, with a done pulse for each fault | u_csr `o_i2c_inj_inj_arb` |
+| `i_inj_nack` | input | 1 | level, until its done pulse | CLK-CORE | 0 | Fault injection, with a done pulse for each fault | u_csr `o_i2c_inj_inj_nack` |
+| `i_inj_pec` | input | 1 | level, until its done pulse | CLK-CORE | 0 | Fault injection, with a done pulse for each fault | u_csr `o_i2c_inj_inj_pec`, u_tgt `i_inj_pec` |
+| `o_done_inj_arb` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Fault injection, with a done pulse for each fault | u_csr `i_hw_we_i2c_inj_inj_arb` |
+| `o_done_inj_nack` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Fault injection, with a done pulse for each fault | u_csr `i_hw_we_i2c_inj_inj_nack` |
+| `o_done_inj_pec` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Fault injection, with a done pulse for each fault | `w_done_inj_pec` in the top |
+| `o_ev_resp_err` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Events and status | u_host `i_ev_resp_err` |
+| `o_ev_arb_lost` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Events and status | u_host `i_ev_arb_lost` |
+| `o_ev_low_to` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Events and status | u_host `i_ev_low_to` |
+| `o_ev_ext_to` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Events and status | u_host `i_ev_ext_to` |
+| `o_ev_rec_done` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Events and status | u_host `i_ev_rec_done` |
+| `o_ev_rec_fail` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Events and status | u_host `i_ev_rec_fail` |
+| `o_fsm_err` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | A state register held an illegal value | `w_cmd_fsm_err` in the top |
+| `o_sts_state` | output | 4 | level | CLK-CORE | 0 | Events and status | u_csr `i_i2c_ctrl_sts_cmd_state` |
+| `o_sts_own` | output | 1 | level | CLK-CORE | 0 | Events and status | u_csr `i_i2c_ctrl_sts_own` |
+| `o_ctrl_active` | output | 1 | level | CLK-CORE | 0 | Events and status | u_host `i_ctrl_active`, u_tgt `i_ctrl_active` |
 | `o_bit_valid` | output | 1 | level | CLK-CORE | 0 | A bit operation is requested | u_ctrl_bit `i_bit_valid` |
 | `o_bit_op` | output | 3 | data, valid with bit_valid | CLK-CORE | 0 | START, bit, STOP, recovery pulse or long low | u_ctrl_bit `i_bit_op` |
 | `o_bit_data` | output | 1 | data, valid with bit_valid | CLK-CORE | 0 | Value of SDA; 1 also for a received bit | u_ctrl_bit `i_bit_data` |
 | `o_bit_hs` | output | 1 | static during an operation | CLK-CORE | 0 | 1 = High-speed timing | u_ctrl_bit `i_bit_hs` |
+| `o_bit_cancel` | output | 1 | level | CLK-CORE | 0 | Bit requests | u_ctrl_bit `i_bit_cancel` |
+| `o_bit_inj_arb` | output | 1 | level | CLK-CORE | 0 | Bit requests | u_ctrl_bit `i_bit_inj_arb` |
 | `i_bit_ready` | input | 1 | level | CLK-CORE | 1 | The operation is accepted | u_ctrl_bit `o_bit_ready` |
 | `i_bit_done` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | The operation has ended | u_ctrl_bit `o_bit_done` |
 | `i_bit_rdata` | input | 1 | data, valid with bit_done | CLK-CORE | 0 | SDA sampled while SCL was high | u_ctrl_bit `o_bit_rdata` |
-| `i_bit_err` | input | 3 | pulse, 1 cycle each | CLK-CORE | 0 | Arbitration lost, low time-out, extend time-out | u_ctrl_bit `o_bit_err` |
-| `i_cfg_cmd` | input | Fields | static | CLK-CORE | Workbook | Enable, speed, START byte, High-speed code, repeat limits | u_csr |
+| `i_bit_err` | input | 4 | pulse, 1 cycle each | CLK-CORE | 0 | Bit 0 arbitration lost, 1 low time-out, 2 extend time-out, 3 no START | u_ctrl_bit `o_bit_err` |
+| `i_scl_flt` | input | 1 | level | CLK-CORE | 1 | Lines and tick for the result of a recovery | u_ctrl_bit `i_scl_flt`, u_tgt `i_scl_flt`, u_pad `o_scl_flt` |
+| `i_sda_flt` | input | 1 | level | CLK-CORE | 1 | Lines and tick for the result of a recovery | u_ctrl_bit `i_sda_flt`, u_tgt `i_sda_flt`, u_pad `o_sda_flt` |
+| `i_tick` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Lines and tick for the result of a recovery | u_ctrl_bit `i_tick`, u_tgt `i_tick`, u_pad `o_tick` |
+| `i_cfg_run` | input | 1 | level | CLK-CORE | 0 | Settings | u_host `o_ctrl_run` |
+| `i_cfg_speed` | input | 2 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_config_speed`, u_ctrl_bit `i_cfg_speed`, u_pad `i_cfg_speed` |
+| `i_cfg_start_byte` | input | 1 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_config_start_byte` |
+| `i_cfg_hs_code` | input | 3 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_ctrl_cfg_hs_code` |
+| `i_cfg_retry_nack` | input | 8 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_ctrl_cfg_retry_nack` |
+| `i_cfg_retry_arb` | input | 3 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_ctrl_cfg_retry_arb` |
+| `i_cfg_nack_go` | input | 1 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_ctrl_cfg_nack_go` |
 
-"Fields" means one port for each register field, with the width given in the workbook.
+The table was made from the ports of the RTL file. Ports of one group have the function text of the group.
 
 ### 5.2 Interface groups and protocol
 
 | Group | Ports | Active side | Protocol |
 |---|---|---|---|
 | CMDI, Commands | `i_cmd_valid`, `i_cmd_data`, `o_cmd_ready` | Peer | Valid and ready |
-| ACT, Actions and settings | `i_ctrl_act`, `i_cfg_cmd` | Peer | One-cycle pulses; settings are quasi-static |
-| RESPO, Responses, events | `o_resp_valid`, `o_resp_data`, `i_resp_ready`, `o_ctrl_event` | This module | Valid and ready; events are one-cycle pulses |
+| ACT, Actions and settings | `i_act_*`, `i_inj_*`, `i_cfg_*` | Peer | A request stays 1 until its done pulse; settings are quasi-static |
+| RESPO, Responses, events | `o_resp_valid`, `o_resp_data`, `i_resp_ready`, `o_ev_*` | This module | Valid and ready; events are one-cycle pulses |
 | DATA, Data queues | `i_tx_valid`, `i_tx_data`, `o_tx_ready`, `o_rx_valid`, `o_rx_data`, `i_rx_ready` | This module | Valid and ready |
 | BITRQ, Bit requests | `o_bit_valid`, `o_bit_op`, `o_bit_data`, `o_bit_hs`, `i_bit_ready`, `i_bit_done`, `i_bit_rdata`, `i_bit_err` | This module | Valid and ready, one operation at a time. A missing valid holds SCL low inside a frame |
 
@@ -990,7 +1025,7 @@ Figures with a WF number belong to the TOP specification.
 |---|---|---|---|---|
 | CLK-CORE | 600 MHz | 15 gates | Byte counter and state to the next state: about 11 levels (16-bit zero flag is registered, 5-input conditions, state decode), counted from the structure | Within target |
 
-Area and power estimate: about 210 flops, at the default parameters. Flops hold their value when their block is idle. Nothing has been synthesized.
+Area and power estimate: about 210 flops, at the default parameters. Flops hold their value when their block is idle. The measured gate depth is in TOP section 13.2.
 
 ## 11. Reset, errors and corner cases
 
@@ -1001,6 +1036,17 @@ Area and power estimate: about 210 flops, at the default parameters. Flops hold 
 - A block count is checked before its acknowledge, so a wrong count is refused.
 - The disable of the role is delayed until the frame has ended.
 - A START of the target role of this IP does not affect this module.
+
+**Behavior fixed while the RTL was written (TOP DEC-019):**
+
+- **Illegal command after an open frame.** The frame ends with a STOP, then the error is reported.
+- **Bus error without an active command.** The engine halts and sends no response.
+- **Repeats.** Only the first command of a frame is repeated, and only when no data byte has moved.
+- **Recovery.** It needs `ctrl_en` = 1, sends at least one pulse and a STOP, and checks the lines about 3 us later. After a failure, or when it started from the halt, the engine is in the halt.
+- **Abort.** At a received byte the engine answers with NACK. A receive word that was not stored is not counted.
+- **10-bit read.** Every read sends the full write address, then a repeated START and the read byte.
+- **START byte.** It comes before the High-speed code.
+- **Command number.** It is 0 again after the controller role was off.
 
 ## 12. Verification notes
 

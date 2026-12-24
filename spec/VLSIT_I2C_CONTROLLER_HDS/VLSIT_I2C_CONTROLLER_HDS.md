@@ -14,7 +14,7 @@ csr_spec: "VLSIT_I2C_CONTROLLER_CSR.xlsx"
 
 > **Purpose:** Normative design contract for architecture, RTL, verification, DFT, and physical integration of this IP.
 >
-> **Status of this draft (0.1, 2026-12-24):** all sections, the register workbook and the six module specifications are written for review. No RTL of version 2.0 exists. Timing and area are estimates; nothing has been simulated or synthesized. The older RTL in `026_I2C_Controller/rtl/` is a different design and does not follow this specification.
+> **Status of this draft (0.1, 2026-12-25):** the RTL in `026_I2C_Controller/rtl/` follows this specification and has replaced the older design. It was simulated; the results and the gaps are in `verification/docs/dv_spec.md`. The gate depth was measured with generic gates. No library synthesis, no timing analysis, no CDC tool and no formal proof have been run.
 >
 > Requirement terms: **shall** = mandatory and testable; **should** = recommended; **may** = optional.
 
@@ -5429,7 +5429,7 @@ Every operation ends with a STOP, a repeated START, or a release of both lines. 
 
 | Cycle / event | Input condition | State/action | Output condition |
 |---|---|---|---|
-| Command written to an empty queue, bus free | `o_reg_wr_en` for `i2c_cmd` | Host 3 cycles, command engine 4, bit engine 3 | SDA falls at most 12 core cycles later |
+| Command written to an empty queue, bus free | `o_reg_wr_en` for `i2c_cmd` | Host 7 cycles, command engine 2, bit engine 2, pad stage 1 (from the waveform of test 1) | SDA enable 12 core cycles after `o_reg_wr_en` |
 | SCL pin changes | Both filter samples equal | 2 to 3 cycles of synchronizer, then `fs_flt` or `hs_flt` cycles | Filtered SCL changes; edge pulse 1 cycle later |
 | SCL released | SCL seen high | Rise time of the wire, then the filter delay | The high counter starts |
 | SCL pulled low by this controller | High counter is 0 | `dat_hd` cycles, then SDA changes; low time counts from the SCL edge | SCL released after `low` cycles if the next bit is ready |
@@ -6215,7 +6215,7 @@ What the hardware does and what software does:
 | ST01 | Turn the loopback on | M | APB4 write | `i2c_config.loop_en` = 0x1, then `i2c_config.ctrl_en`, `i2c_config.tgt_en` = 0x1 | The pads stay released. |
 | ST02 | Send to the own address | M | APB4 write | `i2c_tx`, `i2c_cmd` with `pec` = 0x1; `i2c_t_addr` | The controller talks to the target of the same IP. |
 | ST03 | Compare | M | APB4 read | `i2c_resp`, `i2c_t_rx` | All bytes equal, STOP entry without an error. |
-| ST04 | Inject one fault | O | APB4 write | One bit of `i2c_inj` = 0x1 | Then repeat ST02. |
+| ST04 | Inject one fault | O | APB4 write | One bit of `i2c_inj` = 0x1 | Then repeat ST02. `inj_arb` also needs `i2c_config.smb_free` = 0x1 and `i2c_to_low.idle` above 0, because the bus gets free without a STOP. |
 | ST05 | Check the report | O | APB4 read | `i2c_resp.err`, `i2c_s_irq_raw` | `inj_arb`: 0x3. `inj_nack`: 0x1 or 0x2. `inj_pec`: 0x2 or `t_pec_err`. `inj_que`: 0xB and `s_que_par`. `inj_reg`: `s_reg_par`. `inj_scl`: 0x5. |
 | ST06 | Leave the self-test | M | APB4 write | Both roles off, `i2c_config.loop_en` = 0x0, `i2c_ctrl_act` clears, `i2c_ctrl_act.resume` | Clear all interrupt causes, then start 11.2.1. |
 
@@ -6295,7 +6295,7 @@ If software writes a field in the cycle in which hardware loads it, the generate
 
 ## 13. Performance, power, and area
 
-No cell library has been chosen, so area and power have no hard limits yet. All numbers marked as estimate were counted from the storage and the states of this specification. Nothing has been synthesized.
+No cell library has been chosen, so area and power have no hard limits yet. All numbers marked as estimate were counted from the storage and the states of this specification. The RTL was synthesized only to generic two-input gates; the results are in section 13.2.
 
 | Metric ID | Metric | Target / limit | Conditions | Measurement method | Hard / goal |
 |---|---|---|---|---|---|
@@ -6334,6 +6334,15 @@ The user set the limit as a number of gates: fewer than 16 between two flops. Th
 | DP-009 | Register block, read multiplexer of 56 words | Address -> read data | 13 (decode 5, AND-OR tree 8) | FREQ-001 | Meets target; to be confirmed by synthesis | None | REQ-CLK-002 |
 | DP-010 | Top, APB parity | Pins -> select | 7 (parity of 32 bits 5, combine 2) | FREQ-002 | Meets target inside the input budget; the result gates the select signal | The arrival time of PWDATA adds to this path | REQ-SAFE-001, REQ-CLK-002 |
 | DP-011 | Wake-up detector, 4 entries | Shift register -> state | 13 (as DP-003) | FREQ-003 | Meets target | None | REQ-FUNC-010 |
+
+**Measured depth.** The RTL was mapped to generic two-input gates with yosys (2026-12-25). The table lists every path group above the limit of 15 gates. No library and no timing tool were available, so these are gate counts and not a timing result.
+
+| Path | Gates | Why, and what follows |
+|---|---|---|
+| Register address flop to the parity logic | 19 | The address is stable two core periods before its use (EXC-001), so this is not a one-cycle path |
+| Read pointer to read data of the library queue | 18 | Reads are at least 4 cycles apart; EXC-007 would allow two cycles |
+| Write pointer to the full flag of the library queue | 17 | A real one-cycle path in a reused module; open, BUG-007 |
+| Six end points of the bit engine and `reg_err` | 16 | One gate above the limit; a mapping for speed leaves one register at 16 |
 
 ## 14. RTL implementation contract
 
@@ -6388,7 +6397,7 @@ The hierarchy has 8 modules for this IP: the top, the generated register block a
 
 ## 15. Verification specification
 
-This section is the plan. No testbench of version 2.0 exists.
+This section is the plan. The testbench is in `verification/env/i2c_v2/`. `verification/docs/dv_spec.md` says which part of the plan has been run; block simulation, formal proofs, coverage and tool analysis of the crossings have not been done.
 
 ### 15.1 Scope and strategy
 
@@ -6487,7 +6496,7 @@ Scan mode has priority over all functional controls, and reset has priority over
 
 ### 17.1 Timing constraints and budgets
 
-The IP owner delivers one SDC file, `vlsit_i2c.sdc`, with the constraints of this section. The integrator supplies clock latency, uncertainty, loads and pad delays. The file does not exist yet; it is written with the RTL.
+The IP owner delivers one SDC file, `vlsit_i2c.sdc`, with the constraints of this section. The integrator supplies clock latency, uncertainty, loads and pad delays. The file is `sdc/vlsit_i2c.sdc`. Its names were compared with a synthesized netlist; it has not been read by a timing tool.
 
 #### 17.1.1 Clock and analysis scenarios
 
@@ -6519,12 +6528,13 @@ Maximum transition, capacitance and fanout come from the library.
 
 | Exception ID | Type / SDC command | From | Through | To | Value and setup/hold/min/max meaning | Mode / condition | Technical rationale |
 |---|---|---|---|---|---|---|---|
-| EXC-001 | `set_max_delay` with `set_false_path -hold` | Request, acknowledge and data flops of m_vlsit_csr_i2c, event flop of u_apb_event | None | First flop in the other domain | One period of the receiving clock | Functional | CDC-001, CDC-003: data is stable before the request is seen |
+| EXC-001 | `set_max_delay` with `set_false_path -hold` | Request, acknowledge and data flops of m_vlsit_csr_i2c, event flop of u_apb_event | None | First flop in the other domain | One period of the receiving clock for requests and acknowledges; two core periods for address, write data and strobes | Functional | CDC-001, CDC-003: data is stable before the request is seen |
 | EXC-002 | `set_false_path` | `i_pad_scl`, `i_pad_sda`, `i_pad_alert_n` | None | First flop of the pin synchronizers | No check | Functional | CDC-002: the synchronizer resolves the level |
 | EXC-003 | `set_false_path` | Address, mask and enable fields | None | Flops of m_i2c_tgt_wake | No check | Functional | CDC-004: stable before the detector is armed |
 | EXC-004 | `set_max_delay` with `set_false_path -hold` | Hold flop and address byte of m_i2c_tgt_wake | None | CLK-CORE flops | One core period | Functional | CDC-006, CDC-007 |
 | EXC-005 | `set_max_delay` with `set_false_path -hold` | START and STOP toggles (CLK-SDA) | None | CLK-SCL falling-edge flops | 100 ns | Wake-up | CDC-008: START hold time is at least 260 ns |
 | EXC-006 | `set_false_path` | `o_wake_arm` flop | None | Reset pins of m_i2c_tgt_wake | No check | Functional | CDC-005: no SCL edge near the release |
+| EXC-007 | `set_multicycle_path` 2 for setup, 1 for hold | Read pointers of the library queues | None | Registered read data of the same queues | Two core periods | Proposal, off by default (`i2c_que_mcp` = 0) | Reads of one queue are at least 4 cycles apart. The IP owner and the integrator must accept it, BUG-007 |
 
 ### 17.2 Physical assumptions
 
@@ -6551,7 +6561,7 @@ Maximum transition, capacitance and fanout come from the library.
 
 ## 19. Requirement-to-verification traceability
 
-All entries are planned. Results are added when the RTL exists.
+The entries are the plan. The simulation tests that exist and their results are in section 2.6 of `verification/docs/dv_spec.md`.
 
 | Requirement ID | RTL module/location | Test/property | Verification method / analysis | Configuration |
 |---|---|---|---|---|
@@ -6591,15 +6601,15 @@ All entries are planned. Results are added when the RTL exists.
 | ID | Type | Assumption / dependency / unresolved decision | Technical impact / version / configuration | Resolution / status |
 |---|---|---|---|---|
 | ASM-001 | Assumption | The systems, example products and numbers of section 1.4 are proposed by the author. | They set the queue sizes and the test workloads | Accepted by the user 2026-12-24 |
-| ASM-002 | Assumption | The target needs 10 core cycles plus the filter length from a falling edge of SCL to its SDA pin, and the controller needs 5 cycles plus the filter length in addition to its low time. | The lowest core clocks of section 7.1 | Open: confirm by simulation of the RTL with TEST-027 |
+| ASM-002 | Assumption | The target needs 10 core cycles plus the filter length from a falling edge of SCL to its SDA pin, and the controller needs 5 cycles plus the filter length in addition to its low time. | The lowest core clocks of section 7.1 | Confirmed by simulation 2026-12-25: test 17 passes at the lowest clocks of section 7.1 |
 | ASM-003 | Assumption | 0.30 ns covers clock-to-Q, setup and uncertainty at 600 MHz. | Time for each gate in 13.1 | Open: replace when a library is chosen |
 | ASM-004 | Assumption | Error responses are always on and the non-secure check is always off, so the IP has no ports for them. | Section 11.4 | Accepted by the user 2026-12-24 |
 | ASM-005 | Assumption | The default of `PARA_ARP_HW` is 0. The user asked for both variants and did not name a default. | CFG-FULL uses software, CFG-SAFE hardware | Accepted by the user 2026-12-24 |
 | ASM-006 | Assumption | The defaults of the queue depths and the queue parity are chosen by the author. | Area of section 13 | Accepted by the user 2026-12-24 |
 | DEP-001 | Dependency | Pads meet section 6.5. | Electrical compliance; wake-up needs the analog filter | Integrator |
-| DEP-002 | Dependency | Library modules of `000_Common` and `002_SyncFIFO`: m_vlsit_sfifo_top, m_vlsit_afifo_cell_sync, m_vlsit_event_sync, m_vlsit_rst_sync_scan, m_vlsit_tie, m_vlsit_clk_inv, VLSIT_CELL_OR2, VLSIT_CELL_AND2, VLSIT_CELL_CKMUX2. | Names and versions are fixed when the RTL starts | Open: check at RTL start |
-| DEP-003 | Dependency | APB-CSR-Generator builds the register block with the event sideband. | Section 11 | Open: the block has not been generated yet |
-| DEC-001 | Decision | Version 2.0 is a new design with a new register map. Drivers of the older RTL do not work with it. | The older RTL stays unchanged in `rtl/` | Decided by the user 2026-12-24 |
+| DEP-002 | Dependency | Library modules of `000_Common` and `002_SyncFIFO`: m_vlsit_sfifo_top, m_vlsit_afifo_cell_sync, m_vlsit_event_sync, m_vlsit_rst_sync_scan, m_vlsit_tie, m_vlsit_clk_inv, VLSIT_CELL_OR2, VLSIT_CELL_AND2, VLSIT_CELL_CKMUX2. | Names and versions are fixed when the RTL starts | Checked 2026-12-25: all modules exist and are used unchanged |
+| DEP-003 | Dependency | APB-CSR-Generator builds the register block with the event sideband. | Section 11 | Generated 2026-12-25 into `rtl/csr/`. The workbook option `Register Event Sideband` = 1 is needed |
+| DEC-001 | Decision | Version 2.0 is a new design with a new register map. Drivers of the older RTL do not work with it. | The RTL of version 2.0 has replaced the older RTL in `rtl/`. The older RTL is in the git history | Decided by the user 2026-12-24 |
 | DEC-002 | Decision | Command queue, separate transmit and receive queues, and a response queue. | One interrupt for each transfer | Decided by the user 2026-12-24 |
 | DEC-003 | Decision | SMBus and PMBus, High-speed and Ultra Fast-mode, the advanced target with wake-up, and the safety functions are all part of the IP. | Each group can be left out by a parameter | Decided by the user 2026-12-24 |
 | DEC-004 | Decision | The target samples the bus with the core clock; a detector clocked by SCL is used only for wake-up. | Lowest core clocks of section 7.1 | Decided by the user 2026-12-24 |
@@ -6615,6 +6625,14 @@ All entries are planned. Results are added when the RTL exists.
 | DEC-016 | Decision | The reset values of `fs_flt` and `hs_flt` are 31 and 7, one cycle more than 50 ns and 10 ns at 600 MHz, so that every shorter spike is removed. | `i2c_pad`, section 7.1 | Decided by the user 2026-12-24 |
 | DEC-014 | Decision | The module specifications add 12 waveforms, MWF-01 and MWF-02 in each file. | They show functions inside a module that WF-001 to WF-031 do not show | Author choice 2026-12-24 |
 | DEC-013 | Decision | The deliverable is Markdown only. | No DOCX or PDF | Decided by the user 2026-12-24 |
+| DEC-018 | Decision | Host: queue words pass a write stage and a checked output stage. Capacity, parity event and hardware loads are fixed. | Module file M01, section 11 | Author choice 2026-12-25 |
+| DEC-019 | Decision | Command engine: order after illegal commands, recovery, abort and repeats are fixed. | Module file M02, section 11 | Author choice 2026-12-25 |
+| DEC-020 | Decision | Bit engine: an extend time-out releases both lines at once; a disturbed START or STOP counts as a lost arbitration. | Module file M03, section 11 | Author choice 2026-12-25 |
+| DEC-021 | Decision | Target: late decisions, options changed during a wait, and the address types of the resolution protocol are fixed. | Module file M04, section 11 | Author choice 2026-12-25 |
+| DEC-022 | Decision | Detector: the first byte of a 10-bit read and the alert response address do not wake the core. | Module file M05, section 11 | Author choice 2026-12-25 |
+| DEC-023 | Decision | Pad stage: bus busy covers the bus free time, and the free timer reloads while both roles are off. | Module file M06, section 11 | Author choice 2026-12-25 |
+| DEC-024 | Decision | Top: the APB parity is checked in the top, and an illegal parameter stops the elaboration through a module that does not exist (`m_i2c_illegal_*`). | Sections 4 and 11.4 | Author choice 2026-12-25 |
+| DEC-017 | Decision | Row ERR-006 of section 12 asks for a STOP after an extend time-out; section 10.2, row OP-008, asks for the release of both lines. | The RTL follows OP-008 | Open: BUG-008, to be decided by the IP owner |
 
 ## 21. Glossary
 

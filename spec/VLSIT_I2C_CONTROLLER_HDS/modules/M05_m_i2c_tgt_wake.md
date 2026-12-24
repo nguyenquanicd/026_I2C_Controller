@@ -6,7 +6,7 @@ revision: "0.1"
 
 # M05. m_i2c_tgt_wake module specification
 
-This file is one part of the IP specification. The [TOP specification](../VLSIT_I2C_CONTROLLER_HDS.md) holds the requirements, registers and targets of the whole IP and has priority. No RTL exists yet.
+This file is one part of the IP specification. The [TOP specification](../VLSIT_I2C_CONTROLLER_HDS.md) holds the requirements, registers and targets of the whole IP and has priority. The RTL is `rtl/m_i2c_tgt_wake.sv`.
 
 ## 1. Overview
 
@@ -306,7 +306,7 @@ The port groups are listed in section 5.2.
       "name": "Own addresses",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_cfg_addr"
+      "signals": "in: i_cfg_*"
     },
     {
       "id": "BYTE",
@@ -350,28 +350,34 @@ The port groups are listed in section 5.2.
 
 | Port | Direction | Width | Signal type | Clock domain | Reset value | Function | Connected to |
 |---|---|---|---|---|---|---|---|
+| `i_clk_scl` | input | 1 | clock | CLK-SCL | Pin level | SCL pin after the scan multiplexer | u_pad `o_clk_scl` |
+| `i_clk_sda_n` | input | 1 | clock | CLK-SDA | Pin level | Inverted SDA pin after the scan multiplexer | u_pad `o_clk_sda_n` |
+| `i_rst_n_core` | input | 1 | reset | Asynchronous | 0 in reset | Core reset, active low | u_rst_core |
+| `i_rst_n_dft_scan` | input | 1 | reset | Asynchronous | 1 | Scan reset, active low | Parent port |
+| `i_dft_scan_mode` | input | 1 | static | Asynchronous | 0 | Scan mode | Parent port |
+| `i_scl_pin` | input | 1 | level | Asynchronous | Pin level | SCL level for the START and STOP check | Parent `i_pad_scl` |
+| `i_sda_pin` | input | 1 | level | Asynchronous | Pin level | SDA level for the shift register | Parent `i_pad_sda` |
 | `i_wake_arm` | input | 1 | level | CLK-CORE | 0 | 1 = the detector searches | u_tgt `o_wake_arm` |
 | `o_wake_hold` | output | 1 | level | CLK-SCL | 0 | An own address was found | u_tgt `i_wake_hold` |
 | `o_wake_byte` | output | 8 | data, stable while wake_hold = 1 | CLK-SCL | Not reset | Received address byte | u_tgt `i_wake_byte` |
-| `i_clk_scl` | input | 1 | clock | CLK-SCL | Pin level | SCL pin after the scan multiplexer | u_pad `o_clk_scl` |
-| `i_clk_sda_n` | input | 1 | clock | CLK-SDA | Pin level | Inverted SDA pin after the scan multiplexer | u_pad `o_clk_sda_n` |
 | `o_wake_scl_low` | output | 1 | level | CLK-SCL | 0 | 1 = hold SCL low | u_pad `i_wake_scl_low` |
-| `i_rst_n_core` | input | 1 | reset | Asynchronous | 0 in reset | Core reset, active low | u_rst_core |
-| `i_scl_pin` | input | 1 | level | Asynchronous | Pin level | SCL level for the START and STOP check | Parent `i_pad_scl` |
-| `i_sda_pin` | input | 1 | level | Asynchronous | Pin level | SDA level for the shift register | Parent `i_pad_sda` |
-| `i_cfg_addr` | input | Fields | static | CLK-CORE | Workbook | Entries of `i2c_t_addr` and the special address enables | u_csr |
-| `i_dft_scan_mode` | input | 1 | static | Asynchronous | 0 | Scan mode | Parent port |
-| `i_rst_n_dft_scan` | input | 1 | reset | Asynchronous | 1 | Scan reset, active low | Parent port |
 | `o_wake_req` | output | 1 | level | CLK-SCL | 0 | Request for the core clock | Parent port |
+| `i_cfg_a_en` | input | PARA_TGT_ADDR_NUM | static | CLK-CORE | Workbook | Own addresses, stable while the detector is armed (CDC-004) | u_csr `o_i2c_t_addr_a_en`, u_tgt `i_cfg_a_en` |
+| `i_cfg_a_ten` | input | PARA_TGT_ADDR_NUM | static | CLK-CORE | Workbook | Own addresses, stable while the detector is armed (CDC-004) | u_csr `o_i2c_t_addr_a_ten`, u_tgt `i_cfg_a_ten` |
+| `i_cfg_a_mask` | input | PARA_TGT_ADDR_NUM x 10 | static | CLK-CORE | Workbook | Own addresses, stable while the detector is armed (CDC-004) | u_csr `o_i2c_t_addr_a_mask`, u_tgt `i_cfg_a_mask` |
+| `i_cfg_a_addr` | input | PARA_TGT_ADDR_NUM x 10 | static | CLK-CORE | Workbook | Own addresses, stable while the detector is armed (CDC-004) | u_csr `o_i2c_t_addr_a_addr`, u_tgt `i_cfg_a_addr` |
+| `i_cfg_gc_en` | input | 1 | static | CLK-CORE | Workbook | Own addresses, stable while the detector is armed (CDC-004) | u_csr `o_i2c_t_ctrl_gc_en`, u_tgt `i_cfg_gc_en` |
+| `i_cfg_host_en` | input | 1 | static | CLK-CORE | Workbook | Own addresses, stable while the detector is armed (CDC-004) | u_csr `o_i2c_t_ctrl_host_en`, u_tgt `i_cfg_host_en` |
+| `i_cfg_arp_en` | input | 1 | static | CLK-CORE | Workbook | Own addresses, stable while the detector is armed (CDC-004) | u_csr `o_i2c_t_ctrl_arp_en`, u_tgt `i_cfg_arp_en` |
 
-"Fields" means one port for each register field, with the width given in the workbook.
+The table was made from the ports of the RTL file. Ports of one group have the function text of the group.
 
 ### 5.2 Interface groups and protocol
 
 | Group | Ports | Active side | Protocol |
 |---|---|---|---|
 | PIN, Pin clocks, levels | `i_clk_scl`, `i_clk_sda_n`, `i_scl_pin`, `i_sda_pin` | Peer | Clocks after the scan multiplexers of u_pad; pin levels as data |
-| CFG, Own addresses | `i_cfg_addr` | Peer | Stable while armed, CDC-004 |
+| CFG, Own addresses | `i_cfg_*` | Peer | Stable while armed, CDC-004 |
 | BYTE, Address byte | `o_wake_byte` | This module | Stable while `o_wake_hold` = 1 |
 | ARM, Arm | `i_wake_arm` | Peer | Level, CDC-005 |
 | SCAN, Scan reset | `i_dft_scan_mode`, `i_rst_n_dft_scan` | Peer | Static in functional mode |
@@ -684,7 +690,7 @@ Figures with a WF number belong to the TOP specification.
 |---|---|---|---|---|
 | CLK-SCL | 1 MHz, shortest high time 260 ns | 15 gates | Shift register to state, DP-011: about 13 levels, counted from the structure | Within target: half an SCL period is at least 260 ns |
 
-Area and power estimate: about 20 flops, at the default parameters. Flops hold their value when their block is idle. Nothing has been synthesized.
+Area and power estimate: about 20 flops, at the default parameters. Flops hold their value when their block is idle. The measured gate depth is in TOP section 13.2.
 
 ## 11. Reset, errors and corner cases
 
@@ -694,6 +700,12 @@ Area and power estimate: about 20 flops, at the default parameters. Flops hold t
 - A High-speed controller code is an address without a match, so High-speed frames are ignored.
 - The hold is released only by the core, so the frame is never given free without a clock.
 - Core reset releases SCL at once.
+
+**Behavior fixed while the RTL was written (TOP DEC-022):**
+
+- **First byte of a 10-bit read** does not wake the core, because the full address was in an earlier frame.
+- **Alert response address** does not wake the core.
+- **Address byte** is 0 after reset.
 
 ## 12. Verification notes
 

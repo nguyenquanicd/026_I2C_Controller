@@ -236,14 +236,14 @@
       "name": "Actions and settings",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_ctrl_act, i_cfg_cmd"
+      "signals": "in: i_act_*, i_inj_*, i_cfg_*"
     },
     {
       "id": "RESPO",
       "name": "Responses, events",
       "category": "Port",
       "active": "This module",
-      "signals": "in: i_resp_ready; out: o_resp_valid, o_resp_data, o_ctrl_event"
+      "signals": "in: i_resp_ready; out: o_resp_valid, o_resp_data, o_ev_*, o_sts_*"
     },
     {
       "id": "DATA",

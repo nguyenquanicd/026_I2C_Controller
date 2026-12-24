@@ -6,7 +6,7 @@ revision: "0.1"
 
 # M06. m_i2c_pad module specification
 
-This file is one part of the IP specification. The [TOP specification](../VLSIT_I2C_CONTROLLER_HDS.md) holds the requirements, registers and targets of the whole IP and has priority. No RTL exists yet.
+This file is one part of the IP specification. The [TOP specification](../VLSIT_I2C_CONTROLLER_HDS.md) holds the requirements, registers and targets of the whole IP and has priority. The RTL is `rtl/m_i2c_pad.sv`.
 
 ## 1. Overview
 
@@ -414,7 +414,7 @@ The port groups are listed in section 5.2.
       "name": "Settings",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_cfg_pad"
+      "signals": "in: i_cfg_*"
     },
     {
       "id": "LINE",
@@ -464,24 +464,35 @@ The port groups are listed in section 5.2.
 | `i_ctrl_sda` | input | 1 | level | CLK-CORE | 1 | 0 = pull SDA low | u_ctrl_bit `o_ctrl_sda` |
 | `i_ctrl_cs_en` | input | 1 | level | CLK-CORE | 0 | Current source request | u_ctrl_bit `o_ctrl_cs_en` |
 | `i_ctrl_hs` | input | 1 | level | CLK-CORE | 0 | The controller frame is in High-speed mode | u_ctrl_bit `o_ctrl_hs` |
-| `o_scl_flt` | output | 1 | level | CLK-CORE | 1 | Filtered SCL | u_ctrl_bit `i_scl_flt` |
-| `o_sda_flt` | output | 1 | level | CLK-CORE | 1 | Filtered SDA | u_ctrl_bit `i_sda_flt` |
-| `o_bus_busy` | output | 1 | level | CLK-CORE | 1 | 1 from START until the bus is free | u_ctrl_bit `i_bus_busy` |
-| `o_low_to` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | SCL was low for longer than the limit | u_ctrl_bit `i_low_to` |
-| `o_tick` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | One microsecond has passed | u_ctrl_bit `i_tick` |
+| `i_ctrl_rls` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Extend time-out: the bit engine has released both lines and the pad stage ends the frame | u_ctrl_bit `o_ctrl_rls` |
 | `i_tgt_scl` | input | 1 | level | CLK-CORE | 1 | 0 = hold SCL low | u_tgt `o_tgt_scl` |
 | `i_tgt_sda` | input | 1 | level | CLK-CORE | 1 | 0 = pull SDA low | u_tgt `o_tgt_sda` |
 | `i_tgt_hs` | input | 1 | level | CLK-CORE | 0 | The received frame is in High-speed mode | u_tgt `o_tgt_hs` |
 | `i_alert_req` | input | 1 | level | CLK-CORE | 0 | 1 = pull the alert line low | u_tgt `o_alert_req` |
+| `i_wake_scl_low` | input | 1 | level | CLK-SCL | 0 | 1 = hold SCL low | u_tgt_wake `o_wake_scl_low` |
+| `o_scl_flt` | output | 1 | level | CLK-CORE | 1 | Filtered SCL | u_ctrl_bit `i_scl_flt` |
+| `o_sda_flt` | output | 1 | level | CLK-CORE | 1 | Filtered SDA | u_ctrl_bit `i_sda_flt` |
 | `o_ev_start` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | START or repeated START seen | u_tgt `i_ev_start` |
 | `o_ev_stop` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | STOP seen | u_tgt `i_ev_stop` |
 | `o_ev_rise` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Rising edge of the filtered SCL | u_tgt `i_ev_rise` |
 | `o_ev_fall` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Falling edge of the filtered SCL | u_tgt `i_ev_fall` |
-| `o_clk_scl` | output | 1 | clock | CLK-SCL | Pin level | SCL pin after the scan multiplexer | u_tgt_wake `i_clk_scl` |
-| `o_clk_sda_n` | output | 1 | clock | CLK-SDA | Pin level | Inverted SDA pin after the scan multiplexer | u_tgt_wake `i_clk_sda_n` |
-| `i_wake_scl_low` | input | 1 | level | CLK-SCL | 0 | 1 = hold SCL low | u_tgt_wake `o_wake_scl_low` |
-| `i_cfg_pad` | input | Fields | static | CLK-CORE | Workbook | Speed, loopback, filter lengths, tick, low and idle limits, enables | u_csr |
+| `o_bus_busy` | output | 1 | level | CLK-CORE | 1 | 1 from START until the bus is free | u_ctrl_bit `i_bus_busy` |
+| `o_low_to` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | SCL was low for longer than the limit | u_ctrl_bit `i_low_to` |
+| `o_tick` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | One microsecond has passed | u_ctrl_bit `i_tick` |
 | `o_sts_pad` | output | 4 | level | CLK-CORE | 0xE | SCL, SDA, alert line and bus busy | u_csr, u_host `i_sts_pad` |
+| `i_cfg_ctrl_en` | input | 1 | level | CLK-CORE | 0 | Quasi-static settings and fault injection | u_host `o_ctrl_on` |
+| `i_cfg_tgt_en` | input | 1 | level | CLK-CORE | 0 | Quasi-static settings and fault injection | u_host `o_tgt_on` |
+| `i_cfg_speed` | input | 2 | static | CLK-CORE | Workbook | Quasi-static settings and fault injection | u_csr `o_i2c_config_speed`, u_ctrl_cmd `i_cfg_speed`, u_ctrl_bit `i_cfg_speed` |
+| `i_cfg_loop_en` | input | 1 | static | CLK-CORE | Workbook | Quasi-static settings and fault injection | u_csr `o_i2c_config_loop_en` |
+| `i_cfg_smb_free` | input | 1 | static | CLK-CORE | Workbook | Quasi-static settings and fault injection | u_csr `o_i2c_config_smb_free` |
+| `i_cfg_filt_an` | input | 1 | static | CLK-CORE | Workbook | Quasi-static settings and fault injection | u_csr `o_i2c_config_filt_an` |
+| `i_cfg_fs_flt` | input | 6 | static | CLK-CORE | Workbook | Quasi-static settings and fault injection | u_csr `o_i2c_pad_fs_flt` |
+| `i_cfg_hs_flt` | input | 6 | static | CLK-CORE | Workbook | Quasi-static settings and fault injection | u_csr `o_i2c_pad_hs_flt` |
+| `i_cfg_buf` | input | 14 | static | CLK-CORE | Workbook | Quasi-static settings and fault injection | u_csr `o_i2c_tm_sto_buf`, u_ctrl_bit `i_cfg_buf` |
+| `i_cfg_tick` | input | 10 | static | CLK-CORE | Workbook | Quasi-static settings and fault injection | u_csr `o_i2c_tm_tick_tick` |
+| `i_cfg_low_max` | input | 16 | static | CLK-CORE | Workbook | Quasi-static settings and fault injection | u_csr `o_i2c_to_low_low_max`, u_ctrl_bit `i_cfg_low_max` |
+| `i_cfg_idle` | input | 8 | static | CLK-CORE | Workbook | Quasi-static settings and fault injection | u_csr `o_i2c_to_low_idle` |
+| `i_inj_scl` | input | 1 | level, until its done pulse | CLK-CORE | 0 | Quasi-static settings and fault injection | u_csr `o_i2c_inj_inj_scl` |
 | `i_pad_scl` | input | 1 | Level; also the clock of the detector | Asynchronous | 1 | SCL from the pad | Parent port |
 | `i_pad_sda` | input | 1 | Level; also the clock of the detector | Asynchronous | 1 | SDA from the pad | Parent port |
 | `i_pad_alert_n` | input | 1 | Level | Asynchronous | 1 | SMBus alert line, active low | Parent port |
@@ -493,10 +504,12 @@ The port groups are listed in section 5.2.
 | `o_pad_drv_sel` | output | 2 | Static during a frame, except at the change to High-speed | CLK-CORE | 0x0 | Drive strength of both pads | Parent port |
 | `o_pad_flt_sel` | output | 2 | Static during a frame, except at the change to High-speed | CLK-CORE | 0x0 | Spike filter of both pads: 50 ns, 10 ns, bypass | Parent port |
 | `o_pad_alert_oe` | output | 1 | Level | CLK-CORE | 0 | 1 = pull the alert line low | Parent port |
+| `o_clk_scl` | output | 1 | clock | CLK-SCL | Pin level | SCL pin after the scan multiplexer | u_tgt_wake `i_clk_scl` |
+| `o_clk_sda_n` | output | 1 | clock | CLK-SDA | Pin level | Inverted SDA pin after the scan multiplexer | u_tgt_wake `i_clk_sda_n` |
 | `i_dft_scan_mode` | input | 1 | Static | Asynchronous | 0 | Scan mode | Parent port |
 | `i_clk_dft_scan` | input | 1 | Clock | Scan clock | 0 | Scan clock of the detector | Parent port |
 
-"Fields" means one port for each register field, with the width given in the workbook.
+The table was made from the ports of the RTL file. Ports of one group have the function text of the group.
 
 ### 5.2 Interface groups and protocol
 
@@ -507,7 +520,7 @@ The port groups are listed in section 5.2.
 | EVO, Bus events | `o_ev_start`, `o_ev_stop`, `o_ev_rise`, `o_ev_fall`, `o_bus_busy` | This module | One-cycle pulses and one level |
 | STS, Line status | `o_sts_pad` | This module | Level |
 | TIM, Tick, time-out | `o_tick`, `o_low_to` | This module | One-cycle pulses |
-| CFG, Settings | `i_cfg_pad` | Peer | Quasi-static |
+| CFG, Settings | `i_cfg_*` | Peer | Quasi-static |
 | LINE, Line requests | `i_ctrl_scl`, `i_ctrl_sda`, `i_ctrl_cs_en`, `i_ctrl_hs`, `i_tgt_scl`, `i_tgt_sda`, `i_tgt_hs`, `i_alert_req`, `i_wake_scl_low` | Peer | 0 pulls SCL or SDA low; `i_wake_scl_low` = 1 pulls SCL low |
 | PADO, Pad controls | `o_pad_scl`, `o_pad_scl_oe`, `o_pad_scl_cs_en`, `o_pad_sda`, `o_pad_sda_oe`, `o_pad_drv_sel`, `o_pad_flt_sel`, `o_pad_alert_oe` | This module | TOP section 6.5 |
 | PCK, Detector clocks | `o_clk_scl`, `o_clk_sda_n` | This module | Clock |
@@ -670,7 +683,7 @@ Figures with a WF number belong to the TOP specification.
 |---|---|---|---|---|
 | CLK-CORE | 600 MHz | 15 gates | Synchronizer to filtered line, DP-008: about 9 levels (6-bit counter and compare), counted from the structure | Within target |
 
-Area and power estimate: about 80 flops, at the default parameters. Flops hold their value when their block is idle. Nothing has been synthesized.
+Area and power estimate: about 80 flops, at the default parameters. Flops hold their value when their block is idle. The measured gate depth is in TOP section 13.2.
 
 ## 11. Reset, errors and corner cases
 
@@ -680,6 +693,13 @@ Area and power estimate: about 80 flops, at the default parameters. Flops hold t
 - A pulse shorter than the filter length does not change the filtered line and does not restart the low timer.
 - With `smb_free` = 1 a bus without a STOP becomes free after both lines were high for the idle time.
 - The filter and drive selects change only while SCL is low or the bus is free.
+
+**Behavior fixed while the RTL was written (TOP DEC-023):**
+
+- **Bus busy** is also set by a falling edge of SCL, and it stays set until the bus free time has passed.
+- **Bus free timer.** It takes `buf` again while both roles are off, so the first START after a reset is not late.
+- **Tick.** A value below 10 works as 10.
+- **End of a frame.** A STOP, a low time-out or `i_ctrl_rls` ends the frame of the monitor.
 
 ## 12. Verification notes
 

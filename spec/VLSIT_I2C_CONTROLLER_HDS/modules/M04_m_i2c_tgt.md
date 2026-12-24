@@ -6,7 +6,7 @@ revision: "0.1"
 
 # M04. m_i2c_tgt module specification
 
-This file is one part of the IP specification. The [TOP specification](../VLSIT_I2C_CONTROLLER_HDS.md) holds the requirements, registers and targets of the whole IP and has priority. No RTL exists yet.
+This file is one part of the IP specification. The [TOP specification](../VLSIT_I2C_CONTROLLER_HDS.md) holds the requirements, registers and targets of the whole IP and has priority. The RTL is `rtl/m_i2c_tgt.sv`.
 
 ## 1. Overview
 
@@ -404,7 +404,7 @@ The port groups are listed in section 5.2.
       "name": "Actions",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_tgt_act"
+      "signals": "in: i_act_*, i_inj_pec"
     },
     {
       "id": "BUSE",
@@ -479,14 +479,38 @@ The port groups are listed in section 5.2.
 | `i_clk_core` | input | 1 | clock | CLK-CORE | Running | Core clock | Parent `i_clk_core` |
 | `i_rst_n_core` | input | 1 | reset | CLK-CORE | 0 in reset | Core reset, active low | u_rst_core |
 | `i_t_tx_valid` | input | 1 | level | CLK-CORE | 0 | A target transmit byte is available | u_host `o_t_tx_valid` |
-| `i_t_tx_data` | input | 9 + 1 | data, valid with t_tx_valid | CLK-CORE | 0 | Byte, last flag and parity error flag | u_host `o_t_tx_data` |
-| `i_t_rx_ready` | input | 1 | level | CLK-CORE | 1 | The target receive queue has space | u_host `o_t_rx_ready` |
-| `i_tgt_act` | input | 6 | pulse, 1 cycle each | CLK-CORE | 0 | Acknowledge decision and value, arm, disarm, alert request, fault injection | u_host `o_tgt_act` |
+| `i_t_tx_data` | input | 9 | data, valid with t_tx_valid | CLK-CORE | 0 | Byte and last flag | u_host `o_t_tx_data` |
+| `i_t_tx_perr` | input | 1 | level | CLK-CORE | 0 | Parity error of the target transmit entry | u_host `o_t_tx_perr` |
 | `o_t_tx_ready` | output | 1 | level | CLK-CORE | 0 | Takes the byte | u_host `i_t_tx_ready` |
+| `o_t_tx_flush` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Target transmit queue: last mark and byte | u_host `i_t_tx_flush` |
 | `o_t_rx_valid` | output | 1 | level | CLK-CORE | 0 | An entry is offered | u_host `i_t_rx_valid` |
 | `o_t_rx_data` | output | 15 | data, valid with t_rx_valid | CLK-CORE | 0 | Source, kind and byte | u_host `i_t_rx_data` |
-| `o_tgt_event` | output | 14 + 12 | pulse, 1 cycle each; status is a level | CLK-CORE | 0 | Events of the target interrupt set and the status fields | u_host `i_tgt_event` |
-| `o_arp_load` | output | Fields | pulse with data | CLK-CORE | 0 | New values of `i2c_t_addr` entry 0 and `i2c_arp` | u_host `i_arp_load` |
+| `i_t_rx_ready` | input | 1 | level | CLK-CORE | 1 | The target receive queue has space | u_host `o_t_rx_ready` |
+| `i_act_go` | input | 1 | level, until its done pulse | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `o_i2c_t_ack_go` |
+| `i_act_ack_val` | input | 1 | level, until its done pulse | CLK-CORE | 1 | Requests of software. Each level stays 1 until its done pulse | u_csr `o_i2c_t_ack_ack_val` |
+| `i_act_arm` | input | 1 | level, until its done pulse | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `o_i2c_t_wake_arm` |
+| `i_act_alert` | input | 1 | level, until its done pulse | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `o_i2c_t_alert_req` |
+| `i_inj_pec` | input | 1 | level, until its done pulse | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `o_i2c_inj_inj_pec`, u_ctrl_cmd `i_inj_pec` |
+| `o_done_go` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `i_hw_we_i2c_t_ack_go` |
+| `o_done_arm` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `i_hw_we_i2c_t_wake_arm` |
+| `o_done_alert` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `i_hw_we_i2c_t_alert_req` |
+| `o_done_inj_pec` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | `w_t_done_inj_pec` in the top |
+| `o_tgt_event` | output | 16 | pulse, 1 cycle each; status is a level | CLK-CORE | 0 | Events of the target interrupt set and the status fields | u_host `i_tgt_event` |
+| `o_fsm_err` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | A state register held an illegal value | `w_tgt_fsm_err` in the top |
+| `o_sts_state` | output | 4 | level | CLK-CORE | 0 | Status fields of i2c_t_sts and i2c_t_wake | u_csr `i_i2c_t_sts_tgt_state` |
+| `o_sts_crc_ok` | output | 1 | level | CLK-CORE | 0 | Status fields of i2c_t_sts and i2c_t_wake | u_csr `i_i2c_t_sts_t_crc_ok` |
+| `o_sts_busy` | output | 1 | level | CLK-CORE | 0 | Status fields of i2c_t_sts and i2c_t_wake | u_csr `i_i2c_t_sts_t_busy` |
+| `o_sts_ack_hold` | output | 1 | level | CLK-CORE | 0 | Status fields of i2c_t_sts and i2c_t_wake | u_csr `i_i2c_t_sts_t_ack_hold` |
+| `o_sts_tx_hold` | output | 1 | level | CLK-CORE | 0 | Status fields of i2c_t_sts and i2c_t_wake | u_csr `i_i2c_t_sts_t_tx_hold` |
+| `o_sts_cnt` | output | 9 | data | CLK-CORE | 0 | Status fields of i2c_t_sts and i2c_t_wake | u_csr `i_i2c_t_sts_t_cnt` |
+| `o_sts_wake` | output | 2 | level | CLK-CORE | 0 | Status fields of i2c_t_sts and i2c_t_wake | u_csr `i_i2c_t_wake_wake_sts` |
+| `o_tgt_active` | output | 1 | level | CLK-CORE | 0 | Status fields of i2c_t_sts and i2c_t_wake | u_host `i_tgt_active` |
+| `o_arp_load` | output | 1 | pulse with data | CLK-CORE | 0 | New values of `i2c_t_addr` entry 0 and `i2c_arp` | u_host `i_arp_load` |
+| `o_arp_en` | output | 1 | level | CLK-CORE | 0 | Load of address entry 0 and of the address resolution flags | `w_arp_en` in the top |
+| `o_arp_addr` | output | 7 | data | CLK-CORE | 0 | Load of address entry 0 and of the address resolution flags | `w_arp_addr` in the top |
+| `o_arp_av` | output | 1 | level | CLK-CORE | 0 | Load of address entry 0 and of the address resolution flags | u_csr `i_hw_wdata_i2c_arp_av` |
+| `o_arp_ar` | output | 1 | level | CLK-CORE | 0 | Load of address entry 0 and of the address resolution flags | u_csr `i_hw_wdata_i2c_arp_ar` |
+| `i_arp_load_ack` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Load of address entry 0 and of the address resolution flags | u_csr `i_hw_we_i2c_arp_av`, u_csr `i_hw_we_i2c_arp_ar`, u_host `o_arp_we` |
 | `o_tgt_scl` | output | 1 | level | CLK-CORE | 1 | 0 = hold SCL low | u_pad `i_tgt_scl` |
 | `o_tgt_sda` | output | 1 | level | CLK-CORE | 1 | 0 = pull SDA low | u_pad `i_tgt_sda` |
 | `o_tgt_hs` | output | 1 | level | CLK-CORE | 0 | The received frame is in High-speed mode | u_pad `i_tgt_hs` |
@@ -503,17 +527,45 @@ The port groups are listed in section 5.2.
 | `o_wake_arm` | output | 1 | level | CLK-CORE | 0 | 1 = the detector searches | u_tgt_wake `i_wake_arm` |
 | `i_wake_hold` | input | 1 | level | CLK-SCL | 0 | An own address was found | u_tgt_wake `o_wake_hold` |
 | `i_wake_byte` | input | 8 | data, stable while wake_hold = 1 | CLK-SCL | Not reset | Received address byte | u_tgt_wake `o_wake_byte` |
-| `i_cfg_tgt` | input | Fields | static | CLK-CORE | Workbook | Fields of `i2c_t_ctrl`, `i2c_t_addr`, `i2c_t_pec`, `i2c_t_alert`, `i2c_arp`, `i2c_arp_udid`, extend limit, hold times | u_csr |
+| `i_ctrl_active` | input | 1 | level | CLK-CORE | 0 | Wake-up detector | u_host `i_ctrl_active`, u_ctrl_cmd `o_ctrl_active` |
 | `o_clk_core_idle` | output | 1 | level | CLK-CORE | 0 | 1 = the core clock may stop | Parent port |
+| `i_cfg_run` | input | 1 | level | CLK-CORE | 0 | Settings | u_host `o_tgt_run` |
+| `i_cfg_ack_addr` | input | 1 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_t_ctrl_ack_addr` |
+| `i_cfg_ack_byte` | input | 1 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_t_ctrl_ack_byte` |
+| `i_cfg_arp_ack` | input | 1 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_t_ctrl_arp_ack` |
+| `i_cfg_rx_full_nack` | input | 1 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_t_ctrl_rx_full_nack` |
+| `i_cfg_tx_empty_ff` | input | 1 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_t_ctrl_tx_empty_ff` |
+| `i_cfg_hs_tgt` | input | 1 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_t_ctrl_hs_tgt` |
+| `i_cfg_gc_en` | input | 1 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_t_ctrl_gc_en`, u_tgt_wake `i_cfg_gc_en` |
+| `i_cfg_host_en` | input | 1 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_t_ctrl_host_en`, u_tgt_wake `i_cfg_host_en` |
+| `i_cfg_arp_en` | input | 1 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_t_ctrl_arp_en`, u_tgt_wake `i_cfg_arp_en` |
+| `i_cfg_t_pec` | input | 1 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_t_ctrl_t_pec` |
+| `i_cfg_pec_pos` | input | 9 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_t_pec_pec_pos` |
+| `i_cfg_alert_addr` | input | 7 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_t_alert_alert_addr` |
+| `i_cfg_dat_su` | input | 12 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_tm_sda_dat_su`, u_ctrl_bit `i_cfg_dat_su` |
+| `i_cfg_dat_hd` | input | 12 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_tm_sda_dat_hd`, u_ctrl_bit `i_cfg_dat_hd` |
+| `i_cfg_hs_dat_su` | input | 6 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_tm_hs_sda_hs_dat_su`, u_ctrl_bit `i_cfg_hs_dat_su` |
+| `i_cfg_hs_dat_hd` | input | 6 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_tm_hs_sda_hs_dat_hd`, u_ctrl_bit `i_cfg_hs_dat_hd` |
+| `i_cfg_ext_tgt` | input | 16 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_to_ext_ext_tgt` |
+| `i_cfg_a_en` | input | PARA_TGT_ADDR_NUM | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_t_addr_a_en`, u_tgt_wake `i_cfg_a_en` |
+| `i_cfg_a_ten` | input | PARA_TGT_ADDR_NUM | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_t_addr_a_ten`, u_tgt_wake `i_cfg_a_ten` |
+| `i_cfg_a_mask` | input | PARA_TGT_ADDR_NUM x 10 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_t_addr_a_mask`, u_tgt_wake `i_cfg_a_mask` |
+| `i_cfg_a_addr` | input | PARA_TGT_ADDR_NUM x 10 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_t_addr_a_addr`, u_tgt_wake `i_cfg_a_addr` |
+| `i_cfg_dta_en` | input | 1 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_arp_dta_en` |
+| `i_cfg_dta_addr` | input | 7 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_arp_dta_addr` |
+| `i_cfg_addr_type` | input | 2 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_arp_addr_type` |
+| `i_cfg_av` | input | 1 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_arp_av` |
+| `i_cfg_ar` | input | 1 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_arp_ar` |
+| `i_cfg_udid` | input | 128 | static | CLK-CORE | Workbook | Settings | `w_udid` in the top |
 
-"Fields" means one port for each register field, with the width given in the workbook.
+The table was made from the ports of the RTL file. Ports of one group have the function text of the group.
 
 ### 5.2 Interface groups and protocol
 
 | Group | Ports | Active side | Protocol |
 |---|---|---|---|
 | CFG, Settings | `i_cfg_tgt` | Peer | Quasi-static |
-| ACT, Actions | `i_tgt_act` | Peer | One-cycle pulses |
+| ACT, Actions | `i_act_*`, `i_inj_pec` | Peer | A request stays 1 until its done pulse |
 | BUSE, Bus events | `i_scl_flt`, `i_sda_flt`, `i_ev_start`, `i_ev_stop`, `i_ev_rise`, `i_ev_fall`, `i_bus_busy`, `i_low_to` | Peer | Levels and one-cycle pulses of u_pad |
 | LINE, Line requests | `o_tgt_scl`, `o_tgt_sda`, `o_tgt_hs`, `o_alert_req` | This module | 0 pulls SCL or SDA low |
 | TQ, Target queues | `i_t_tx_valid`, `i_t_tx_data`, `o_t_tx_ready`, `o_t_rx_valid`, `o_t_rx_data`, `i_t_rx_ready` | This module | Valid and ready |
@@ -1550,7 +1602,7 @@ Figures with a WF number belong to the TOP specification.
 |---|---|---|---|---|
 | CLK-CORE | 600 MHz | 15 gates | Shift register to match vector, DP-003: about 13 levels in one step, about 9 after the split, counted from the structure | Match vector registered; SCL is low in this cycle |
 
-Area and power estimate: about 170 flops, and about 60 flops and 400 gates more with `PARA_ARP_HW` = 1, at the default parameters. Flops hold their value when their block is idle. Nothing has been synthesized.
+Area and power estimate: about 170 flops, and about 60 flops and 400 gates more with `PARA_ARP_HW` = 1, at the default parameters. Flops hold their value when their block is idle. The measured gate depth is in TOP section 13.2.
 
 ## 11. Reset, errors and corner cases
 
@@ -1562,6 +1614,18 @@ Area and power estimate: about 170 flops, and about 60 flops and 400 gates more 
 - A STOP in the middle of an Assign Address command changes nothing.
 - With the target disabled in a frame, the frame is finished first.
 - After a collision in an answer at 0x61 the module empties the transmit queue, so old bytes are not sent in the next command.
+
+**Behavior fixed while the RTL was written (TOP DEC-021):**
+
+- **Late decision.** The match of the address stays valid until the address has been answered.
+- **Option off during a wait.** If software clears the acknowledge option while the target waits, hardware gives the answer.
+- **`go` without a pending decision** is dropped.
+- **Second byte of a 10-bit address** always counts as a write; it has no direction bit.
+- **High-speed code without `hs_tgt`.** The frame is ignored until the STOP.
+- **Host notify** takes exactly 3 bytes and has no checksum check.
+- **START while a disable is pending** ends the frame.
+- **Address types.** With `PARA_ARP_HW` = 1, types 0 and 1 keep the address over a reset command and types 2 and 3 lose it. Type 0 refuses another address while `av` = 1.
+- **Collision at address 0x61** empties the target transmit queue.
 
 ## 12. Verification notes
 

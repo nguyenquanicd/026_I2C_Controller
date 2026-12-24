@@ -6,7 +6,7 @@ revision: "0.1"
 
 # M03. m_i2c_ctrl_bit module specification
 
-This file is one part of the IP specification. The [TOP specification](../VLSIT_I2C_CONTROLLER_HDS.md) holds the requirements, registers and targets of the whole IP and has priority. No RTL exists yet.
+This file is one part of the IP specification. The [TOP specification](../VLSIT_I2C_CONTROLLER_HDS.md) holds the requirements, registers and targets of the whole IP and has priority. The RTL is `rtl/m_i2c_ctrl_bit.sv`.
 
 ## 1. Overview
 
@@ -350,7 +350,7 @@ The port groups are listed in section 5.2.
       "name": "Times",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_cfg_bit"
+      "signals": "in: i_cfg_*"
     },
     {
       "id": "TICK",
@@ -379,22 +379,41 @@ The port groups are listed in section 5.2.
 | `i_bit_op` | input | 3 | data, valid with bit_valid | CLK-CORE | 0 | START, bit, STOP, recovery pulse or long low | u_ctrl_cmd `o_bit_op` |
 | `i_bit_data` | input | 1 | data, valid with bit_valid | CLK-CORE | 0 | Value of SDA; 1 also for a received bit | u_ctrl_cmd `o_bit_data` |
 | `i_bit_hs` | input | 1 | static during an operation | CLK-CORE | 0 | 1 = High-speed timing | u_ctrl_cmd `o_bit_hs` |
+| `i_bit_cancel` | input | 1 | level | CLK-CORE | 0 | Bit requests of the command engine | u_ctrl_cmd `o_bit_cancel` |
+| `i_bit_inj_arb` | input | 1 | level | CLK-CORE | 0 | Bit requests of the command engine | u_ctrl_cmd `o_bit_inj_arb` |
 | `o_bit_ready` | output | 1 | level | CLK-CORE | 1 | The operation is accepted | u_ctrl_cmd `i_bit_ready` |
 | `o_bit_done` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | The operation has ended | u_ctrl_cmd `i_bit_done` |
 | `o_bit_rdata` | output | 1 | data, valid with bit_done | CLK-CORE | 0 | SDA sampled while SCL was high | u_ctrl_cmd `i_bit_rdata` |
-| `o_bit_err` | output | 3 | pulse, 1 cycle each | CLK-CORE | 0 | Arbitration lost, low time-out, extend time-out | u_ctrl_cmd `i_bit_err` |
+| `o_bit_err` | output | 4 | pulse, 1 cycle each | CLK-CORE | 0 | Bit 0 arbitration lost, 1 low time-out, 2 extend time-out, 3 no START | u_ctrl_cmd `i_bit_err` |
+| `o_fsm_err` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | A state register held an illegal value | `w_bit_fsm_err` in the top |
 | `o_ctrl_scl` | output | 1 | level | CLK-CORE | 1 | 0 = pull SCL low | u_pad `i_ctrl_scl` |
 | `o_ctrl_sda` | output | 1 | level | CLK-CORE | 1 | 0 = pull SDA low | u_pad `i_ctrl_sda` |
 | `o_ctrl_cs_en` | output | 1 | level | CLK-CORE | 0 | Current source request | u_pad `i_ctrl_cs_en` |
 | `o_ctrl_hs` | output | 1 | level | CLK-CORE | 0 | The controller frame is in High-speed mode | u_pad `i_ctrl_hs` |
+| `o_ctrl_rls` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Extend time-out: the bit engine has released both lines and the pad stage ends the frame | u_pad `i_ctrl_rls` |
 | `i_scl_flt` | input | 1 | level | CLK-CORE | 1 | Filtered SCL | u_pad `o_scl_flt` |
 | `i_sda_flt` | input | 1 | level | CLK-CORE | 1 | Filtered SDA | u_pad `o_sda_flt` |
 | `i_bus_busy` | input | 1 | level | CLK-CORE | 1 | 1 from START until the bus is free | u_pad `o_bus_busy` |
 | `i_low_to` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | SCL was low for longer than the limit | u_pad `o_low_to` |
 | `i_tick` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | One microsecond has passed | u_pad `o_tick` |
-| `i_cfg_bit` | input | Fields | static | CLK-CORE | Workbook | All fields of `i2c_tm_*`, extend limit, speed | u_csr |
+| `i_cfg_speed` | input | 2 | static | CLK-CORE | Workbook | Quasi-static settings | u_csr `o_i2c_config_speed`, u_ctrl_cmd `i_cfg_speed`, u_pad `i_cfg_speed` |
+| `i_cfg_high` | input | 14 | static | CLK-CORE | Workbook | Quasi-static settings | u_csr `o_i2c_tm_scl_high` |
+| `i_cfg_low` | input | 14 | static | CLK-CORE | Workbook | Quasi-static settings | u_csr `o_i2c_tm_scl_low` |
+| `i_cfg_sta_su` | input | 14 | static | CLK-CORE | Workbook | Quasi-static settings | u_csr `o_i2c_tm_sta_sta_su` |
+| `i_cfg_sta_hd` | input | 14 | static | CLK-CORE | Workbook | Quasi-static settings | u_csr `o_i2c_tm_sta_sta_hd` |
+| `i_cfg_buf` | input | 14 | static | CLK-CORE | Workbook | Quasi-static settings | u_csr `o_i2c_tm_sto_buf`, u_pad `i_cfg_buf` |
+| `i_cfg_sto_su` | input | 14 | static | CLK-CORE | Workbook | Quasi-static settings | u_csr `o_i2c_tm_sto_sto_su` |
+| `i_cfg_dat_su` | input | 12 | static | CLK-CORE | Workbook | Quasi-static settings | u_csr `o_i2c_tm_sda_dat_su`, u_tgt `i_cfg_dat_su` |
+| `i_cfg_dat_hd` | input | 12 | static | CLK-CORE | Workbook | Quasi-static settings | u_csr `o_i2c_tm_sda_dat_hd`, u_tgt `i_cfg_dat_hd` |
+| `i_cfg_hs_high` | input | 12 | static | CLK-CORE | Workbook | Quasi-static settings | u_csr `o_i2c_tm_hs_scl_hs_high` |
+| `i_cfg_hs_low` | input | 12 | static | CLK-CORE | Workbook | Quasi-static settings | u_csr `o_i2c_tm_hs_scl_hs_low` |
+| `i_cfg_hs_dat_su` | input | 6 | static | CLK-CORE | Workbook | Quasi-static settings | u_csr `o_i2c_tm_hs_sda_hs_dat_su`, u_tgt `i_cfg_hs_dat_su` |
+| `i_cfg_hs_dat_hd` | input | 6 | static | CLK-CORE | Workbook | Quasi-static settings | u_csr `o_i2c_tm_hs_sda_hs_dat_hd`, u_tgt `i_cfg_hs_dat_hd` |
+| `i_cfg_hs_cond` | input | 10 | static | CLK-CORE | Workbook | Quasi-static settings | u_csr `o_i2c_tm_hs_sda_hs_cond` |
+| `i_cfg_ext_ctrl` | input | 16 | static | CLK-CORE | Workbook | Quasi-static settings | u_csr `o_i2c_to_ext_ext_ctrl` |
+| `i_cfg_low_max` | input | 16 | static | CLK-CORE | Workbook | Quasi-static settings | u_csr `o_i2c_to_low_low_max`, u_pad `i_cfg_low_max` |
 
-"Fields" means one port for each register field, with the width given in the workbook.
+The table was made from the ports of the RTL file. Ports of one group have the function text of the group.
 
 ### 5.2 Interface groups and protocol
 
@@ -405,7 +424,7 @@ The port groups are listed in section 5.2.
 | BUSY, Bus state | `i_bus_busy`, `i_low_to` | Peer | Level and pulse of u_pad |
 | LINE, Line requests | `o_ctrl_scl`, `o_ctrl_sda`, `o_ctrl_cs_en`, `o_ctrl_hs` | This module | 0 pulls a line low |
 | FLT, Filtered lines | `i_scl_flt`, `i_sda_flt` | Peer | Level |
-| CFG, Times | `i_cfg_bit` | Peer | Quasi-static |
+| CFG, Times | `i_cfg_*` | Peer | Quasi-static |
 | TICK, Microsecond tick | `i_tick` | Peer | One-cycle pulse |
 
 - **Order of requests:** the next request may come while the last bit is still on the bus. If it is there before the low time ends, SCL has no gap.
@@ -892,7 +911,7 @@ Figures with a WF number belong to the TOP specification.
 |---|---|---|---|---|
 | CLK-CORE | 600 MHz | 15 gates | Bit timer to state, DP-002: about 10 levels (14-bit down counter), counted from the structure | Zero flag registered one cycle early |
 
-Area and power estimate: about 70 flops, at the default parameters. Flops hold their value when their block is idle. Nothing has been synthesized.
+Area and power estimate: about 70 flops, at the default parameters. Flops hold their value when their block is idle. The measured gate depth is in TOP section 13.2.
 
 ## 11. Reset, errors and corner cases
 
@@ -902,6 +921,14 @@ Area and power estimate: about 70 flops, at the default parameters. Flops hold t
 - A request that comes late in the low phase gets its full SDA setup time.
 - Loss and end of the high time in the same cycle: the loss wins.
 - In Ultra Fast-mode the filtered lines are ignored and no loss is possible.
+
+**Behavior fixed while the RTL was written (TOP DEC-020):**
+
+- **Operations.** Code 5 releases SCL and SDA without a check of SDA; it is used by the recovery.
+- **Error bit 3.** It reports that a START was not possible. A START or STOP that another device disturbs counts as a lost arbitration.
+- **Extend time-out.** Both lines are released at once and no STOP is sent. `o_ctrl_rls` tells the pad stage that the frame has ended.
+- **Long low** ends at once when `low_max` = 0.
+- **SCL falls during a START hold time.** The engine goes on with the low phase.
 
 ## 12. Verification notes
 

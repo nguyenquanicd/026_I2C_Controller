@@ -2,9 +2,9 @@
 
 ## IP overview and status
 
-Inter-Integrated Circuit (I2C) controller with APB control, master/slave logic, DMA crossing, RTL, and verification collateral.
+I2C controller and target with an APB4 register interface: Standard-mode to Fast-mode Plus, High-speed, Ultra Fast-mode, SMBus functions, wake-up without a core clock, DMA requests and optional parity.
 
-**Status:** Inventory: 11 RTL source file(s), 1 specification/reference artifact(s), and 355 verification file(s) are present. Functional, lint, CDC/RDC, formal, and synthesis status was not rerun or re-certified by this directory reorganization.
+**Status:** `rtl/` holds version 2.0, written from `spec/VLSIT_I2C_CONTROLLER_HDS/`. It is a new design with a new register map; the older RTL is in the git history. The simulation in `verification/env/i2c_v2/` passes in six configurations (2026-12-25); see `verification/docs/dv_spec.md` for the results and the gaps. No timing analysis, CDC or RDC tool run, formal proof or coverage measurement has been done. Open items are in `spec/VLSIT_I2C_CONTROLLER_BUG_REPORT.md`. The other files in `verification/` and `review/rtl_ip_report.md` belong to the older design.
 
 ## Standard directory structure
 
@@ -38,9 +38,9 @@ Inter-Integrated Circuit (I2C) controller with APB control, master/slave logic, 
 
 ## Tổng quan IP và trạng thái
 
-Inter-Integrated Circuit (I2C) controller with APB control, master/slave logic, DMA crossing, RTL, and verification collateral.
+Bộ điều khiển và target I2C với giao tiếp thanh ghi APB4: Standard-mode đến Fast-mode Plus, High-speed, Ultra Fast-mode, chức năng SMBus, đánh thức khi không có clock lõi, yêu cầu DMA và parity tùy chọn.
 
-**Trạng thái:** Inventory: 11 RTL source file(s), 1 specification/reference artifact(s), and 355 verification file(s) are present. Functional, lint, CDC/RDC, formal, and synthesis status was not rerun or re-certified by this directory reorganization.
+**Trạng thái:** `rtl/` là phiên bản 2.0, viết theo `spec/VLSIT_I2C_CONTROLLER_HDS/`. Đây là thiết kế mới với bản đồ thanh ghi mới; RTL cũ nằm trong lịch sử git. Mô phỏng trong `verification/env/i2c_v2/` đạt ở sáu cấu hình (2026-12-25); kết quả và phần còn thiếu nằm trong `verification/docs/dv_spec.md`. Chưa chạy phân tích timing, công cụ CDC/RDC, formal và chưa đo coverage. Các mục còn mở nằm trong `spec/VLSIT_I2C_CONTROLLER_BUG_REPORT.md`. Các tệp khác trong `verification/` và `review/rtl_ip_report.md` thuộc thiết kế cũ.
 
 ## Cấu trúc thư mục chuẩn
 

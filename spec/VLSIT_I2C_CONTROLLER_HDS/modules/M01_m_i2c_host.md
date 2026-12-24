@@ -6,7 +6,7 @@ revision: "0.1"
 
 # M01. m_i2c_host module specification
 
-This file is one part of the IP specification. The [TOP specification](../VLSIT_I2C_CONTROLLER_HDS.md) holds the requirements, registers and targets of the whole IP and has priority. No RTL exists yet.
+This file is one part of the IP specification. The [TOP specification](../VLSIT_I2C_CONTROLLER_HDS.md) holds the requirements, registers and targets of the whole IP and has priority. The RTL is `rtl/m_i2c_host.sv`.
 
 ## 1. Overview
 
@@ -32,8 +32,8 @@ This file is one part of the IP specification. The [TOP specification](../VLSIT_
 
 | Function ID | Function | Trigger | Observable result | Latency (cycles) | Requirement |
 |---|---|---|---|---|---|
-| MFN-01 | Queue write by software | `i_reg_wr_en` with a port address | Word in the queue, level + 1 | 2 | REQ-FUNC-001 |
-| MFN-02 | Queue read by software | `i_reg_rd_en` with a port address | Next word at `o_queue_rdata`, level - 1 | 2 | REQ-FUNC-001 |
+| MFN-01 | Queue write by software | `i_reg_wr_en` with a port address | Word in the queue, level + 1 | 3; 7 to the engine | REQ-FUNC-001 |
+| MFN-02 | Queue read by software | `i_reg_rd_en` with a port address | Next word at the read port, level - 1 | 3 | REQ-FUNC-001 |
 | MFN-03 | Threshold and DMA request | Level passes the threshold | `o_dma_*_req` = 1 | 2 | REQ-IF-004 |
 | MFN-04 | Interrupt | Event pulse, level or injection | Raw bit, then output | 2 | REQ-IF-003 |
 | MFN-05 | Queue parity check | Word leaves a queue | Error flag with the word, event | 1 | REQ-SAFE-002 |
@@ -381,14 +381,14 @@ The port groups are listed in section 5.2.
       "name": "Register events",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_reg_wr_en, i_reg_wr_addr, i_reg_rd_en, i_reg_rd_addr, i_queue_wdata"
+      "signals": "in: i_reg_wr_en, i_reg_wr_addr, i_reg_rd_en, i_reg_rd_addr, i_cmd_wdata, i_tx_wdata, i_t_tx_wdata"
     },
     {
       "id": "ACT",
       "name": "Actions",
       "category": "Port",
       "active": "This module",
-      "signals": "out: o_ctrl_act, o_tgt_act"
+      "signals": "out: o_ctrl_run, o_tgt_run, o_ctrl_on, o_tgt_on"
     },
     {
       "id": "QWR",
@@ -402,7 +402,7 @@ The port groups are listed in section 5.2.
       "name": "Read ports",
       "category": "Port",
       "active": "This module",
-      "signals": "out: o_queue_rdata"
+      "signals": "out: o_resp_rdata, o_rx_rdata, o_t_rx_rdata"
     },
     {
       "id": "QRD",
@@ -416,21 +416,21 @@ The port groups are listed in section 5.2.
       "name": "Fields",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_cfg_host"
+      "signals": "in: i_cfg_*, i_prot_data"
     },
     {
       "id": "EVT",
       "name": "Events",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_ctrl_event, i_tgt_event, i_arp_load, i_sts_pad"
+      "signals": "in: i_ev_*, i_tgt_event, i_arp_load, i_alert_n"
     },
     {
       "id": "INT",
       "name": "Interrupts, status",
       "category": "Port",
       "active": "This module",
-      "signals": "out: o_int_ctrl, o_int_tgt, o_int_safe, o_sts_host"
+      "signals": "out: o_int_ctrl, o_int_tgt, o_int_safe, o_irq_sts, o_t_irq_sts, o_s_irq_sts"
     },
     {
       "id": "DMA",
@@ -459,60 +459,108 @@ The port groups are listed in section 5.2.
 | `i_reg_wr_addr` | input | 16 | data, valid with reg_wr_en | CLK-CORE | 0 | Address of the written register | u_csr `o_reg_wr_addr` |
 | `i_reg_rd_en` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | A register was read over APB | u_csr `o_reg_rd_en` |
 | `i_reg_rd_addr` | input | 16 | data, valid with reg_rd_en | CLK-CORE | 0 | Address of the read register | u_csr `o_reg_rd_addr` |
-| `i_cfg_host` | input | Fields | static | CLK-CORE | Workbook | Thresholds, DMA and interrupt enables, injection, and all fields under parity | u_csr `o_cfg_host` |
-| `i_queue_wdata` | input | Fields | data, valid with reg_wr_en | CLK-CORE | 0 | Fields of the three write ports | u_csr `o_queue_wdata` |
-| `o_sts_host` | output | Fields | level | CLK-CORE | 0 | Levels, interrupt bits, hardware loads of section 11.3 | u_csr `i_sts_host` |
-| `o_queue_rdata` | output | 3 x 32 | data, valid when the queue is not empty | CLK-CORE | 0 | First word of the three read ports | u_csr `i_queue_rdata` |
+| `i_cmd_wdata` | input | 32 | data | CLK-CORE | 0 | Queue ports of software | Joined in the top |
+| `i_tx_wdata` | input | 32 | data | CLK-CORE | 0 | Queue ports of software | u_csr `o_i2c_tx_wdata` |
+| `i_t_tx_wdata` | input | 9 | data | CLK-CORE | 0 | Queue ports of software | Joined in the top |
+| `o_resp_rdata` | output | 29 | data | CLK-CORE | 0 | Queue ports of software | `w_resp_rdata` in the top |
+| `o_rx_rdata` | output | 32 | data | CLK-CORE | 0 | Queue ports of software | u_csr `i_i2c_rx_rdata` |
+| `o_t_rx_rdata` | output | 16 | data | CLK-CORE | 0 | Queue ports of software | `w_t_rx_rdata` in the top |
+| `i_que_clr` | input | 6 | level | CLK-CORE | 0 | Queue clears in the order command, response, transmit, receive, target transmit, receive | Joined in the top |
+| `o_done_que_clr` | output | 6 | pulse, 1 cycle | CLK-CORE | 0 | Queue clears in the order command, response, transmit, receive, target transmit, receive | `w_done_que_clr` in the top |
+| `o_que_lvl` | output | 6 x 8 | data | CLK-CORE | 0 | Number of words in each queue, in the order of i_que_clr | `w_que_lvl` in the top |
 | `o_cmd_valid` | output | 1 | level | CLK-CORE | 0 | A command is at the head of the queue | u_ctrl_cmd `i_cmd_valid` |
 | `o_cmd_data` | output | 32 | data, valid with cmd_valid | CLK-CORE | 0 | Command word | u_ctrl_cmd `i_cmd_data` |
-| `o_tx_valid` | output | 1 | level | CLK-CORE | 0 | A transmit word is available | u_ctrl_cmd `i_tx_valid` |
-| `o_tx_data` | output | 32 + 1 | data, valid with tx_valid | CLK-CORE | 0 | Transmit word and its parity error flag | u_ctrl_cmd `i_tx_data` |
-| `o_rx_ready` | output | 1 | level | CLK-CORE | 1 | The receive queue has space | u_ctrl_cmd `i_rx_ready` |
-| `o_resp_ready` | output | 1 | level | CLK-CORE | 1 | The response queue has space | u_ctrl_cmd `i_resp_ready` |
-| `o_ctrl_act` | output | 5 | pulse, 1 cycle each | CLK-CORE | 0 | Abort, resume, recover, long low, fault injection | u_ctrl_cmd `i_ctrl_act` |
+| `o_cmd_perr` | output | 1 | level | CLK-CORE | 0 | Parity error of the command word | u_ctrl_cmd `i_cmd_perr` |
 | `i_cmd_ready` | input | 1 | level | CLK-CORE | 0 | Takes the command | u_ctrl_cmd `o_cmd_ready` |
+| `o_tx_valid` | output | 1 | level | CLK-CORE | 0 | A transmit word is available | u_ctrl_cmd `i_tx_valid` |
+| `o_tx_data` | output | 32 | data, valid with tx_valid | CLK-CORE | 0 | Transmit word | u_ctrl_cmd `i_tx_data` |
+| `o_tx_perr` | output | 1 | level | CLK-CORE | 0 | Parity error of the transmit word | u_ctrl_cmd `i_tx_perr` |
 | `i_tx_ready` | input | 1 | level | CLK-CORE | 0 | Takes the transmit word | u_ctrl_cmd `o_tx_ready` |
 | `i_rx_valid` | input | 1 | level | CLK-CORE | 0 | A received word is offered | u_ctrl_cmd `o_rx_valid` |
 | `i_rx_data` | input | 32 | data, valid with rx_valid | CLK-CORE | 0 | Received word | u_ctrl_cmd `o_rx_data` |
+| `o_rx_ready` | output | 1 | level | CLK-CORE | 1 | The receive queue has space | u_ctrl_cmd `i_rx_ready` |
 | `i_resp_valid` | input | 1 | level | CLK-CORE | 0 | A response is offered | u_ctrl_cmd `o_resp_valid` |
 | `i_resp_data` | input | 28 | data, valid with resp_valid | CLK-CORE | 0 | Count, command number and error code | u_ctrl_cmd `o_resp_data` |
-| `i_ctrl_event` | input | 8 + 4 | pulse, 1 cycle each; state is a level | CLK-CORE | 0 | Events of the controller interrupt set and the state for status | u_ctrl_cmd `o_ctrl_event` |
+| `o_resp_ready` | output | 1 | level | CLK-CORE | 1 | The response queue has space | u_ctrl_cmd `i_resp_ready` |
 | `o_t_tx_valid` | output | 1 | level | CLK-CORE | 0 | A target transmit byte is available | u_tgt `i_t_tx_valid` |
-| `o_t_tx_data` | output | 9 + 1 | data, valid with t_tx_valid | CLK-CORE | 0 | Byte, last flag and parity error flag | u_tgt `i_t_tx_data` |
-| `o_t_rx_ready` | output | 1 | level | CLK-CORE | 1 | The target receive queue has space | u_tgt `i_t_rx_ready` |
-| `o_tgt_act` | output | 6 | pulse, 1 cycle each | CLK-CORE | 0 | Acknowledge decision and value, arm, disarm, alert request, fault injection | u_tgt `i_tgt_act` |
+| `o_t_tx_data` | output | 9 | data, valid with t_tx_valid | CLK-CORE | 0 | Byte and last flag | u_tgt `i_t_tx_data` |
+| `o_t_tx_perr` | output | 1 | level | CLK-CORE | 0 | Parity error of the target transmit entry | u_tgt `i_t_tx_perr` |
 | `i_t_tx_ready` | input | 1 | level | CLK-CORE | 0 | Takes the byte | u_tgt `o_t_tx_ready` |
+| `i_t_tx_flush` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Target engine side of the queues | u_tgt `o_t_tx_flush` |
 | `i_t_rx_valid` | input | 1 | level | CLK-CORE | 0 | An entry is offered | u_tgt `o_t_rx_valid` |
 | `i_t_rx_data` | input | 15 | data, valid with t_rx_valid | CLK-CORE | 0 | Source, kind and byte | u_tgt `o_t_rx_data` |
-| `i_tgt_event` | input | 14 + 12 | pulse, 1 cycle each; status is a level | CLK-CORE | 0 | Events of the target interrupt set and the status fields | u_tgt `o_tgt_event` |
-| `i_arp_load` | input | Fields | pulse with data | CLK-CORE | 0 | New values of `i2c_t_addr` entry 0 and `i2c_arp` | u_tgt `o_arp_load` |
-| `i_sts_pad` | input | 4 | level | CLK-CORE | 0xE | SCL, SDA, alert line and bus busy | u_pad `o_sts_pad` |
-| `o_dma_tx_req` | output | 1 | Level | CLK-CORE | 0 | Controller transmit queue needs data | Parent port |
-| `o_dma_rx_req` | output | 1 | Level | CLK-CORE | 0 | Controller receive queue holds data | Parent port |
-| `o_dma_tgt_tx_req` | output | 1 | Level | CLK-CORE | 0 | Target transmit queue needs data | Parent port |
-| `o_dma_tgt_rx_req` | output | 1 | Level | CLK-CORE | 0 | Target receive queue holds entries | Parent port |
-| `i_dma_tx_ack` | input | 1 | Pulse, 1 cycle | CLK-CORE | 0 | The transmit burst is written | Parent port |
-| `i_dma_rx_ack` | input | 1 | Pulse, 1 cycle | CLK-CORE | 0 | The receive burst is read | Parent port |
-| `i_dma_tgt_tx_ack` | input | 1 | Pulse, 1 cycle | CLK-CORE | 0 | The target transmit burst is written | Parent port |
-| `i_dma_tgt_rx_ack` | input | 1 | Pulse, 1 cycle | CLK-CORE | 0 | The target receive burst is read | Parent port |
+| `o_t_rx_ready` | output | 1 | level | CLK-CORE | 1 | The target receive queue has space | u_tgt `i_t_rx_ready` |
+| `i_cfg_ctrl_en` | input | 1 | static | CLK-CORE | Workbook | Role enables: the register bits, their hardware loads and the enables of engines and pads | u_csr `o_i2c_config_ctrl_en` |
+| `i_ctrl_active` | input | 1 | level | CLK-CORE | 0 | Role enables: the register bits, their hardware loads and the enables of engines and pads | u_ctrl_cmd `o_ctrl_active`, u_tgt `i_ctrl_active` |
+| `o_ctrl_en_we` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Role enables: the register bits, their hardware loads and the enables of engines and pads | u_csr `i_hw_we_i2c_config_ctrl_en` |
+| `o_ctrl_en_wdata` | output | 1 | data | CLK-CORE | 0 | Role enables: the register bits, their hardware loads and the enables of engines and pads | u_csr `i_hw_wdata_i2c_config_ctrl_en` |
+| `o_ctrl_run` | output | 1 | level | CLK-CORE | 0 | Role enables: the register bits, their hardware loads and the enables of engines and pads | u_ctrl_cmd `i_cfg_run` |
+| `o_ctrl_on` | output | 1 | level | CLK-CORE | 0 | Role enables: the register bits, their hardware loads and the enables of engines and pads | u_pad `i_cfg_ctrl_en` |
+| `i_cfg_tgt_en` | input | 1 | static | CLK-CORE | Workbook | Role enables: the register bits, their hardware loads and the enables of engines and pads | u_csr `o_i2c_config_tgt_en` |
+| `i_tgt_active` | input | 1 | level | CLK-CORE | 0 | Role enables: the register bits, their hardware loads and the enables of engines and pads | u_tgt `o_tgt_active` |
+| `o_tgt_en_we` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Role enables: the register bits, their hardware loads and the enables of engines and pads | u_csr `i_hw_we_i2c_config_tgt_en` |
+| `o_tgt_en_wdata` | output | 1 | data | CLK-CORE | 0 | Role enables: the register bits, their hardware loads and the enables of engines and pads | u_csr `i_hw_wdata_i2c_config_tgt_en` |
+| `o_tgt_run` | output | 1 | level | CLK-CORE | 0 | Role enables: the register bits, their hardware loads and the enables of engines and pads | u_tgt `i_cfg_run` |
+| `o_tgt_on` | output | 1 | level | CLK-CORE | 0 | Role enables: the register bits, their hardware loads and the enables of engines and pads | u_pad `i_cfg_tgt_en` |
+| `i_arp_load` | input | 1 | pulse with data | CLK-CORE | 0 | New values of `i2c_t_addr` entry 0 and `i2c_arp` | u_tgt `o_arp_load` |
+| `o_arp_we` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Load of the address resolution result | u_csr `i_hw_we_i2c_arp_av`, u_csr `i_hw_we_i2c_arp_ar`, u_tgt `i_arp_load_ack` |
+| `i_prot_data` | input | 31 x 32 | data | CLK-CORE | Workbook | Protected registers, one word for each register in the order of f_prot_addr | `w_prot_data` in the top |
+| `i_inj_que` | input | 1 | level, until its done pulse | CLK-CORE | 0 | Fault injection that acts in this module | u_csr `o_i2c_inj_inj_que` |
+| `i_inj_reg` | input | 1 | level, until its done pulse | CLK-CORE | 0 | Fault injection that acts in this module | u_csr `o_i2c_inj_inj_reg` |
+| `o_done_inj_que` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Fault injection that acts in this module | u_csr `i_hw_we_i2c_inj_inj_que` |
+| `o_done_inj_reg` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Fault injection that acts in this module | u_csr `i_hw_we_i2c_inj_inj_reg` |
+| `i_cfg_resp_thr` | input | 5 | static | CLK-CORE | Workbook | Thresholds and DMA | u_csr `o_i2c_thr_resp_thr` |
+| `i_cfg_tx_thr` | input | 7 | static | CLK-CORE | Workbook | Thresholds and DMA | u_csr `o_i2c_thr_tx_thr` |
+| `i_cfg_rx_thr` | input | 7 | static | CLK-CORE | Workbook | Thresholds and DMA | u_csr `o_i2c_thr_rx_thr` |
+| `i_cfg_t_tx_thr` | input | 7 | static | CLK-CORE | Workbook | Thresholds and DMA | u_csr `o_i2c_t_thr_t_tx_thr` |
+| `i_cfg_t_rx_thr` | input | 7 | static | CLK-CORE | Workbook | Thresholds and DMA | u_csr `o_i2c_t_thr_t_rx_thr` |
+| `i_cfg_dma_en` | input | 4 | static | CLK-CORE | Workbook | Thresholds and DMA | Joined in the top |
+| `i_dma_ack` | input | 4 | level | CLK-CORE | 0 | Thresholds and DMA | Joined in the top |
+| `o_dma_req` | output | 4 | level | CLK-CORE | 0 | Thresholds and DMA | Joined in the top |
+| `i_ev_resp_err` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Events of the engines, of the pad stage and of the APB parity check | u_ctrl_cmd `o_ev_resp_err` |
+| `i_ev_arb_lost` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Events of the engines, of the pad stage and of the APB parity check | u_ctrl_cmd `o_ev_arb_lost` |
+| `i_ev_low_to` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Events of the engines, of the pad stage and of the APB parity check | u_ctrl_cmd `o_ev_low_to` |
+| `i_ev_ext_to` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Events of the engines, of the pad stage and of the APB parity check | u_ctrl_cmd `o_ev_ext_to` |
+| `i_ev_rec_done` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Events of the engines, of the pad stage and of the APB parity check | u_ctrl_cmd `o_ev_rec_done` |
+| `i_ev_rec_fail` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Events of the engines, of the pad stage and of the APB parity check | u_ctrl_cmd `o_ev_rec_fail` |
+| `i_ev_abort_done` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Events of the engines, of the pad stage and of the APB parity check | u_csr `i_hw_we_i2c_ctrl_act_abort`, u_ctrl_cmd `o_done_abort` |
+| `i_alert_n` | input | 1 | level | CLK-CORE | 1 | Events of the engines, of the pad stage and of the APB parity check | `w_sts_pad[1]` in the top |
+| `i_tgt_event` | input | 16 | pulse, 1 cycle each; status is a level | CLK-CORE | 0 | Events of the target interrupt set and the status fields | u_tgt `o_tgt_event` |
+| `i_ev_apb_par` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Events of the engines, of the pad stage and of the APB parity check | u_apb_event `o_event_dst` |
+| `i_fsm_err` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Events of the engines, of the pad stage and of the APB parity check | Joined in the top |
+| `i_irq_raw` | input | 14 | level | CLK-CORE | 0 | Interrupt causes: raw bits, enables and injections of the register block, and the set pulses | `w_irq_raw` in the top |
+| `i_irq_en` | input | 14 | level | CLK-CORE | 0 | Interrupt causes: raw bits, enables and injections of the register block, and the set pulses | `w_irq_en` in the top |
+| `i_irq_inj` | input | 14 | level | CLK-CORE | 0 | Interrupt causes: raw bits, enables and injections of the register block, and the set pulses | `w_irq_inj` in the top |
+| `o_irq_set` | output | 14 | pulse, 1 cycle | CLK-CORE | 0 | Interrupt causes: raw bits, enables and injections of the register block, and the set pulses | `w_irq_set` in the top |
+| `o_irq_sts` | output | 14 | level | CLK-CORE | 0 | Interrupt causes: raw bits, enables and injections of the register block, and the set pulses | `w_irq_sts` in the top |
+| `i_t_irq_raw` | input | 16 | level | CLK-CORE | 0 | Interrupt causes: raw bits, enables and injections of the register block, and the set pulses | `w_t_irq_raw` in the top |
+| `i_t_irq_en` | input | 16 | level | CLK-CORE | 0 | Interrupt causes: raw bits, enables and injections of the register block, and the set pulses | `w_t_irq_en` in the top |
+| `i_t_irq_inj` | input | 16 | level | CLK-CORE | 0 | Interrupt causes: raw bits, enables and injections of the register block, and the set pulses | `w_t_irq_inj` in the top |
+| `o_t_irq_set` | output | 16 | pulse, 1 cycle | CLK-CORE | 0 | Interrupt causes: raw bits, enables and injections of the register block, and the set pulses | `w_t_irq_set` in the top |
+| `o_t_irq_sts` | output | 16 | level | CLK-CORE | 0 | Interrupt causes: raw bits, enables and injections of the register block, and the set pulses | `w_t_irq_sts` in the top |
+| `i_s_irq_raw` | input | 4 | level | CLK-CORE | 0 | Interrupt causes: raw bits, enables and injections of the register block, and the set pulses | `w_s_irq_raw` in the top |
+| `i_s_irq_en` | input | 4 | level | CLK-CORE | 0 | Interrupt causes: raw bits, enables and injections of the register block, and the set pulses | `w_s_irq_en` in the top |
+| `i_s_irq_inj` | input | 4 | level | CLK-CORE | 0 | Interrupt causes: raw bits, enables and injections of the register block, and the set pulses | `w_s_irq_inj` in the top |
+| `o_s_irq_set` | output | 4 | pulse, 1 cycle | CLK-CORE | 0 | Interrupt causes: raw bits, enables and injections of the register block, and the set pulses | `w_s_irq_set` in the top |
+| `o_s_irq_sts` | output | 4 | level | CLK-CORE | 0 | Interrupt causes: raw bits, enables and injections of the register block, and the set pulses | `w_s_irq_sts` in the top |
 | `o_int_ctrl` | output | 1 | Level | CLK-CORE | 0 | Interrupt of the controller role | Parent port |
 | `o_int_tgt` | output | 1 | Level | CLK-CORE | 0 | Interrupt of the target role | Parent port |
 | `o_int_safe` | output | 1 | Level | CLK-CORE | 0 | Interrupt of the fault detection | Parent port |
 
-"Fields" means one port for each register field, with the width given in the workbook.
+The table was made from the ports of the RTL file. Ports of one group have the function text of the group.
 
 ### 5.2 Interface groups and protocol
 
 | Group | Ports | Active side | Protocol |
 |---|---|---|---|
-| REG, Register events | `i_reg_wr_en`, `i_reg_wr_addr`, `i_reg_rd_en`, `i_reg_rd_addr`, `i_queue_wdata` | Peer | One-cycle events of the generated block. No back-pressure |
-| ACT, Actions | `o_ctrl_act`, `o_tgt_act` | This module | One-cycle pulses |
+| REG, Register events | `i_reg_wr_en`, `i_reg_wr_addr`, `i_reg_rd_en`, `i_reg_rd_addr`, `i_cmd_wdata`, `i_tx_wdata`, `i_t_tx_wdata` | Peer | One-cycle events of the generated block. No back-pressure |
+| ACT, Actions | `o_ctrl_run`, `o_tgt_run`, `o_ctrl_on`, `o_tgt_on` | This module | Levels. The requests of `i2c_ctrl_act` go from the register block directly to the engines |
 | QWR, Writes of engines | `i_rx_valid`, `i_rx_data`, `o_rx_ready`, `i_resp_valid`, `i_resp_data`, `o_resp_ready`, `i_t_rx_valid`, `i_t_rx_data`, `o_t_rx_ready` | Peer | Valid and ready. A word moves when both are 1 |
-| RDAT, Read ports | `o_queue_rdata` | This module | The first word is stable until its read event |
+| RDAT, Read ports | `o_resp_rdata`, `o_rx_rdata`, `o_t_rx_rdata` | This module | The first word is stable until its read event |
 | QRD, Reads of engines | `o_cmd_valid`, `o_cmd_data`, `i_cmd_ready`, `o_tx_valid`, `o_tx_data`, `i_tx_ready`, `o_t_tx_valid`, `o_t_tx_data`, `i_t_tx_ready` | This module | Valid and ready. A word moves when both are 1 |
-| CFG, Fields | `i_cfg_host` | Peer | Quasi-static |
-| EVT, Events | `i_ctrl_event`, `i_tgt_event`, `i_arp_load`, `i_sts_pad` | Peer | One-cycle pulses; `i_sts_pad` is a level |
-| INT, Interrupts, status | `o_int_ctrl`, `o_int_tgt`, `o_int_safe`, `o_sts_host` | This module | Level, TOP section 6.4 |
+| CFG, Fields | `i_cfg_*`, `i_prot_data` | Peer | Quasi-static |
+| EVT, Events | `i_ev_*`, `i_tgt_event`, `i_arp_load`, `i_alert_n` | Peer | One-cycle pulses; `i_alert_n` and `i_arp_load` are levels |
+| INT, Interrupts, status | `o_int_ctrl`, `o_int_tgt`, `o_int_safe`, `o_irq_sts`, `o_t_irq_sts`, `o_s_irq_sts` | This module | Level, TOP section 6.4 |
 | DMA, DMA handshake | `o_dma_tx_req`, `o_dma_rx_req`, `o_dma_tgt_tx_req`, `o_dma_tgt_rx_req`, `i_dma_tx_ack`, `i_dma_rx_ack`, `i_dma_tgt_tx_ack`, `i_dma_tgt_rx_ack` | This module | Request held until the acknowledge |
 
 ## 6. Parameters
@@ -539,7 +587,7 @@ Figures with a WF number belong to the TOP specification.
 
 | WF ID | Function | Scenario | Signals | Figure |
 |---|---|---|---|---|
-| MWF-01 | MFN-01, MFN-02 | success: a word goes from the APB port to the engine | i_clk_core, i_reg_wr_en, i_queue_wdata, w_push, level, o_tx_valid, o_tx_data, i_tx_ready | [MWF-01](figures/i2c_host_wf_port.svg) |
+| MWF-01 | MFN-01, MFN-02 | success: a word goes from the APB port to the engine | i_clk_core, i_reg_wr_en, i_tx_wdata, reg_push_dly, level, o_tx_valid, o_tx_data, i_tx_ready | [MWF-01](figures/i2c_host_wf_port.svg) |
 | MWF-02 | MFN-04, MFN-06 | success; corner: event and clear together; error: register fault: raw bits, enables and the two outputs | i_clk_core, event pulse, software clear, raw bit, o_int_ctrl, flipped register bit, parity flop, s_reg_par, o_int_safe | [MWF-02](figures/i2c_host_wf_irq.svg) |
 | WF-024 | MFN-03 | TOP section 10.3: DMA fills the transmit queue | i_clk_core, fill level, o_dma_tx_req, i_dma_tx_ack, write to i2c_tx | [WF-024](../figures/i2c_wf_dma.svg) |
 | WF-025 | MFN-05 | TOP section 10.3: parity error of a transmit word | i_clk_core, i_tx_valid, parity check, command engine, o_resp_valid, err field, s_que_par raw bit, o_int_safe | [WF-025](../figures/i2c_wf_queue_parity.svg) |
@@ -553,18 +601,18 @@ Figures with a WF number belong to the TOP specification.
    "Clock",
    {
     "name": "i_clk_core",
-    "wave": "p........."
+    "wave": "p............."
    }
   ],
   [
    "Register",
    {
     "name": "i_reg_wr_en",
-    "wave": "010......."
+    "wave": "010..........."
    },
    {
-    "name": "i_queue_wdata",
-    "wave": "x=.x......",
+    "name": "i_tx_wdata",
+    "wave": "x=.x..........",
     "data": [
      "W0"
     ]
@@ -573,12 +621,12 @@ Figures with a WF number belong to the TOP specification.
   [
    "Queue",
    {
-    "name": "w_push",
-    "wave": "0.10......"
+    "name": "reg_push_dly",
+    "wave": "0..10........."
    },
    {
     "name": "level",
-    "wave": "=..=....=.",
+    "wave": "=...=.......=.",
     "data": [
      "0",
      "1",
@@ -587,18 +635,18 @@ Figures with a WF number belong to the TOP specification.
    },
    {
     "name": "o_tx_valid",
-    "wave": "0....1..0."
+    "wave": "0.......1..0.."
    },
    {
     "name": "o_tx_data",
-    "wave": "x....=..x.",
+    "wave": "x.......=..x..",
     "data": [
      "W0"
     ]
    },
    {
     "name": "i_tx_ready",
-    "wave": "0......10."
+    "wave": "0.........10.."
    }
   ]
  ],
@@ -606,7 +654,7 @@ Figures with a WF number belong to the TOP specification.
   "text": "MWF-01: a word goes from the APB port to the engine"
  },
  "foot": {
-  "text": "One cell is one clock cycle."
+  "text": "One cell is one clock cycle. The cycles are those of the RTL."
  },
  "config": {
   "hscale": 1
@@ -694,7 +742,7 @@ Figures with a WF number belong to the TOP specification.
 |---|---|---|---|---|
 | CLK-CORE | 600 MHz | 15 gates | Protected registers to the parity event, DP-006: 18 levels in one step, about 9 after the split, counted from the structure | One flop for each register, then an OR tree |
 
-Area and power estimate: about 330 flops and the 4000 flops of the queues, at the default parameters. Flops hold their value when their block is idle. Nothing has been synthesized.
+Area and power estimate: about 330 flops and the 4000 flops of the queues, at the default parameters. Flops hold their value when their block is idle. The measured gate depth is in TOP section 13.2.
 
 ## 11. Reset, errors and corner cases
 
@@ -705,12 +753,25 @@ Area and power estimate: about 330 flops and the 4000 flops of the queues, at th
 - An acknowledge without a request is ignored.
 - An injected queue fault flips one stored bit of the next word that is written.
 
+**Behavior fixed while the RTL was written (TOP DEC-018):**
+
+- **Write path.** A write to a queue port is stored for one cycle before it enters the library queue. The level changes 3 cycles after `i_reg_wr_en`, and the word is at the output 7 cycles after it.
+- **Output stage.** It is filled only when it is empty, with one cycle for the parity check, so two reads of one queue are at least 4 cycles apart.
+- **Size.** A queue holds exactly its depth, with the output stage included.
+- **Read by software.** A read removes a word only when a word was valid in the cycle of the read.
+- **Full port during a clear.** A write to a full queue in the cycle of a clear is dropped and sets `que_ovf`.
+- **Not built queues** report full and empty at all times.
+- **Queue parity event.** It comes once for each wrong word, also when an engine refuses the word.
+- **Hardware loads** wait for a cycle without a register write, and are repeated until they are done.
+- **DMA.** A request falls when its enable is turned off.
+- **Fault injection.** `inj_reg` changes one bit of the compared copy of a timing register.
+
 ## 12. Verification notes
 
 | Item | Method | Check |
 |---|---|---|
 | MFN-01 | Simulation: TEST-001 | `i_reg_wr_en` with a port address: word in the queue, level + 1 |
-| MFN-02 | Simulation: TEST-001 | `i_reg_rd_en` with a port address: next word at `o_queue_rdata`, level - 1 |
+| MFN-02 | Simulation: TEST-001 | `i_reg_rd_en` with a port address: next word at the read port, level - 1 |
 | MFN-03 | Simulation: TEST-019 | Level passes the threshold: `o_dma_*_req` = 1 |
 | MFN-04 | Simulation: TEST-018 | Event pulse, level or injection: raw bit, then output |
 | MFN-05 | Simulation: TEST-025 | Word leaves a queue: error flag with the word, event |
