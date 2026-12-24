@@ -351,7 +351,7 @@
       "name": "Settings",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_cfg_pad"
+      "signals": "in: i_cfg_*"
     },
     {
       "id": "LINE",

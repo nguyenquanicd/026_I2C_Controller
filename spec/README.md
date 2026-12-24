@@ -8,7 +8,8 @@ README này dẫn tới các tài liệu đặc tả chính và giải thích ch
 
 ## Key specification documents / Tài liệu đặc tả chính
 
-- [VLSIT_I2C_CONTROLLER_HDS/VLSIT_I2C_CONTROLLER_HDS.md](VLSIT_I2C_CONTROLLER_HDS/VLSIT_I2C_CONTROLLER_HDS.md) — Design specification of version 2.0, draft 0.1. It describes a new design; the RTL in `rtl/` is the older design and does not follow it. / Đặc tả thiết kế phiên bản 2.0, bản nháp 0.1. Đây là thiết kế mới; RTL trong `rtl/` là thiết kế cũ và không theo đặc tả này.
+- [VLSIT_I2C_CONTROLLER_HDS/VLSIT_I2C_CONTROLLER_HDS.md](VLSIT_I2C_CONTROLLER_HDS/VLSIT_I2C_CONTROLLER_HDS.md) — Design specification of version 2.0, draft 0.1. The RTL in `rtl/` follows it. / Đặc tả thiết kế phiên bản 2.0, bản nháp 0.1. RTL trong `rtl/` theo đặc tả này.
+- [VLSIT_I2C_CONTROLLER_BUG_REPORT.md](VLSIT_I2C_CONTROLLER_BUG_REPORT.md) — Summary of the bug reports. / Tổng hợp báo cáo lỗi.
 - [VLSIT_I2C_CONTROLLER_HDS/modules/](VLSIT_I2C_CONTROLLER_HDS/modules/) — Six module specifications, M01 to M06. / Sáu đặc tả module, M01 đến M06.
 
 ## CSR and register artifacts / Tài liệu CSR và thanh ghi

@@ -248,7 +248,7 @@
       "name": "Own addresses",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_cfg_addr"
+      "signals": "in: i_cfg_*"
     },
     {
       "id": "BYTE",

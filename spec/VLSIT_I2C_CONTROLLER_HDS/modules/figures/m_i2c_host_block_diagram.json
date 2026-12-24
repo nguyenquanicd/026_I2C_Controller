@@ -318,14 +318,14 @@
       "name": "Register events",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_reg_wr_en, i_reg_wr_addr, i_reg_rd_en, i_reg_rd_addr, i_queue_wdata"
+      "signals": "in: i_reg_wr_en, i_reg_wr_addr, i_reg_rd_en, i_reg_rd_addr, i_cmd_wdata, i_tx_wdata, i_t_tx_wdata"
     },
     {
       "id": "ACT",
       "name": "Actions",
       "category": "Port",
       "active": "This module",
-      "signals": "out: o_ctrl_act, o_tgt_act"
+      "signals": "out: o_ctrl_run, o_tgt_run, o_ctrl_on, o_tgt_on"
     },
     {
       "id": "QWR",
@@ -339,7 +339,7 @@
       "name": "Read ports",
       "category": "Port",
       "active": "This module",
-      "signals": "out: o_queue_rdata"
+      "signals": "out: o_resp_rdata, o_rx_rdata, o_t_rx_rdata"
     },
     {
       "id": "QRD",
@@ -353,21 +353,21 @@
       "name": "Fields",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_cfg_host"
+      "signals": "in: i_cfg_*, i_prot_data"
     },
     {
       "id": "EVT",
       "name": "Events",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_ctrl_event, i_tgt_event, i_arp_load, i_sts_pad"
+      "signals": "in: i_ev_*, i_tgt_event, i_arp_load, i_alert_n"
     },
     {
       "id": "INT",
       "name": "Interrupts, status",
       "category": "Port",
       "active": "This module",
-      "signals": "out: o_int_ctrl, o_int_tgt, o_int_safe, o_sts_host"
+      "signals": "out: o_int_ctrl, o_int_tgt, o_int_safe, o_irq_sts, o_t_irq_sts, o_s_irq_sts"
     },
     {
       "id": "DMA",

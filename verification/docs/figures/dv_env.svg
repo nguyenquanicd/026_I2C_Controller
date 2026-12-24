@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1750" height="680" viewBox="360 380 1750 680" font-family="Arial, Helvetica, sans-serif" font-size="18">
+<rect x="360" y="380" width="1750" height="680" fill="#FFFFFF"/>
+<rect x="570" y="410" width="1290" height="620" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<rect x="610" y="510" width="180" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="700" y="536" text-anchor="middle">tb_i2c_tests</text>
+<text x="700" y="558" text-anchor="middle">(function)</text>
+<rect x="630" y="720" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="700" y="746" text-anchor="middle">apb driver</text>
+<text x="700" y="768" text-anchor="middle">(function)</text>
+<rect x="960" y="720" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1030" y="746" text-anchor="middle">u_dut</text>
+<text x="1030" y="768" text-anchor="middle">(m_i2c_top)</text>
+<rect x="1310" y="720" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1380" y="746" text-anchor="middle">bus model</text>
+<text x="1380" y="768" text-anchor="middle">(function)</text>
+<rect x="1290" y="510" width="180" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1380" y="536" text-anchor="middle">target model</text>
+<text x="1380" y="558" text-anchor="middle">(function)</text>
+<rect x="1270" y="930" width="220" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1380" y="956" text-anchor="middle">controller model</text>
+<text x="1380" y="978" text-anchor="middle">(function)</text>
+<rect x="1660" y="720" width="160" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1740" y="746" text-anchor="middle">bus monitor</text>
+<text x="1740" y="768" text-anchor="middle">(function)</text>
+<rect x="960" y="930" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1030" y="956" text-anchor="middle">tb_i2c_sva</text>
+<text x="1030" y="978" text-anchor="middle">(function)</text>
+<text x="1995" y="746" text-anchor="middle">EXP</text>
+<text x="1995" y="768" text-anchor="middle">observed frames</text>
+<text x="455" y="536" text-anchor="middle">RUN</text>
+<text x="455" y="558" text-anchor="middle">test number</text>
+<text x="1838" y="451" text-anchor="end">I2C testbench environment</text>
+<text x="1838" y="473" text-anchor="end">(tb_i2c_top)</text>
+<text x="738" y="602" text-anchor="middle">CALL</text>
+<text x="795" y="736" text-anchor="middle">APB</text>
+<text x="1140" y="736" text-anchor="middle">PADS</text>
+<text x="1408" y="602" text-anchor="middle">BT</text>
+<text x="1408" y="812" text-anchor="middle">BC</text>
+<text x="1495" y="736" text-anchor="middle">LINES</text>
+<text x="1058" y="812" text-anchor="middle">SV</text>
+<path d="M 1820 750 L 1910 750" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1910,750 1898,756 1898,744" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 520 540 L 610 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="610,540 598,546 598,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 700 570 L 700 720" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="700,720 694,708 706,708" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 770 750 L 960 750" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="960,750 948,756 948,744" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1100 750 L 1310 750" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1310,750 1298,756 1298,744" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1380 570 L 1380 720" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1380,720 1374,708 1386,708" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1380 930 L 1380 780" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1380,780 1386,792 1374,792" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1450 750 L 1660 750" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1660,750 1648,756 1648,744" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1030 780 L 1030 930" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1030,930 1024,918 1036,918" fill="#000000" stroke="#000000" stroke-width="1"/>
+</svg>

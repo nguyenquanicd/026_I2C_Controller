@@ -338,7 +338,7 @@
       "name": "Actions",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_tgt_act"
+      "signals": "in: i_act_*, i_inj_pec"
     },
     {
       "id": "BUSE",

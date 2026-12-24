@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="680" viewBox="370 380 1480 680" font-family="Arial, Helvetica, sans-serif" font-size="18">
+<rect x="370" y="380" width="1480" height="680" fill="#FFFFFF"/>
+<rect x="590" y="410" width="1230" height="620" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<rect x="630" y="510" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="700" y="536" text-anchor="middle">run_i2c</text>
+<text x="700" y="558" text-anchor="middle">(function)</text>
+<rect x="940" y="510" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1010" y="536" text-anchor="middle">tb_i2c_env</text>
+<text x="1010" y="558" text-anchor="middle">(function)</text>
+<rect x="940" y="720" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1010" y="746" text-anchor="middle">u_dut</text>
+<text x="1010" y="768" text-anchor="middle">(m_i2c_top)</text>
+<rect x="1260" y="510" width="160" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1340" y="536" text-anchor="middle">tb_i2c_regs</text>
+<text x="1340" y="558" text-anchor="middle">(function)</text>
+<rect x="1250" y="720" width="180" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1340" y="746" text-anchor="middle">tb_i2c_tests</text>
+<text x="1340" y="768" text-anchor="middle">(function)</text>
+<rect x="1600" y="720" width="180" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1690" y="746" text-anchor="middle">tb_i2c_flips</text>
+<text x="1690" y="768" text-anchor="middle">(function)</text>
+<rect x="1270" y="930" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1340" y="956" text-anchor="middle">tb_i2c_sva</text>
+<text x="1340" y="978" text-anchor="middle">(function)</text>
+<text x="1798" y="451" text-anchor="end">Testbench structure</text>
+<text x="1798" y="473" text-anchor="end">(tb_i2c_top)</text>
+<text x="795" y="526" text-anchor="middle">BLD</text>
+<text x="1048" y="602" text-anchor="middle">INST</text>
+<text x="1100" y="526" text-anchor="middle">I1</text>
+<text x="1368" y="602" text-anchor="middle">I2</text>
+<text x="1450" y="736" text-anchor="middle">I3</text>
+<text x="1368" y="812" text-anchor="middle">I4</text>
+<text x="470" y="536" text-anchor="middle">CLI</text>
+<text x="470" y="558" text-anchor="middle">command line</text>
+<path d="M 540 540 L 630 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="630,540 618,546 618,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 770 540 L 940 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="940,540 928,546 928,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1010 570 L 1010 720" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1010,720 1004,708 1016,708" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1080 540 L 1260 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1260,540 1248,546 1248,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1340 570 L 1340 720" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1340,720 1334,708 1346,708" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1430 750 L 1600 750" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1600,750 1588,756 1588,744" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1340 780 L 1340 930" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1340,930 1334,918 1346,918" fill="#000000" stroke="#000000" stroke-width="1"/>
+</svg>

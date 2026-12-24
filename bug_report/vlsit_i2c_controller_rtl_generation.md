@@ -1,0 +1,317 @@
+# i2c_controller - Bug Report - rtl_generation
+
+| Item | Value |
+|---|---|
+| Document | `bug_report/vlsit_i2c_controller_rtl_generation.md` |
+| IP | i2c_controller |
+| Top module and RTL baseline | `m_i2c_top`, RTL of version 2.0, not committed yet (parent commit 92703df) |
+| Version | 1 |
+| Date | 2026-12-25 |
+| Author | Claude Opus 5.6 |
+| Evidence documents | `verification/docs/dv_spec.md`, `spec/VLSIT_I2C_CONTROLLER_HDS/` |
+
+**How to read this report.** It holds the bugs found by the step `rtl_generation`. Each bug has one table and appears in no other step report. The overall report in the `spec/` folder lists the bugs of all steps with their history. The author fills the analysis rows, writes `Pending` in `Engineer Confirmation` and leaves `Engineer`, `Date` and `Resolution` empty; only the engineer who decides fills them.
+
+Allowed `Engineer Confirmation` values: `Pending` (author), `Fix RTL`, `Fix SDC`, `Fix setup`, `Update document`, `Waive`, `Need more info`.
+
+Allowed `Classification` values: `RTL defect`, `Specification defect`, `Specification ambiguity`, `Constraint defect`, `Testbench defect`, `Tool or flow issue`, `Not a defect`.
+
+Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
+
+## 1. Index
+
+| Bug ID | Title | Severity | Classification | Proposed action | Engineer Confirmation | Status |
+|---|---|---|---|---|---|---|
+| BUG-001 | Direction of a 10-bit address is taken from its second byte | High | RTL defect | Fix RTL | Pending | Fixed - awaiting regression |
+| BUG-002 | A word that arrives just after the read of an empty queue is lost | Critical | RTL defect | Fix RTL | Pending | Fixed - awaiting regression |
+| BUG-003 | The first START after a reset comes up to 16383 core cycles late | Medium | RTL defect | Fix RTL | Pending | Fixed - awaiting regression |
+| BUG-004 | No parity event when the engine refuses the wrong word | High | RTL defect | Fix RTL | Pending | Fixed - awaiting regression |
+| BUG-005 | A 10-bit address is not accepted when software decides late | High | RTL defect | Fix RTL | Pending | Fixed - awaiting regression |
+| BUG-006 | The target waits for ever when the software decision is switched off during the wait | High | RTL defect | Fix RTL | Pending | Fixed - awaiting regression |
+| BUG-007 | Some paths have more than 15 gates between two flops | Medium | RTL defect | Need more info | Pending | Open |
+| BUG-008 | Two texts of the specification disagree about the end of an extend time-out | Low | Specification defect | Update document | Pending | Open |
+| BUG-009 | The generated register block breaks naming and comment rules | Low | Tool or flow issue | Waive | Pending | Open |
+
+## 2. Summary
+
+| Item | Count |
+|---|---|
+| Bugs | 9 |
+| Critical | 1 |
+| High | 4 |
+| Medium | 2 |
+| Low | 2 |
+| Pending confirmation | 9 |
+| Engineer confirmed | 0 |
+| Closed | 0 |
+
+## 3. Bugs
+
+### BUG-001 Direction of a 10-bit address is taken from its second byte
+
+| Field | Value |
+|---|---|
+| ID | BUG-001 |
+| Title | Direction of a 10-bit address is taken from its second byte |
+| Source ID | none |
+| Found on | 2026-12-25 |
+| Level | block |
+| Found by | Test 7 |
+| Testcase | Test 7, configuration fast |
+| Seed | not applicable |
+| Log | `out/fault_7/test_7.log:13`, made by the command of the row Reproduction |
+| Reproduction | `python verification/env/i2c_v2/run_i2c.py --out out --faults 7` puts the defect back into a copy of the RTL and runs the test |
+| Symptom | After the second byte of an own 10-bit address with bit 0 = 1 the target goes into the transmit direction and holds SCL low for ever |
+| Expected | Specification section 10.1 (target engine) and REF-001 section 3.1.11: the second byte holds address bits 7 to 0; the direction is bit 0 of the first byte |
+| Root-cause analysis | The direction was read from bit 0 of the shift register after every address byte. The fix masks it for the second byte: `rtl/m_i2c_tgt.sv:519` |
+| Evidence | With the defect test 7 reports "SCL is held low for ever after ten 2 ack" |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | High: a 10-bit write to an odd address stops the bus |
+| Proposed action | Fix RTL: the change is already in the delivered RTL, because the defect was found before the first delivery; test 7 fails with the defect and passes without it |
+| Conclusion | The target must not read a direction from the second address byte. The fix is one gate |
+| Engineer Confirmation | Pending |
+| Engineer |  |
+| Date |  |
+| Resolution |  |
+| Status | Fixed - awaiting regression |
+
+### BUG-002 A word that arrives just after the read of an empty queue is lost
+
+| Field | Value |
+|---|---|
+| ID | BUG-002 |
+| Title | A word that arrives just after the read of an empty queue is lost |
+| Source ID | none |
+| Found on | 2026-12-25 |
+| Level | block |
+| Found by | Test 18 |
+| Testcase | Test 18, configuration fast |
+| Seed | not applicable |
+| Log | `out/fault_18/test_18.log:13`, made by the command of the row Reproduction |
+| Reproduction | `python verification/env/i2c_v2/run_i2c.py --out out --faults 18` puts the defect back into a copy of the RTL and runs the test |
+| Symptom | A response never appears when software polls `i2c_resp` at the moment the response is stored |
+| Expected | Specification section 11.3: a read removes a word only when the read returned a word |
+| Root-cause analysis | The pop used the valid flag one cycle after the read data were taken. A word that arrived in this cycle was removed unseen. The valid flags of the read cycle are now stored: `rtl/m_i2c_host.sv:565` |
+| Evidence | With the defect test 18 reports "response at a random phase resp valid got 0 want 1" |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | Critical: software waits for ever for a response that was lost |
+| Proposed action | Fix RTL: the change is already in the delivered RTL, because the defect was found before the first delivery; test 18 fails with the defect and passes without it |
+| Conclusion | Read and pop must use the same valid flag. The fix is a 3-bit register |
+| Engineer Confirmation | Pending |
+| Engineer |  |
+| Date |  |
+| Resolution |  |
+| Status | Fixed - awaiting regression |
+
+### BUG-003 The first START after a reset comes up to 16383 core cycles late
+
+| Field | Value |
+|---|---|
+| ID | BUG-003 |
+| Title | The first START after a reset comes up to 16383 core cycles late |
+| Source ID | none |
+| Found on | 2026-12-25 |
+| Level | block |
+| Found by | Test 3 |
+| Testcase | Test 3, configuration fast |
+| Seed | not applicable |
+| Log | `out/fault_20/test_3.log:13`, made by the command of the row Reproduction |
+| Reproduction | `python verification/env/i2c_v2/run_i2c.py --out out --faults 20` puts the defect back into a copy of the RTL and runs the test |
+| Symptom | The first frame starts 164 us after the command at 100 MHz |
+| Expected | Specification section 10.5: a START waits for the bus free time `i2c_tm_sto.buf` |
+| Root-cause analysis | The bus free timer kept its reset value (all ones) because it reloads only while a line is low. It now reloads also while both roles are off: `rtl/m_i2c_pad.sv:313` |
+| Evidence | With the defect test 3 reports "first START after a reset is not late" |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | Medium: one late frame after each reset |
+| Proposed action | Fix RTL: the change is already in the delivered RTL, because the defect was found before the first delivery; test 3 fails with the defect and passes without it |
+| Conclusion | The timer must take the programmed value before the first frame |
+| Engineer Confirmation | Pending |
+| Engineer |  |
+| Date |  |
+| Resolution |  |
+| Status | Fixed - awaiting regression |
+
+### BUG-004 No parity event when the engine refuses the wrong word
+
+| Field | Value |
+|---|---|
+| ID | BUG-004 |
+| Title | No parity event when the engine refuses the wrong word |
+| Source ID | none |
+| Found on | 2026-12-25 |
+| Level | block |
+| Found by | Test 13 |
+| Testcase | Test 13, configuration fast |
+| Seed | not applicable |
+| Log | `out/fault_21/test_13.log:13`, made by the command of the row Reproduction |
+| Reproduction | `python verification/env/i2c_v2/run_i2c.py --out out --faults 21` puts the defect back into a copy of the RTL and runs the test |
+| Symptom | Error 0xB is in the response, but `i2c_s_irq_raw.s_que_par` stays 0 |
+| Expected | Specification section 12: every wrong queue word sets `s_que_par` |
+| Root-cause analysis | The event was made at the pop, and a wrong word is not popped by the engine. It is now made by the check of the output stage, once for each word: `rtl/m_i2c_host.sv:574` |
+| Evidence | With the defect test 13 reports "s_que_par got 0 want 4" |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | High: a safety event is lost |
+| Proposed action | Fix RTL: the change is already in the delivered RTL, because the defect was found before the first delivery; test 13 fails with the defect and passes without it |
+| Conclusion | The event belongs to the check, not to the pop |
+| Engineer Confirmation | Pending |
+| Engineer |  |
+| Date |  |
+| Resolution |  |
+| Status | Fixed - awaiting regression |
+
+### BUG-005 A 10-bit address is not accepted when software decides late
+
+| Field | Value |
+|---|---|
+| ID | BUG-005 |
+| Title | A 10-bit address is not accepted when software decides late |
+| Source ID | none |
+| Found on | 2026-12-25 |
+| Level | block |
+| Found by | Test 8 |
+| Testcase | Test 8, configuration fast |
+| Seed | not applicable |
+| Log | `out/fault_8/test_8.log:13`, made by the command of the row Reproduction |
+| Reproduction | `python verification/env/i2c_v2/run_i2c.py --out out --faults 8` puts the defect back into a copy of the RTL and runs the test |
+| Symptom | The second address byte gets NACK although software wrote `ack_val` = 1 |
+| Expected | Specification section 11.2.7: SCL stays low until software answers, then the answer is sent |
+| Root-cause analysis | The two flags of the 10-bit match were cleared in the first cycle of the decision state, so the match was lost while the target waited. They change now only when the address has been answered: `rtl/m_i2c_tgt.sv:437` |
+| Evidence | With the defect test 8 reports "ten 2 ack got 0 want 1" |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | High: 10-bit addresses do not work with the software decision |
+| Proposed action | Fix RTL: the change is already in the delivered RTL, because the defect was found before the first delivery; test 8 fails with the defect and passes without it |
+| Conclusion | The match must stay valid for the whole decision |
+| Engineer Confirmation | Pending |
+| Engineer |  |
+| Date |  |
+| Resolution |  |
+| Status | Fixed - awaiting regression |
+
+### BUG-006 The target waits for ever when the software decision is switched off during the wait
+
+| Field | Value |
+|---|---|
+| ID | BUG-006 |
+| Title | The target waits for ever when the software decision is switched off during the wait |
+| Source ID | none |
+| Found on | 2026-12-25 |
+| Level | block |
+| Found by | Test 8 |
+| Testcase | Test 8, configuration fast |
+| Seed | not applicable |
+| Log | `out/fault_22/test_8.log:13`, made by the command of the row Reproduction |
+| Reproduction | `python verification/env/i2c_v2/run_i2c.py --out out --faults 22` puts the defect back into a copy of the RTL and runs the test |
+| Symptom | SCL stays low for ever after software clears the acknowledge option |
+| Expected | Specification section 10.1: hardware answers when the option is off |
+| Root-cause analysis | The entry was already stored, and the hardware answer was given only in the cycle of the store. A stored entry without the software option now gets the hardware answer: `rtl/m_i2c_tgt.sv:451` |
+| Evidence | With the defect test 8 reports "SCL is held low for ever" |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | High: a register write at the wrong time stops the bus until the low time-out |
+| Proposed action | Fix RTL: the change is already in the delivered RTL, because the defect was found before the first delivery; test 8 fails with the defect and passes without it |
+| Conclusion | The decision needs a defined answer for each value of the option |
+| Engineer Confirmation | Pending |
+| Engineer |  |
+| Date |  |
+| Resolution |  |
+| Status | Fixed - awaiting regression |
+
+### BUG-007 Some paths have more than 15 gates between two flops
+
+| Field | Value |
+|---|---|
+| ID | BUG-007 |
+| Title | Some paths have more than 15 gates between two flops |
+| Source ID | none |
+| Found on | 2026-12-25 |
+| Level | tool |
+| Found by | Logic depth measurement with yosys, generic two-input gates |
+| Testcase | not applicable |
+| Seed | not applicable |
+| Log | not run |
+| Reproduction | `vlsit_logic_depth.py measure rtl/filelist.f --top m_i2c_top --max-depth 15` |
+| Symptom | Deepest path 19 gates: register block address to the parity logic. Library queue: read pointer to read data 18, write pointer to full flag 17. Own logic: 6 end points with 16 gates; with a mapping for speed only one register is left with 16 |
+| Expected | Specification section 13.1 (FREQ-001): at most 15 gates at 600 MHz |
+| Root-cause analysis | (1) The address of the register block is an APB flop that is stable two core periods before its use, so 19 gates are not a one-cycle path. (2) The queue read is registered, reads are at least 4 cycles apart, so the read pointer path may use two cycles. (3) The path from the write pointer to the full flag of m_vlsit_sfifo_wr is a real one-cycle path: pushes can be 2 cycles apart. The flag is loaded at `002_SyncFIFO/rtl/m_vlsit_sfifo_wr.sv:157`. (4) The own end points are `reg_err` and the state of the bit engine |
+| Evidence | Item 2: simulation with wrong read data in the unstable cycle, 20 runs without an error, and `rtl/m_i2c_host.sv:345`. Item 3: no exception is possible |
+| Classification | RTL defect |
+| Confidence | FACT for the gate counts; INFERENCE for the timing, because no library and no timing tool were available |
+| Severity | Medium: 600 MHz is not proven; the count of generic gates is an estimate |
+| Proposed action | Need more info: synthesize with the target library first. If item 3 fails, change the library queue (002_SyncFIFO, not part of this IP) or lower the core clock. If item 2 fails, accept EXC-007 in `sdc/vlsit_i2c.sdc` |
+| Conclusion | The limit of 15 gates is met by the own logic except 6 end points at 16 gates, and is not met inside the library queue. A synthesis with the real library decides |
+| Engineer Confirmation | Pending |
+| Engineer |  |
+| Date |  |
+| Resolution |  |
+| Status | Open |
+
+### BUG-008 Two texts of the specification disagree about the end of an extend time-out
+
+| Field | Value |
+|---|---|
+| ID | BUG-008 |
+| Title | Two texts of the specification disagree about the end of an extend time-out |
+| Source ID | none |
+| Found on | 2026-12-25 |
+| Level | review |
+| Found by | Reading the specification while writing the RTL |
+| Testcase | Test 11, configuration fast |
+| Seed | not applicable |
+| Log | not run |
+| Reproduction | Compare section 12, row ERR-006, with section 10.2, row OP-008, and with the global transition G1 of the bit engine |
+| Symptom | ERR-006 says that the controller releases the bus after a STOP. OP-008 and G1 say that both lines are released at once |
+| Expected | One behavior in all sections |
+| Root-cause analysis | The RTL follows OP-008 and G1: no STOP is sent after error 0x6. `rtl/m_i2c_ctrl_bit.sv:197` is the first use of the time-out |
+| Evidence | Test 11 checks error 0x6 and the released lines |
+| Classification | Specification defect |
+| Confidence | FACT |
+| Severity | Low: another device sees no STOP and uses the bus idle time to find the free bus |
+| Proposed action | Update document: change row ERR-006 to "Both lines released; no STOP" |
+| Conclusion | Two of three texts and the RTL agree. The author recommends to correct ERR-006 |
+| Engineer Confirmation | Pending |
+| Engineer |  |
+| Date |  |
+| Resolution |  |
+| Status | Open |
+
+### BUG-009 The generated register block breaks naming and comment rules
+
+| Field | Value |
+|---|---|
+| ID | BUG-009 |
+| Title | The generated register block breaks naming and comment rules |
+| Source ID | none |
+| Found on | 2026-12-25 |
+| Level | tool |
+| Found by | `vlsit_rtl_check.py check` |
+| Testcase | not applicable |
+| Seed | not applicable |
+| Log | not run |
+| Reproduction | `vlsit_rtl_check.py check rtl` |
+| Symptom | 41 errors and 74 warnings, all in `rtl/csr/`: 40 names above 30 characters (NAM-07), one long comment line (CMT-05); warnings CMT-01, NAM-08, PAR-03, R-027 |
+| Expected | VLSIT_RTL_Design_Rule.md without a finding |
+| Root-cause analysis | APB-CSR-Generator joins register and field names to port names and writes its own comments. The files must not be edited by hand |
+| Evidence | The own modules have no finding |
+| Classification | Tool or flow issue |
+| Confidence | FACT |
+| Severity | Low: no effect on the function |
+| Proposed action | Waive for the generated files, or change the generator (another repository) |
+| Conclusion | The findings can be removed only in the generator. The author recommends a waiver for generated files |
+| Engineer Confirmation | Pending |
+| Engineer |  |
+| Date |  |
+| Resolution |  |
+| Status | Open |
+
+## 4. Closing rules
+
+- `Fix RTL`: the bug closes when the Resolution names the commit and the run IDs of the test failing before and passing after the fix.
+- `Fix SDC`, `Fix setup`: the bug closes when the Resolution names the commit and the run or report that is clean after the change.
+- `Update document`: the bug closes when the Resolution names the document and its new revision.
+- `Waive`: the bug closes when the Resolution names the waiver ID with its reason, risk and the condition that would reopen it.
+- `Need more info`: the bug stays open; the Resolution states the question and to whom it was asked.
