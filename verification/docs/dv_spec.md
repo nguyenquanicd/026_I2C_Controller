@@ -694,7 +694,7 @@ None found that is still open. The two texts about the STOP after an extend time
 
 | Item | Risk, question or recommendation | Options | Owner |
 |---|---|---|---|
-| Timing | BUG-007 | Timing run with the Liberty file of the target technology | IP owner |
+| Timing | BUG-007, deferred by the IP owner on 2026-12-26 | Timing run with the Liberty file of the target technology | IP owner |
 | Coverage | G2 | Measure line and toggle coverage with Verilator, then agree a target | IP owner |
 | Formal | G1 | Prove the pad, queue and parity rules first | IP owner |
 

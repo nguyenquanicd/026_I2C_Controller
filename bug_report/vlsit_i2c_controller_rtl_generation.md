@@ -22,12 +22,12 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 
 | Bug ID | Title | Severity | Classification | Proposed action | Engineer Confirmation | Status |
 |---|---|---|---|---|---|---|
-| BUG-001 | Direction of a 10-bit address is taken from its second byte | High | RTL defect | Fix RTL | Pending | Fixed - awaiting regression |
-| BUG-002 | A word that arrives just after the read of an empty queue is lost | Critical | RTL defect | Fix RTL | Pending | Fixed - awaiting regression |
-| BUG-003 | The first START after a reset comes up to 16383 core cycles late | Medium | RTL defect | Fix RTL | Pending | Fixed - awaiting regression |
-| BUG-004 | No parity event when the engine refuses the wrong word | High | RTL defect | Fix RTL | Pending | Fixed - awaiting regression |
-| BUG-005 | A 10-bit address is not accepted when software decides late | High | RTL defect | Fix RTL | Pending | Fixed - awaiting regression |
-| BUG-006 | The target waits for ever when the software decision is switched off during the wait | High | RTL defect | Fix RTL | Pending | Fixed - awaiting regression |
+| BUG-001 | Direction of a 10-bit address is taken from its second byte | High | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-002 | A word that arrives just after the read of an empty queue is lost | Critical | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-003 | The first START after a reset comes up to 16383 core cycles late | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-004 | No parity event when the engine refuses the wrong word | High | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-005 | A 10-bit address is not accepted when software decides late | High | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-006 | The target waits for ever when the software decision is switched off during the wait | High | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-007 | Some paths have more than 15 gates between two flops | Medium | RTL defect | Need more info | Need more info | Open |
 | BUG-008 | Two texts of the specification disagree about the end of an extend time-out | Low | Specification defect | Update document | Update document | Closed |
 | BUG-009 | The generated register block breaks naming and comment rules | Low | Tool or flow issue | Waive | Waive | Closed |
@@ -41,9 +41,9 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | High | 4 |
 | Medium | 2 |
 | Low | 2 |
-| Pending confirmation | 6 |
-| Engineer confirmed | 3 |
-| Closed | 2 |
+| Pending confirmation | 0 |
+| Engineer confirmed | 9 |
+| Closed | 8 |
 
 ## 3. Bugs
 
@@ -70,11 +70,11 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Severity | High: a 10-bit write to an odd address stops the bus |
 | Proposed action | Fix RTL: the change is already in the delivered RTL, because the defect was found before the first delivery; test 7 fails with the defect and passes without it |
 | Conclusion | The target must not read a direction from the second address byte. The fix is one gate |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
-| Status | Fixed - awaiting regression |
+| Engineer Confirmation | Fix RTL |
+| Engineer | IP owner |
+| Date | 2026-12-26 |
+| Resolution | Fixed in commit a886caa. Before the fix: run `--faults 7` (test 7, defect put back) fails. After the fix: test 7 passes in the configurations fast, safe, tgt, syn, regression of 2026-12-25 on the RTL of commit ae78c37 |
+| Status | Closed |
 
 ### BUG-002 A word that arrives just after the read of an empty queue is lost
 
@@ -99,11 +99,11 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Severity | Critical: software waits for ever for a response that was lost |
 | Proposed action | Fix RTL: the change is already in the delivered RTL, because the defect was found before the first delivery; test 18 fails with the defect and passes without it |
 | Conclusion | Read and pop must use the same valid flag. The fix is a 3-bit register |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
-| Status | Fixed - awaiting regression |
+| Engineer Confirmation | Fix RTL |
+| Engineer | IP owner |
+| Date | 2026-12-26 |
+| Resolution | Fixed in commit a886caa. Before the fix: run `--faults 18` (test 18, defect put back) fails. After the fix: test 18 passes in the configurations fast, safe, min, ctrl, tgt, syn, regression of 2026-12-25 on the RTL of commit ae78c37 |
+| Status | Closed |
 
 ### BUG-003 The first START after a reset comes up to 16383 core cycles late
 
@@ -128,11 +128,11 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Severity | Medium: one late frame after each reset |
 | Proposed action | Fix RTL: the change is already in the delivered RTL, because the defect was found before the first delivery; test 3 fails with the defect and passes without it |
 | Conclusion | The timer must take the programmed value before the first frame |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
-| Status | Fixed - awaiting regression |
+| Engineer Confirmation | Fix RTL |
+| Engineer | IP owner |
+| Date | 2026-12-26 |
+| Resolution | Fixed in commit a886caa. Before the fix: run `--faults 20` (test 3, defect put back) fails. After the fix: test 3 passes in the configurations fast, min, ctrl, syn, regression of 2026-12-25 on the RTL of commit ae78c37 |
+| Status | Closed |
 
 ### BUG-004 No parity event when the engine refuses the wrong word
 
@@ -157,11 +157,11 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Severity | High: a safety event is lost |
 | Proposed action | Fix RTL: the change is already in the delivered RTL, because the defect was found before the first delivery; test 13 fails with the defect and passes without it |
 | Conclusion | The event belongs to the check, not to the pop |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
-| Status | Fixed - awaiting regression |
+| Engineer Confirmation | Fix RTL |
+| Engineer | IP owner |
+| Date | 2026-12-26 |
+| Resolution | Fixed in commit a886caa. Before the fix: run `--faults 21` (test 13, defect put back) fails. After the fix: test 13 passes in the configurations fast, safe, syn, regression of 2026-12-25 on the RTL of commit ae78c37 |
+| Status | Closed |
 
 ### BUG-005 A 10-bit address is not accepted when software decides late
 
@@ -186,11 +186,11 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Severity | High: 10-bit addresses do not work with the software decision |
 | Proposed action | Fix RTL: the change is already in the delivered RTL, because the defect was found before the first delivery; test 8 fails with the defect and passes without it |
 | Conclusion | The match must stay valid for the whole decision |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
-| Status | Fixed - awaiting regression |
+| Engineer Confirmation | Fix RTL |
+| Engineer | IP owner |
+| Date | 2026-12-26 |
+| Resolution | Fixed in commit a886caa. Before the fix: run `--faults 8` (test 8, defect put back) fails. After the fix: test 8 passes in the configurations fast, safe, tgt, syn, regression of 2026-12-25 on the RTL of commit ae78c37 |
+| Status | Closed |
 
 ### BUG-006 The target waits for ever when the software decision is switched off during the wait
 
@@ -215,11 +215,11 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Severity | High: a register write at the wrong time stops the bus until the low time-out |
 | Proposed action | Fix RTL: the change is already in the delivered RTL, because the defect was found before the first delivery; test 8 fails with the defect and passes without it |
 | Conclusion | The decision needs a defined answer for each value of the option |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
-| Status | Fixed - awaiting regression |
+| Engineer Confirmation | Fix RTL |
+| Engineer | IP owner |
+| Date | 2026-12-26 |
+| Resolution | Fixed in commit a886caa. Before the fix: run `--faults 22` (test 8, defect put back) fails. After the fix: test 8 passes in the configurations fast, safe, tgt, syn, regression of 2026-12-25 on the RTL of commit ae78c37 |
+| Status | Closed |
 
 ### BUG-007 Some paths have more than 15 gates between two flops
 
@@ -246,8 +246,8 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Conclusion | With the cells of 000_Common one end point is one cell above the limit of 15, and the library queue is within it. With generic two-input gates the queue is above the limit. The counts do not prove 600 MHz; a timing run with the Liberty file decides |
 | Engineer Confirmation | Need more info |
 | Engineer | IP owner |
-| Date | 2026-12-25 |
-| Resolution | The IP owner named 000_Common as the cell library. The cell levels were measured with it on 2026-12-25; it holds no timing data. Open question to the IP owner: the Liberty file of the target technology |
+| Date | 2026-12-26 |
+| Resolution | The IP owner named 000_Common as the cell library. The cell levels were measured with it on 2026-12-25; it holds no timing data. Open question to the IP owner: the Liberty file of the target technology. Decision of the IP owner on 2026-12-26: deferred, to be reviewed later. No change of the RTL or of the constraints now; 600 MHz stays not proven |
 | Status | Open |
 
 ### BUG-008 Two texts of the specification disagree about the end of an extend time-out
