@@ -596,6 +596,15 @@ Unexercised checkers: an assertion with no hit over the full regression fails th
 
 Source: `test_N.log` of each configuration, made by the runner.
 
+**Move of the top logic (HDS DEC-025).** On 2026-12-25 the logic of `m_i2c_top` moved into the new module `m_i2c_glue`. No other module was changed. What was run again and what was not:
+
+| Item | RTL with `m_i2c_glue` | Result |
+|---|---|---|
+| Six configurations | Run again, 69 runs | 69 pass; the hits of all 44 assertions are the same numbers as before |
+| Injected fault 15 (APB parity) | Run again, the fault is now in `m_i2c_glue` | Found |
+| Equivalence of the top before and after the move | yosys, miter and SAT; the unchanged child modules and the flops are cut points | Equivalent in 7 configurations: default, APB parity, controller only and target only each with and without APB parity, and one address entry without wake-up and High-speed. Three errors put in on purpose were detected |
+| Metastability model and the other 21 faults | Not run again | The results are from the RTL before the move; the equivalence covers the change |
+
 ### 10.2 Failing tests
 
 None.

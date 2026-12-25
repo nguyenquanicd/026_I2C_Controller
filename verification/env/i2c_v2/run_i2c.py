@@ -35,7 +35,7 @@ FAULTS = [  # test, configuration, module, text, replacement, meaning
     (12, 'fast', 'm_i2c_host', 'reg_int_ctrl  <= |o_irq_sts;', 'reg_int_ctrl  <= |o_irq_sts[7:0];', 'interrupt causes 8 and above are lost'),
     (13, 'fast', 'm_i2c_host', "{3'd0, (i_inj_que & (gq == 2))}", "4'd0", 'queue fault injection has no effect'),
     (14, 'fast', 'm_i2c_host', '(f_word_par(reg_out_data[gq], w_par_mask[gq]) != reg_out_par[gq])', "1'b0", 'queue parity is not checked'),
-    (15, 'safe', 'm_i2c_top', '~^i_apb_paddr[7:0]}) |', 'i_apb_paddrchk[0]}) |', 'address parity bit 0 is not checked'),
+    (15, 'safe', 'm_i2c_glue', '~^i_apb_paddr[7:0]}) |', 'i_apb_paddrchk[0]}) |', 'address parity bit 0 is not checked'),
     (16, 'fast', 'm_i2c_ctrl_bit', 'ENUM_ST_BIT_HIGH: w_tmr_sel = ENUM_TM_HD;', 'ENUM_ST_BIT_HIGH: w_tmr_sel = ENUM_TM_BUF;', 'wrong time after the high time'),
     (17, 'fast', 'm_i2c_tgt', '      reg_rx_rdy       <= i_t_rx_ready;', '      reg_rx_rdy       <= i_t_rx_ready & i_tick;', 'target decides only at a tick (too late at the lowest clock)'),
     (18, 'fast', 'm_i2c_host', '      reg_port_vld   <= {w_out_vld[5], w_out_vld[3], w_out_vld[1]};', "      reg_port_vld   <= '1;", 'read of an empty queue removes a late word (BUG-002)'),

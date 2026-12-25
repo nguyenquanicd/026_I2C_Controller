@@ -1,0 +1,289 @@
+{
+  "page_name": "BLOCK_DIAGRAM",
+  "out_name": "m_i2c_glue_block_diagram.drawio",
+  "table_suffix": "M_I2C_GLUE",
+  "layout": {
+    "gap_h": 170,
+    "gap_v": 190,
+    "margin": 40,
+    "block_h": 60
+  },
+  "top": {
+    "frame_label": [
+      "u_glue",
+      "(m_i2c_glue)"
+    ],
+    "block_label": [
+      "u_glue",
+      "(m_i2c_glue)"
+    ],
+    "block_row": [
+      "m_i2c_glue",
+      "Holds the logic between the blocks: the APB parity check, the controller status and the joined events.",
+      "Section 1"
+    ]
+  },
+  "frame_row": [
+    "m_i2c_glue frame",
+    "Holds the logic between the blocks: the APB parity check, the controller status and the joined events.",
+    "Section 1"
+  ],
+  "frame_interfaces": [
+    "APB",
+    "EVT",
+    "CSR",
+    "RSP",
+    "STA",
+    "REQ",
+    "STS"
+  ],
+  "blocks": [
+    {
+      "key": "chk",
+      "label": [
+        "APB input check",
+        "(function)"
+      ],
+      "width": 200,
+      "row": 0,
+      "col": 0,
+      "row_name": "APB input check (function)",
+      "function": "Compares the odd parity of select, address, control, write data and strobes. A group is checked only while it is valid.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "err",
+      "label": [
+        "Error flops",
+        "(function)"
+      ],
+      "width": 140,
+      "row": 0,
+      "col": 1,
+      "row_name": "Error flops (function)",
+      "function": "One flop marks a refused access for its access phase, one gives the error event.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "ans",
+      "label": [
+        "Access gate and answer",
+        "(function)"
+      ],
+      "width": 240,
+      "row": 0,
+      "col": 2,
+      "row_name": "Access gate and answer (function)",
+      "function": "Hides a refused access from the register block, gives the error answer and makes the parity of the answer.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "hlt",
+      "label": [
+        "Halt compare",
+        "(function)"
+      ],
+      "width": 180,
+      "row": 1,
+      "col": 0,
+      "row_name": "Halt compare (function)",
+      "function": "Compares the state of the command engine with its halt state.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "joi",
+      "label": [
+        "Status and event join",
+        "(function)"
+      ],
+      "width": 220,
+      "row": 1,
+      "col": 1,
+      "row_name": "Status and event join (function)",
+      "function": "Makes the busy and alert status, and joins the state errors and the done pulses of the fault requests.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    }
+  ],
+  "connectors": [
+    {
+      "id": "BAD",
+      "src": "chk",
+      "src_side": "R",
+      "dst": "err",
+      "dst_side": "L"
+    },
+    {
+      "id": "REF",
+      "src": "err",
+      "src_side": "R",
+      "dst": "ans",
+      "dst_side": "L"
+    },
+    {
+      "id": "HALT",
+      "src": "hlt",
+      "src_side": "R",
+      "dst": "joi",
+      "dst_side": "L"
+    }
+  ],
+  "externals": [
+    {
+      "id": "APB",
+      "block": "chk",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "APB",
+        "APB, APB parity"
+      ]
+    },
+    {
+      "id": "EVT",
+      "block": "err",
+      "side": "T",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "EVT",
+        "Error event"
+      ]
+    },
+    {
+      "id": "CSR",
+      "block": "ans",
+      "side": "T",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "CSR",
+        "Register block port"
+      ]
+    },
+    {
+      "id": "RSP",
+      "block": "ans",
+      "side": "R",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "RSP",
+        "APB answer"
+      ]
+    },
+    {
+      "id": "STA",
+      "block": "hlt",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "STA",
+        "Engine state"
+      ]
+    },
+    {
+      "id": "REQ",
+      "block": "joi",
+      "side": "B",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "REQ",
+        "Engine events"
+      ]
+    },
+    {
+      "id": "STS",
+      "block": "joi",
+      "side": "R",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "STS",
+        "Status, events"
+      ]
+    }
+  ],
+  "nets": [],
+  "interfaces": [
+    {
+      "id": "BAD",
+      "name": "Parity result",
+      "category": "Internal",
+      "active": "APB input check starts",
+      "signals": "APB input check -> Error flops: w_setup_err, w_bad"
+    },
+    {
+      "id": "REF",
+      "name": "Refused access",
+      "category": "Internal",
+      "active": "Error flops starts",
+      "signals": "Error flops -> Access gate and answer: reg_apb_err"
+    },
+    {
+      "id": "HALT",
+      "name": "Halt",
+      "category": "Internal",
+      "active": "Halt compare starts",
+      "signals": "Halt compare -> Status and event join: o_sts_halted"
+    },
+    {
+      "id": "APB",
+      "name": "APB, APB parity",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_apb_psel, i_apb_penable, i_apb_pwrite, i_apb_paddr, i_apb_pwdata, i_apb_pstrb, i_apb_pprot, i_apb_paddrchk, i_apb_pctrlchk, i_apb_pselchk, i_apb_penablechk, i_apb_pwdatachk, i_apb_pstrbchk"
+    },
+    {
+      "id": "EVT",
+      "name": "Error event",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_apb_err_pls"
+    },
+    {
+      "id": "CSR",
+      "name": "Register block port",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_csr_psel; in: i_csr_pready, i_csr_pslverr, i_csr_prdata"
+    },
+    {
+      "id": "RSP",
+      "name": "APB answer",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_apb_pready, o_apb_pslverr, o_apb_prdata, o_apb_preadychk, o_apb_pslverrchk, o_apb_prdatachk"
+    },
+    {
+      "id": "STA",
+      "name": "Engine state",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_cmd_state"
+    },
+    {
+      "id": "REQ",
+      "name": "Engine events",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_ctrl_active, i_alert_n, i_cmd_fsm_err, i_bit_fsm_err, i_tgt_fsm_err, i_ctrl_inj_pec, i_tgt_inj_pec, i_inj_scl, i_low_to"
+    },
+    {
+      "id": "STS",
+      "name": "Status, events",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_sts_halted, o_sts_busy, o_sts_alert, o_fsm_err, o_done_inj_pec, o_done_inj_scl"
+    }
+  ],
+  "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn.",
+  "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
+}

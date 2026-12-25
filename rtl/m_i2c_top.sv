@@ -4,11 +4,10 @@
  * AI Flow      : VLSIT RTL Generator AI Automation Flow
  * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_RTL_Generator_AI_Model
  * Date         : 2026-12-24
- * Description  : I2C 2.0 pad stage (spec M06): input synchronizers, digital spike filter, START and
  * Description  : I2C 2.0 top level (spec section 14.2): resets, version constant, register block,
- *                host logic, controller engines, target engine, wake-up detector and pad stage. It
- *                also holds the APB parity check (REQ-SAFE-001) and the parameter checks
- *                (REQ-PARAM-001).
+ *                host logic, controller engines, target engine, wake-up detector, pad stage and
+ *                glue logic. The top holds connections and the parameter checks (REQ-PARAM-001)
+ *                only.
  *                Specification: VLSIT_I2C_CONTROLLER_HDS, sections 6.2, 7, 8 and 11.3.
  */
 `timescale 1ns/1ps
@@ -67,7 +66,7 @@ module m_i2c_top #(
   // Parameter unit: entry
   parameter logic [31:0] PARA_T_RX_DEPTH = 64,
   localparam logic [31:0] LPARA_VERSION = 32'h0002_0000,
-  localparam logic [31:0] LPARA_ST_HALT = 32'd10
+  localparam logic [31:0] LPARA_ADDR_BITS = PARA_TGT_ADDR_NUM * 32'd10
 ) (
   // Core clock and reset
   input  wire         i_clk_core,
@@ -325,6 +324,11 @@ module m_i2c_top #(
   logic w_bit_cancel;
   logic w_bit_inj_arb;
   logic w_halted;
+  logic w_sts_alert;
+  logic w_sts_ctrl_busy;
+  logic w_fsm_err;
+  logic w_done_inj_pec_any;
+  logic w_done_inj_scl;
 
   // Bit engine.
   logic w_bit_ready;
@@ -422,9 +426,8 @@ module m_i2c_top #(
     m_i2c_illegal_queue_depth_power u_stop ();
   end
 
-  // Scan enable, and the halt state of the command engine for the status register.
+  // Scan enable.
   assign w_unused_scan_en = i_dft_scan_en;
-  assign w_halted         = (w_cmd_state == LPARA_ST_HALT[3:0]);
 
   // Images of the protected registers in the order of m_i2c_host.f_prot_addr. Bits that software
   // and hardware use as requests are not included.
@@ -494,69 +497,53 @@ module m_i2c_top #(
     end
   end
 
-  // APB parity check (REQ-SAFE-001). An error in the setup phase hides the access from the
-  // register block and gives an error response; an error in the access phase is only reported.
-  if (PARA_APB_PAR_EN != '0) begin : gen_apb_par
-    logic w_bad_sel;
-    logic w_bad_addr;
-    logic w_bad_wdata;
-    logic w_bad;
-    logic w_setup_err;
-    logic reg_apb_err;
-    logic reg_err_pls;
-
-    // Checks of the select, of address and control, and of the write data. A group is checked
-    // while it is valid.
-    assign w_bad_sel   = (i_apb_pselchk == i_apb_psel);
-    assign w_bad_addr  = (i_apb_paddrchk != {~^i_apb_paddr[15:8], ~^i_apb_paddr[7:0]}) |
-                         (i_apb_pctrlchk == ^{i_apb_pprot, i_apb_pwrite}) |
-                         (i_apb_penablechk == i_apb_penable);
-    // Write data and strobes.
-    assign w_bad_wdata = (i_apb_pwdatachk != {~^i_apb_pwdata[31:24], ~^i_apb_pwdata[23:16],
-                                              ~^i_apb_pwdata[15:8], ~^i_apb_pwdata[7:0]}) |
-                         (i_apb_pstrbchk == ^i_apb_pstrb);
-    // Result of the cycle and of the setup phase.
-    assign w_bad       = w_bad_sel | (i_apb_psel & (w_bad_addr | (i_apb_pwrite & w_bad_wdata)));
-    assign w_setup_err = i_apb_psel & ~i_apb_penable & w_bad;
-
-    // Refused access: set in the setup phase and cleared at the end of the access. The event flop
-    // keeps the parity logic away from the synchronizer.
-    always_ff @(posedge i_clk_apb, negedge w_rst_n_apb) begin : p_ff_apb_err
-      if (!w_rst_n_apb) begin
-        reg_apb_err <= 1'b0;
-        reg_err_pls <= 1'b0;
-      end else begin
-        reg_apb_err <= w_setup_err;
-        reg_err_pls <= w_bad;
-      end
-    end
-
-    // Access to the register block, and the response with its parity.
-    assign w_apb_psel       = i_apb_psel & ~w_setup_err & ~reg_apb_err;
-    assign w_apb_err_pls    = reg_err_pls;
-    assign o_apb_pready     = reg_apb_err | w_apb_pready;
-    assign o_apb_pslverr    = reg_apb_err | w_apb_pslverr;
-    assign o_apb_prdata     = w_apb_prdata & {32{~reg_apb_err}};
-    assign o_apb_preadychk  = ~o_apb_pready;
-    assign o_apb_pslverrchk = ~o_apb_pslverr;
-    assign o_apb_prdatachk  = {~^o_apb_prdata[31:24], ~^o_apb_prdata[23:16],
-                               ~^o_apb_prdata[15:8], ~^o_apb_prdata[7:0]};
-  end else begin : gen_no_apb_par
-    logic w_unused_chk;
-
-    // Without the check its inputs are ignored and its outputs are 0.
-    assign w_unused_chk     = ^{i_apb_paddrchk, i_apb_pctrlchk, i_apb_pselchk, i_apb_penablechk,
-                                i_apb_pwdatachk, i_apb_pstrbchk};
-    // Direct connection of the register block.
-    assign w_apb_psel       = i_apb_psel;
-    assign w_apb_err_pls    = 1'b0;
-    assign o_apb_pready     = w_apb_pready;
-    assign o_apb_pslverr    = w_apb_pslverr;
-    assign o_apb_prdata     = w_apb_prdata;
-    assign o_apb_preadychk  = 1'b0;
-    assign o_apb_pslverrchk = 1'b0;
-    assign o_apb_prdatachk  = 4'd0;
-  end
+  // Glue logic: APB parity check, and the small functions between the blocks.
+  m_i2c_glue #(
+    .PARA_APB_PAR_EN (PARA_APB_PAR_EN)
+  ) u_glue (
+    .i_clk_apb        (i_clk_apb),
+    .i_rst_n_apb      (w_rst_n_apb),
+    .i_apb_psel       (i_apb_psel),
+    .i_apb_penable    (i_apb_penable),
+    .i_apb_pwrite     (i_apb_pwrite),
+    .i_apb_paddr      (i_apb_paddr),
+    .i_apb_pwdata     (i_apb_pwdata),
+    .i_apb_pstrb      (i_apb_pstrb),
+    .i_apb_pprot      (i_apb_pprot),
+    .i_apb_paddrchk   (i_apb_paddrchk),
+    .i_apb_pctrlchk   (i_apb_pctrlchk),
+    .i_apb_pselchk    (i_apb_pselchk),
+    .i_apb_penablechk (i_apb_penablechk),
+    .i_apb_pwdatachk  (i_apb_pwdatachk),
+    .i_apb_pstrbchk   (i_apb_pstrbchk),
+    .o_apb_pready     (o_apb_pready),
+    .o_apb_pslverr    (o_apb_pslverr),
+    .o_apb_prdata     (o_apb_prdata),
+    .o_apb_preadychk  (o_apb_preadychk),
+    .o_apb_pslverrchk (o_apb_pslverrchk),
+    .o_apb_prdatachk  (o_apb_prdatachk),
+    .o_csr_psel       (w_apb_psel),
+    .i_csr_pready     (w_apb_pready),
+    .i_csr_pslverr    (w_apb_pslverr),
+    .i_csr_prdata     (w_apb_prdata),
+    .o_apb_err_pls    (w_apb_err_pls),
+    .i_cmd_state      (w_cmd_state),
+    .i_ctrl_active    (w_ctrl_active),
+    .i_alert_n        (w_sts_pad[1]),
+    .o_sts_alert      (w_sts_alert),
+    .o_sts_halted     (w_halted),
+    .o_sts_busy       (w_sts_ctrl_busy),
+    .i_cmd_fsm_err    (w_cmd_fsm_err),
+    .i_bit_fsm_err    (w_bit_fsm_err),
+    .i_tgt_fsm_err    (w_tgt_fsm_err),
+    .o_fsm_err        (w_fsm_err),
+    .i_ctrl_inj_pec   (w_done_inj_pec),
+    .i_tgt_inj_pec    (w_t_done_inj_pec),
+    .o_done_inj_pec   (w_done_inj_pec_any),
+    .i_inj_scl        (w_inj_scl),
+    .i_low_to         (w_low_to),
+    .o_done_inj_scl   (w_done_inj_scl)
+  );
 
   // Reset release of the two clock domains.
   m_vlsit_rst_sync_scan u_rst_core (
@@ -677,13 +664,13 @@ module m_i2c_top #(
     .i_hw_wdata_i2c_ctrl_act_abort       (1'b0),
     .i_hw_we_i2c_ctrl_act_abort          (w_done_abort),
     .i_i2c_ctrl_sts_cmd_state            (w_cmd_state),
-    .i_i2c_ctrl_sts_alert                (~w_sts_pad[1]),
+    .i_i2c_ctrl_sts_alert                (w_sts_alert),
     .i_i2c_ctrl_sts_sda_in               (w_sts_pad[2]),
     .i_i2c_ctrl_sts_scl_in               (w_sts_pad[3]),
     .i_i2c_ctrl_sts_bus_busy             (w_sts_pad[0]),
     .i_i2c_ctrl_sts_own                  (w_sts_own),
     .i_i2c_ctrl_sts_halted               (w_halted),
-    .i_i2c_ctrl_sts_busy                 (w_ctrl_active & ~w_halted),
+    .i_i2c_ctrl_sts_busy                 (w_sts_ctrl_busy),
     .i_i2c_lvl_rx_lvl                    (w_que_lvl[3]),
     .i_i2c_lvl_tx_lvl                    (w_que_lvl[2]),
     .i_i2c_lvl_resp_lvl                  (w_que_lvl[1][5:0]),
@@ -989,7 +976,7 @@ module m_i2c_top #(
     .o_i2c_t_addr_a_ten                  (w_t_addr_a_ten),
     .o_i2c_t_addr_a_mask                 (w_t_addr_a_mask),
     .o_i2c_t_addr_a_addr                 (w_t_addr_a_addr),
-    .i_hw_wdata_i2c_t_addr_a_addr        ((PARA_TGT_ADDR_NUM * 10)'(w_arp_addr)),
+    .i_hw_wdata_i2c_t_addr_a_addr        (LPARA_ADDR_BITS'(w_arp_addr)),
     .i_hw_we_i2c_t_addr_a_addr           (PARA_TGT_ADDR_NUM'(w_arp_we)),
     .o_i2c_arp_dta_en                    (w_arp_dta_en),
     .o_i2c_arp_dta_addr                  (w_arp_dta_addr),
@@ -1012,7 +999,7 @@ module m_i2c_top #(
     .i_hw_we_i2c_inj_inj_nack            (w_done_inj_nack),
     .o_i2c_inj_inj_pec                   (w_inj_pec),
     .i_hw_wdata_i2c_inj_inj_pec          (1'b0),
-    .i_hw_we_i2c_inj_inj_pec             (w_done_inj_pec | w_t_done_inj_pec),
+    .i_hw_we_i2c_inj_inj_pec             (w_done_inj_pec_any),
     .o_i2c_inj_inj_que                   (w_inj_que),
     .i_hw_wdata_i2c_inj_inj_que          (1'b0),
     .i_hw_we_i2c_inj_inj_que             (w_done_inj_que),
@@ -1021,7 +1008,7 @@ module m_i2c_top #(
     .i_hw_we_i2c_inj_inj_reg             (w_done_inj_reg),
     .o_i2c_inj_inj_scl                   (w_inj_scl),
     .i_hw_wdata_i2c_inj_inj_scl          (1'b0),
-    .i_hw_we_i2c_inj_inj_scl             (w_inj_scl & w_low_to)
+    .i_hw_we_i2c_inj_inj_scl             (w_done_inj_scl)
   );
 
   // Host logic: queues, interrupts, DMA requests and register parity.
@@ -1110,7 +1097,7 @@ module m_i2c_top #(
     .i_alert_n       (w_sts_pad[1]),
     .i_tgt_event     (w_tgt_event),
     .i_ev_apb_par    (w_ev_apb_par),
-    .i_fsm_err       (w_cmd_fsm_err | w_bit_fsm_err | w_tgt_fsm_err),
+    .i_fsm_err       (w_fsm_err),
     .i_irq_raw       (w_irq_raw),
     .i_irq_en        (w_irq_en),
     .i_irq_inj       (w_irq_inj),
@@ -1259,7 +1246,7 @@ module m_i2c_top #(
     assign w_done_rec_low  = w_ctrl_act_rec_low;
     assign w_done_inj_arb  = w_inj_arb;
     assign w_done_inj_nack = w_inj_nack;
-    assign w_done_inj_pec  = w_inj_pec & (PARA_EN_TGT == '0);
+    assign w_done_inj_pec  = 1'b0;     // the target role is present here and answers the request
     assign w_ev_resp_err   = 1'b0;
     assign w_ev_arb_lost   = 1'b0;
     assign w_ev_low_to     = 1'b0;

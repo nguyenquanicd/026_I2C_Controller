@@ -364,17 +364,17 @@ The port groups are listed in section 5.2.
 | `i_inj_pec` | input | 1 | level, until its done pulse | CLK-CORE | 0 | Fault injection, with a done pulse for each fault | u_csr `o_i2c_inj_inj_pec`, u_tgt `i_inj_pec` |
 | `o_done_inj_arb` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Fault injection, with a done pulse for each fault | u_csr `i_hw_we_i2c_inj_inj_arb` |
 | `o_done_inj_nack` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Fault injection, with a done pulse for each fault | u_csr `i_hw_we_i2c_inj_inj_nack` |
-| `o_done_inj_pec` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Fault injection, with a done pulse for each fault | `w_done_inj_pec` in the top |
+| `o_done_inj_pec` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Fault injection, with a done pulse for each fault | u_glue `i_ctrl_inj_pec` |
 | `o_ev_resp_err` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Events and status | u_host `i_ev_resp_err` |
 | `o_ev_arb_lost` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Events and status | u_host `i_ev_arb_lost` |
 | `o_ev_low_to` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Events and status | u_host `i_ev_low_to` |
 | `o_ev_ext_to` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Events and status | u_host `i_ev_ext_to` |
 | `o_ev_rec_done` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Events and status | u_host `i_ev_rec_done` |
 | `o_ev_rec_fail` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Events and status | u_host `i_ev_rec_fail` |
-| `o_fsm_err` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | A state register held an illegal value | `w_cmd_fsm_err` in the top |
-| `o_sts_state` | output | 4 | level | CLK-CORE | 0 | Events and status | u_csr `i_i2c_ctrl_sts_cmd_state` |
+| `o_fsm_err` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | A state register held an illegal value | u_glue `i_cmd_fsm_err` |
+| `o_sts_state` | output | 4 | level | CLK-CORE | 0 | Events and status | u_csr `i_i2c_ctrl_sts_cmd_state`, u_glue `i_cmd_state` |
 | `o_sts_own` | output | 1 | level | CLK-CORE | 0 | Events and status | u_csr `i_i2c_ctrl_sts_own` |
-| `o_ctrl_active` | output | 1 | level | CLK-CORE | 0 | Events and status | u_host `i_ctrl_active`, u_tgt `i_ctrl_active` |
+| `o_ctrl_active` | output | 1 | level | CLK-CORE | 0 | Events and status | u_host `i_ctrl_active`, u_tgt `i_ctrl_active`, u_glue `i_ctrl_active` |
 | `o_bit_valid` | output | 1 | level | CLK-CORE | 0 | A bit operation is requested | u_ctrl_bit `i_bit_valid` |
 | `o_bit_op` | output | 3 | data, valid with bit_valid | CLK-CORE | 0 | START, bit, STOP, recovery pulse or long low | u_ctrl_bit `i_bit_op` |
 | `o_bit_data` | output | 1 | data, valid with bit_valid | CLK-CORE | 0 | Value of SDA; 1 also for a received bit | u_ctrl_bit `i_bit_data` |

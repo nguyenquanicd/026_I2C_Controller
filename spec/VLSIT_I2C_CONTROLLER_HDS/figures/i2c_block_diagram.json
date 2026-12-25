@@ -56,16 +56,15 @@
     {
       "key": "par",
       "label": [
-        "APB parity check",
-        "(function)"
+        "u_glue",
+        "(m_i2c_glue)"
       ],
-      "width": 220,
+      "width": 160,
       "row": 1,
       "col": 0,
-      "row_name": "APB parity check (function)",
-      "function": "Checks the parity of the APB inputs, blocks an access with an error, and makes the parity of the APB outputs. Without `PARA_APB_PAR_EN` it only passes the bus through.",
-      "source": "Section 14.2",
-      "block_type": "function"
+      "row_name": "u_glue (m_i2c_glue)",
+      "function": "Glue logic. It checks the parity of the APB inputs, blocks an access with an error and makes the parity of the APB outputs; without `PARA_APB_PAR_EN` it passes the bus through. It also makes the controller status and joins the state errors and done pulses of the engines.",
+      "source": "Section 14.2"
     },
     {
       "key": "rst_core",
@@ -358,15 +357,15 @@
       "id": "RST",
       "name": "Synchronized resets",
       "category": "custom",
-      "active": "u_rst_core -> APB parity check",
-      "signals": "u_rst_core -> APB parity check: w_rst_n_apb, w_rst_n_core"
+      "active": "u_rst_core -> u_glue",
+      "signals": "u_rst_core -> u_glue: w_rst_n_apb"
     },
     {
       "id": "PAPB",
-      "name": "Checked APB access",
+      "name": "Checked APB access and status",
       "category": "APB4",
-      "active": "APB parity check -> u_csr",
-      "signals": "APB parity check -> u_csr: w_psel_ok, w_paddr, w_penable, w_pwrite, w_pwdata, w_pstrb, w_pprot; u_csr -> APB parity check: w_pready, w_prdata, w_pslverr"
+      "active": "u_glue -> u_csr",
+      "signals": "u_glue -> u_csr: w_apb_psel, w_halted, w_sts_ctrl_busy, w_sts_alert, w_done_inj_pec_any, w_done_inj_scl; u_csr -> u_glue: w_apb_pready, w_apb_prdata, w_apb_pslverr"
     },
     {
       "id": "VER",
@@ -495,6 +494,6 @@
       "signals": "in: i_pad_alert_n; out: o_pad_alert_oe"
     }
   ],
-  "legend_note": "Clocks and resets reach every block and are not drawn after the reset synchronizers. The dashed box is logic written in the top.",
+  "legend_note": "Clocks and resets reach every block and are not drawn after the reset synchronizers. The state error wires from the engines through u_glue to u_host are not drawn. Every box is an instance; the top holds connections only.",
   "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
 }

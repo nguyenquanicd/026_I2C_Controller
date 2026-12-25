@@ -194,7 +194,7 @@ Software reaches the IP through APB4. The generated register block moves each ac
 
 | Block | Responsibility | Inputs / outputs | Clock/reset domain | State or storage |
 |---|---|---|---|---|
-| APB parity check (function block of the top) | Checks and makes the parity of the APB signals, blocks an access with an error | APB4; checked APB | CLK-APB | Error flop |
+| Glue logic (m_i2c_glue) | Checks and makes the parity of the APB signals, blocks an access with an error; makes the controller status and joins events of the engines | APB4; checked APB; status and events | CLK-APB, CLK-CORE | Two error flops |
 | Register block | APB4 access, settings, crossing to the core clock | Checked APB; register fields | CLK-APB, CLK-CORE | Registers |
 | Host logic | Queue ports, thresholds, interrupts, DMA, parity of registers and queues | Register events; queues | CLK-CORE | Six queues |
 | Command engine | Commands, responses, checksum, repeat, recovery | Queues; bit requests | CLK-CORE | State machine, byte counter |
@@ -273,16 +273,15 @@ Main decisions and their cost:
     {
       "key": "par",
       "label": [
-        "APB parity check",
-        "(function)"
+        "u_glue",
+        "(m_i2c_glue)"
       ],
-      "width": 220,
+      "width": 160,
       "row": 1,
       "col": 0,
-      "row_name": "APB parity check (function)",
-      "function": "Checks the parity of the APB inputs, blocks an access with an error, and makes the parity of the APB outputs. Without `PARA_APB_PAR_EN` it only passes the bus through.",
-      "source": "Section 14.2",
-      "block_type": "function"
+      "row_name": "u_glue (m_i2c_glue)",
+      "function": "Glue logic. It checks the parity of the APB inputs, blocks an access with an error and makes the parity of the APB outputs; without `PARA_APB_PAR_EN` it passes the bus through. It also makes the controller status and joins the state errors and done pulses of the engines.",
+      "source": "Section 14.2"
     },
     {
       "key": "rst_core",
@@ -575,15 +574,15 @@ Main decisions and their cost:
       "id": "RST",
       "name": "Synchronized resets",
       "category": "custom",
-      "active": "u_rst_core -> APB parity check",
-      "signals": "u_rst_core -> APB parity check: w_rst_n_apb, w_rst_n_core"
+      "active": "u_rst_core -> u_glue",
+      "signals": "u_rst_core -> u_glue: w_rst_n_apb"
     },
     {
       "id": "PAPB",
-      "name": "Checked APB access",
+      "name": "Checked APB access and status",
       "category": "APB4",
-      "active": "APB parity check -> u_csr",
-      "signals": "APB parity check -> u_csr: w_psel_ok, w_paddr, w_penable, w_pwrite, w_pwdata, w_pstrb, w_pprot; u_csr -> APB parity check: w_pready, w_prdata, w_pslverr"
+      "active": "u_glue -> u_csr",
+      "signals": "u_glue -> u_csr: w_apb_psel, w_halted, w_sts_ctrl_busy, w_sts_alert, w_done_inj_pec_any, w_done_inj_scl; u_csr -> u_glue: w_apb_pready, w_apb_prdata, w_apb_pslverr"
     },
     {
       "id": "VER",
@@ -712,7 +711,7 @@ Main decisions and their cost:
       "signals": "in: i_pad_alert_n; out: o_pad_alert_oe"
     }
   ],
-  "legend_note": "Clocks and resets reach every block and are not drawn after the reset synchronizers. The dashed box is logic written in the top.",
+  "legend_note": "Clocks and resets reach every block and are not drawn after the reset synchronizers. The state error wires from the engines through u_glue to u_host are not drawn. Every box is an instance; the top holds connections only.",
   "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
 }
 ```
@@ -947,7 +946,7 @@ The integrator can set 13 parameters.
 | PARA_EN_UFM | Ultra Fast-mode | 1 | 0, 1 | none | Needs the controller role | Push-pull output values |
 | PARA_EN_WAKE | Wake-up detector | 1 | 0, 1 | none | Needs the target role | m_i2c_tgt_wake |
 | PARA_ARP_HW | Who runs the SMBus address resolution | 0 | 0 = software with hardware support, 1 = hardware | none | 1 needs the target role | 1 adds one state machine, about 60 flops and 400 gates (estimate) in m_i2c_tgt |
-| PARA_APB_PAR_EN | APB parity | 0 | 0, 1 | none | None | Parity check in the top. With 0 the check inputs are ignored and the check outputs are 0 |
+| PARA_APB_PAR_EN | APB parity | 0 | 0, 1 | none | None | Parity check in m_i2c_glue. With 0 the check inputs are ignored and the check outputs are 0 |
 | PARA_DATA_PAR_EN | Parity of queues and registers | 1 | 0, 1 | none | None | One more bit for each queue byte and one for each protected register |
 | PARA_TGT_ADDR_NUM | Own address entries | 4 | 1 to 4 | entry | None | Comparators and `i2c_t_addr` entries |
 | PARA_CMD_DEPTH | Command and response queue | 16 | 2 to 32, power of two | entry | None | Queue size |
@@ -4758,7 +4757,7 @@ Every operation ends with a STOP, a repeated START, or a release of both lines. 
   [
    "Inside",
    {
-    "name": "w_psel_ok",
+    "name": "w_apb_psel",
     "wave": "01..|.0......"
    },
    {
@@ -6332,7 +6331,7 @@ The user set the limit as a number of gates: fewer than 16 between two flops. Th
 | DP-007 | Checksum | CRC -> CRC | 3 (one bit for each step) | FREQ-001 | Meets target; the next bit comes at least 8 cycles later | None | REQ-CLK-002 |
 | DP-008 | Pad stage, filter counter | Synchronizer -> filtered line | 9 (6-bit counter and compare) | FREQ-001 | Meets target | None | REQ-CLK-002 |
 | DP-009 | Register block, read multiplexer of 56 words | Address -> read data | 13 (decode 5, AND-OR tree 8) | FREQ-001 | Meets target; to be confirmed by synthesis | None | REQ-CLK-002 |
-| DP-010 | Top, APB parity | Pins -> select | 7 (parity of 32 bits 5, combine 2) | FREQ-002 | Meets target inside the input budget; the result gates the select signal | The arrival time of PWDATA adds to this path | REQ-SAFE-001, REQ-CLK-002 |
+| DP-010 | Glue logic, APB parity | Pins -> select | 7 (parity of 32 bits 5, combine 2) | FREQ-002 | Meets target inside the input budget; the result gates the select signal | The arrival time of PWDATA adds to this path | REQ-SAFE-001, REQ-CLK-002 |
 | DP-011 | Wake-up detector, 4 entries | Shift register -> state | 13 (as DP-003) | FREQ-003 | Meets target | None | REQ-FUNC-010 |
 
 **Measured depth.** The RTL was mapped with yosys (2026-12-25) in the default configuration, first to generic two-input gates, then to the cells `VLSIT_CELL_*` of `000_Common`. The table lists every path group above the limit of 15 in one of the two mappings. The cells of `000_Common` have no delay data and no timing tool was available, so these are counts and not a timing result. A cell with 3 or 4 inputs is slower than a two-input gate.
@@ -6364,11 +6363,11 @@ REF-004 is the mandatory coding rule. No exception to it is planned. The points 
 
 ### 14.2 RTL hierarchy
 
-The hierarchy has 8 modules for this IP: the top, the generated register block and 6 modules that need their own specification. The APB parity and the parameter checks are function blocks of the top.
+The hierarchy has 9 modules for this IP: the top, the generated register block and 7 modules that need their own specification. The top holds connections and the parameter checks only; a parameter check is an instance that exists only in an illegal configuration.
 
 | Module | Responsibility | Parent / instance | Clock/reset domains | Interface | Source | Module specification |
 |---|---|---|---|---|---|---|
-| m_i2c_top | IP top: connections, parameter checks, APB parity | None | All | Section 6.2 | top | N/A: this file |
+| m_i2c_top | Structural top: interface, parameters with their checks, connections and instances | None | All | Section 6.2 | top | N/A: this file |
 | m_vlsit_csr_i2c | Registers and APB to core crossing | m_i2c_top/u_csr | CLK-APB, CLK-CORE | APB4, fields | generated | N/A: CSR workbook |
 | m_i2c_host | Queues, thresholds, interrupts, DMA, parity; separate because it serves both roles | m_i2c_top/u_host | CLK-CORE | Fields, queues | new | [M01](modules/M01_m_i2c_host.md) |
 | m_i2c_ctrl_cmd | Command engine; separate because of its state machine and because it is optional | m_i2c_top/u_ctrl_cmd | CLK-CORE | Queues, bit requests | new | [M02](modules/M02_m_i2c_ctrl_cmd.md) |
@@ -6376,6 +6375,7 @@ The hierarchy has 8 modules for this IP: the top, the generated register block a
 | m_i2c_tgt | Target engine, handover and hardware address resolution; separate because it is optional | m_i2c_top/u_tgt | CLK-CORE | Queues, line requests | new | [M04](modules/M04_m_i2c_tgt.md) |
 | m_i2c_tgt_wake | Wake-up detector; separate because it has other clocks | m_i2c_top/u_tgt_wake | CLK-SCL, CLK-SDA | Pin clocks, hold | new | [M05](modules/M05_m_i2c_tgt_wake.md) |
 | m_i2c_pad | Pad stage and bus events; separate because all pad rules are proved here and both roles use it | m_i2c_top/u_pad | CLK-CORE | Pads, filtered lines | new | [M06](modules/M06_m_i2c_pad.md) |
+| m_i2c_glue | APB parity check, controller status and joined events; one module for the small logic that belongs to no other block | m_i2c_top/u_glue | CLK-APB, CLK-CORE | APB4, status, events | new | [M07](modules/M07_m_i2c_glue.md) |
 | m_vlsit_sfifo_top | Synchronous queue | m_i2c_host/u_fifo_* | CLK-CORE | Push and pop | reused | N/A: 002_SyncFIFO, DEP-002 |
 | m_vlsit_afifo_cell_sync | Two-flop synchronizer of one bit | m_i2c_pad, m_i2c_tgt | CLK-CORE | Bit | reused | N/A: library, DEP-002 |
 | m_vlsit_event_sync | Pulse crossing | m_i2c_top/u_apb_event | CLK-APB, CLK-CORE | Pulse | reused | N/A: library, DEP-002 |
@@ -6592,7 +6592,7 @@ The entries are the plan. The simulation tests that exist and their results are 
 | REQ-RESET-001 | m_i2c_pad | TEST-022 | Directed | All |
 | REQ-PARAM-001 | m_i2c_top | TEST-023 | Elaboration | Illegal sets |
 | REQ-RTL-001 | All modules | TEST-021, SVA-012 | Synthesis, STA, lint, formal | All |
-| REQ-SAFE-001 | m_i2c_top | TEST-024 | Directed | CFG-SAFE |
+| REQ-SAFE-001 | m_i2c_glue | TEST-024 | Directed | CFG-SAFE |
 | REQ-SAFE-002 | m_i2c_host | TEST-025, SVA-010 | Fault injection, formal | CFG-FULL, CFG-SAFE |
 | REQ-SAFE-003 | m_i2c_pad | TEST-026, SVA-007 | Directed, formal | CFG-FULL |
 | REQ-SAFE-004 | m_i2c_host | TEST-025, COV-005 | Fault injection | CFG-FULL, CFG-SAFE |
@@ -6632,7 +6632,8 @@ The entries are the plan. The simulation tests that exist and their results are 
 | DEC-021 | Decision | Target: late decisions, options changed during a wait, and the address types of the resolution protocol are fixed. | Module file M04, section 11 | Author choice 2026-12-25 |
 | DEC-022 | Decision | Detector: the first byte of a 10-bit read and the alert response address do not wake the core. | Module file M05, section 11 | Author choice 2026-12-25 |
 | DEC-023 | Decision | Pad stage: bus busy covers the bus free time, and the free timer reloads while both roles are off. | Module file M06, section 11 | Author choice 2026-12-25 |
-| DEC-024 | Decision | Top: the APB parity is checked in the top, and an illegal parameter stops the elaboration through a module that does not exist (`m_i2c_illegal_*`). | Sections 4 and 11.4 | Author choice 2026-12-25 |
+| DEC-024 | Decision | Top: the APB parity is checked in the APB clock before the register block (in m_i2c_glue since DEC-025), and an illegal parameter stops the elaboration through a module that does not exist (`m_i2c_illegal_*`). | Sections 4 and 11.4 | Author choice 2026-12-25 |
+| DEC-025 | Decision | The logic of the top moved without a change into the new module m_i2c_glue, so that the top holds connections only. This adds one module to DEC-007. The other modules are not changed. | Sections 5 and 14.2, module file M07. Equivalence with the old top was proved in 7 configurations | Requested by the user 2026-12-25 |
 | DEC-017 | Decision | After an extend time-out both lines are released at once and no STOP is sent. | Row ERR-006 of section 12 now agrees with OP-008 and the RTL (BUG-008) | Decided by the user 2026-12-25 |
 
 ## 21. Glossary
