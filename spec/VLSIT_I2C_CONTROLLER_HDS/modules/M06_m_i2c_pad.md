@@ -477,9 +477,9 @@ The port groups are listed in section 5.2.
 | `o_ev_rise` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Rising edge of the filtered SCL | u_tgt `i_ev_rise` |
 | `o_ev_fall` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Falling edge of the filtered SCL | u_tgt `i_ev_fall` |
 | `o_bus_busy` | output | 1 | level | CLK-CORE | 1 | 1 from START until the bus is free | u_ctrl_bit `i_bus_busy` |
-| `o_low_to` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | SCL was low for longer than the limit | u_ctrl_bit `i_low_to` |
+| `o_low_to` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | SCL was low for longer than the limit | u_ctrl_bit `i_low_to`, u_tgt `i_low_to`, u_glue `i_low_to` |
 | `o_tick` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | One microsecond has passed | u_ctrl_bit `i_tick` |
-| `o_sts_pad` | output | 4 | level | CLK-CORE | 0xE | SCL, SDA, alert line and bus busy | u_csr, u_host `i_sts_pad` |
+| `o_sts_pad` | output | 4 | level | CLK-CORE | 0xE | SCL, SDA, alert line and bus busy | u_csr, u_host `i_alert_n`, u_glue `i_alert_n` |
 | `i_cfg_ctrl_en` | input | 1 | level | CLK-CORE | 0 | Quasi-static settings and fault injection | u_host `o_ctrl_on` |
 | `i_cfg_tgt_en` | input | 1 | level | CLK-CORE | 0 | Quasi-static settings and fault injection | u_host `o_tgt_on` |
 | `i_cfg_speed` | input | 2 | static | CLK-CORE | Workbook | Quasi-static settings and fault injection | u_csr `o_i2c_config_speed`, u_ctrl_cmd `i_cfg_speed`, u_ctrl_bit `i_cfg_speed` |

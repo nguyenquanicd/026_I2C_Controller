@@ -45,7 +45,7 @@
   [
    "Inside",
    {
-    "name": "w_psel_ok",
+    "name": "w_apb_psel",
     "wave": "01..|.0......"
    },
    {

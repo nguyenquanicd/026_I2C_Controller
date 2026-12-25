@@ -527,7 +527,7 @@ The port groups are listed in section 5.2.
 | `i_alert_n` | input | 1 | level | CLK-CORE | 1 | Events of the engines, of the pad stage and of the APB parity check | `w_sts_pad[1]` in the top |
 | `i_tgt_event` | input | 16 | pulse, 1 cycle each; status is a level | CLK-CORE | 0 | Events of the target interrupt set and the status fields | u_tgt `o_tgt_event` |
 | `i_ev_apb_par` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Events of the engines, of the pad stage and of the APB parity check | u_apb_event `o_event_dst` |
-| `i_fsm_err` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Events of the engines, of the pad stage and of the APB parity check | Joined in the top |
+| `i_fsm_err` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Events of the engines, of the pad stage and of the APB parity check | u_glue `o_fsm_err` |
 | `i_irq_raw` | input | 14 | level | CLK-CORE | 0 | Interrupt causes: raw bits, enables and injections of the register block, and the set pulses | `w_irq_raw` in the top |
 | `i_irq_en` | input | 14 | level | CLK-CORE | 0 | Interrupt causes: raw bits, enables and injections of the register block, and the set pulses | `w_irq_en` in the top |
 | `i_irq_inj` | input | 14 | level | CLK-CORE | 0 | Interrupt causes: raw bits, enables and injections of the register block, and the set pulses | `w_irq_inj` in the top |

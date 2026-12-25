@@ -494,9 +494,9 @@ The port groups are listed in section 5.2.
 | `o_done_go` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `i_hw_we_i2c_t_ack_go` |
 | `o_done_arm` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `i_hw_we_i2c_t_wake_arm` |
 | `o_done_alert` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `i_hw_we_i2c_t_alert_req` |
-| `o_done_inj_pec` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | `w_t_done_inj_pec` in the top |
+| `o_done_inj_pec` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_glue `i_tgt_inj_pec` |
 | `o_tgt_event` | output | 16 | pulse, 1 cycle each; status is a level | CLK-CORE | 0 | Events of the target interrupt set and the status fields | u_host `i_tgt_event` |
-| `o_fsm_err` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | A state register held an illegal value | `w_tgt_fsm_err` in the top |
+| `o_fsm_err` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | A state register held an illegal value | u_glue `i_tgt_fsm_err` |
 | `o_sts_state` | output | 4 | level | CLK-CORE | 0 | Status fields of i2c_t_sts and i2c_t_wake | u_csr `i_i2c_t_sts_tgt_state` |
 | `o_sts_crc_ok` | output | 1 | level | CLK-CORE | 0 | Status fields of i2c_t_sts and i2c_t_wake | u_csr `i_i2c_t_sts_t_crc_ok` |
 | `o_sts_busy` | output | 1 | level | CLK-CORE | 0 | Status fields of i2c_t_sts and i2c_t_wake | u_csr `i_i2c_t_sts_t_busy` |

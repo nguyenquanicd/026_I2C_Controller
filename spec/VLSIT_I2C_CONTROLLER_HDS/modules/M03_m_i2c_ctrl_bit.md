@@ -385,7 +385,7 @@ The port groups are listed in section 5.2.
 | `o_bit_done` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | The operation has ended | u_ctrl_cmd `i_bit_done` |
 | `o_bit_rdata` | output | 1 | data, valid with bit_done | CLK-CORE | 0 | SDA sampled while SCL was high | u_ctrl_cmd `i_bit_rdata` |
 | `o_bit_err` | output | 4 | pulse, 1 cycle each | CLK-CORE | 0 | Bit 0 arbitration lost, 1 low time-out, 2 extend time-out, 3 no START | u_ctrl_cmd `i_bit_err` |
-| `o_fsm_err` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | A state register held an illegal value | `w_bit_fsm_err` in the top |
+| `o_fsm_err` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | A state register held an illegal value | u_glue `i_bit_fsm_err` |
 | `o_ctrl_scl` | output | 1 | level | CLK-CORE | 1 | 0 = pull SCL low | u_pad `i_ctrl_scl` |
 | `o_ctrl_sda` | output | 1 | level | CLK-CORE | 1 | 0 = pull SDA low | u_pad `i_ctrl_sda` |
 | `o_ctrl_cs_en` | output | 1 | level | CLK-CORE | 0 | Current source request | u_pad `i_ctrl_cs_en` |
