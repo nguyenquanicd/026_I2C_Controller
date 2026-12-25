@@ -674,7 +674,7 @@ None found that is still open. The two texts about the STOP after an extend time
 | G2 | No code and no functional coverage | Code that no test reaches is not known |
 | G3 | No block simulation of `m_i2c_pad`, `m_i2c_tgt_wake` and the address resolution engine alone | Only situations that the top can make are tested |
 | G4 | No CDC and RDC tool run | Crossings are checked by structure and by the metastability model only |
-| G5 | No timing run and no gate-level simulation | 600 MHz is not proven |
+| G5 | No timing run and no gate-level simulation; the cells of `000_Common` have no delay data | 600 MHz is not proven |
 | G6 | Queue depths other than 4 and 16 and other numbers of target addresses were only elaborated | A depth problem can be missed |
 | G8 | Only figure MWF-01 and the command to START path were compared with simulation cycle by cycle | The other waveforms of the specification show the order of events; single cycles can differ from the RTL |
 | G7 | No engineer has reviewed the waveforms | Required by R-098 before a sign-off |
@@ -685,7 +685,7 @@ None found that is still open. The two texts about the STOP after an extend time
 
 | Item | Risk, question or recommendation | Options | Owner |
 |---|---|---|---|
-| Timing | BUG-007 | Synthesis with the target library | IP owner |
+| Timing | BUG-007 | Timing run with the Liberty file of the target technology | IP owner |
 | Coverage | G2 | Measure line and toggle coverage with Verilator, then agree a target | IP owner |
 | Formal | G1 | Prove the pad, queue and parity rules first | IP owner |
 

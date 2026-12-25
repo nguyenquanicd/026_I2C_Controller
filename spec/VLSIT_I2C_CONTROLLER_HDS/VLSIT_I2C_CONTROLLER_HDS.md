@@ -14,7 +14,7 @@ csr_spec: "VLSIT_I2C_CONTROLLER_CSR.xlsx"
 
 > **Purpose:** Normative design contract for architecture, RTL, verification, DFT, and physical integration of this IP.
 >
-> **Status of this draft (0.1, 2026-12-25):** the RTL in `026_I2C_Controller/rtl/` follows this specification and has replaced the older design. It was simulated; the results and the gaps are in `verification/docs/dv_spec.md`. The gate depth was measured with generic gates. No library synthesis, no timing analysis, no CDC tool and no formal proof have been run.
+> **Status of this draft (0.1, 2026-12-25):** the RTL in `026_I2C_Controller/rtl/` follows this specification and has replaced the older design. It was simulated; the results and the gaps are in `verification/docs/dv_spec.md`. The logic depth was measured with generic gates and with the cell models of `000_Common`, which have no delay data. No timing analysis, no CDC tool and no formal proof have been run.
 >
 > Requirement terms: **shall** = mandatory and testable; **should** = recommended; **may** = optional.
 
@@ -6295,7 +6295,7 @@ If software writes a field in the cycle in which hardware loads it, the generate
 
 ## 13. Performance, power, and area
 
-No cell library has been chosen, so area and power have no hard limits yet. All numbers marked as estimate were counted from the storage and the states of this specification. The RTL was synthesized only to generic two-input gates; the results are in section 13.2.
+No cell library has been chosen, so area and power have no hard limits yet. All numbers marked as estimate were counted from the storage and the states of this specification. The RTL was synthesized to generic two-input gates and to the cell models of `000_Common`; neither has delay data. The results are in section 13.2.
 
 | Metric ID | Metric | Target / limit | Conditions | Measurement method | Hard / goal |
 |---|---|---|---|---|---|
@@ -6335,14 +6335,15 @@ The user set the limit as a number of gates: fewer than 16 between two flops. Th
 | DP-010 | Top, APB parity | Pins -> select | 7 (parity of 32 bits 5, combine 2) | FREQ-002 | Meets target inside the input budget; the result gates the select signal | The arrival time of PWDATA adds to this path | REQ-SAFE-001, REQ-CLK-002 |
 | DP-011 | Wake-up detector, 4 entries | Shift register -> state | 13 (as DP-003) | FREQ-003 | Meets target | None | REQ-FUNC-010 |
 
-**Measured depth.** The RTL was mapped to generic two-input gates with yosys (2026-12-25). The table lists every path group above the limit of 15 gates. No library and no timing tool were available, so these are gate counts and not a timing result.
+**Measured depth.** The RTL was mapped with yosys (2026-12-25) in the default configuration, first to generic two-input gates, then to the cells `VLSIT_CELL_*` of `000_Common`. The table lists every path group above the limit of 15 in one of the two mappings. The cells of `000_Common` have no delay data and no timing tool was available, so these are counts and not a timing result. A cell with 3 or 4 inputs is slower than a two-input gate.
 
-| Path | Gates | Why, and what follows |
-|---|---|---|
-| Register address flop to the parity logic | 19 | The address is stable two core periods before its use (EXC-001), so this is not a one-cycle path |
-| Read pointer to read data of the library queue | 18 | Reads are at least 4 cycles apart; EXC-007 would allow two cycles |
-| Write pointer to the full flag of the library queue | 17 | A real one-cycle path in a reused module; open, BUG-007 |
-| Six end points of the bit engine and `reg_err` | 16 | One gate above the limit; a mapping for speed leaves one register at 16 |
+| Path | Generic gates | Cells of 000_Common | Why, and what follows |
+|---|---|---|---|
+| Register address flop to the parity logic | 19 | 15 | The address is stable two core periods before its use (EXC-001), so this is not a one-cycle path |
+| Read pointer to read data of the library queue | 18 | 12 | Reads are at least 4 cycles apart; EXC-007 would allow two cycles |
+| Write pointer to the full flag of the library queue | 17 | 11 | A real one-cycle path in a reused module; open, BUG-007 |
+| Six end points of the bit engine and `reg_err` | 16 | 13 | One gate above the limit; a mapping for speed leaves one register at 16 |
+| State of the target engine to `reg_ack` of `m_i2c_tgt` | 14 | 16 | One cell above the limit, 4 of the 16 cells are inverters; open, BUG-007 |
 
 ## 14. RTL implementation contract
 

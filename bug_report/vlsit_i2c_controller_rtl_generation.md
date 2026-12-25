@@ -230,24 +230,24 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Source ID | none |
 | Found on | 2026-12-25 |
 | Level | tool |
-| Found by | Logic depth measurement with yosys, generic two-input gates |
+| Found by | Logic depth measurement with yosys, generic two-input gates; measured again with the cells of 000_Common |
 | Testcase | not applicable |
 | Seed | not applicable |
 | Log | not run |
-| Reproduction | `vlsit_logic_depth.py measure rtl/filelist.f --top m_i2c_top --max-depth 15` |
-| Symptom | Deepest path 19 gates: register block address to the parity logic. Library queue: read pointer to read data 18, write pointer to full flag 17. Own logic: 6 end points with 16 gates; with a mapping for speed only one register is left with 16 |
+| Reproduction | `vlsit_logic_depth.py measure rtl/filelist.f --top m_i2c_top --max-depth 15`. Second measurement: yosys, flattened default configuration, `abc` with a gate list made from the functions of the cells `VLSIT_CELL_*` of `000_Common/rtl_cells`, every cell with delay 1, then the longest chain of cells between two flops |
+| Symptom | Generic two-input gates: deepest path 19 gates: register block address to the parity logic. Library queue: read pointer to read data 18, write pointer to full flag 17. Own logic: 6 end points with 16 gates; with a mapping for speed only one register is left with 16. Cells of 000_Common: deepest path 16 cells, one end point (`reg_ack` of `m_i2c_tgt`); register address to the parity logic 15, queue read data 12, queue full flag 11, bit engine state 13, `reg_err` 10 |
 | Expected | Specification section 13.1 (FREQ-001): at most 15 gates at 600 MHz |
-| Root-cause analysis | (1) The address of the register block is an APB flop that is stable two core periods before its use, so 19 gates are not a one-cycle path. (2) The queue read is registered, reads are at least 4 cycles apart, so the read pointer path may use two cycles. (3) The path from the write pointer to the full flag of m_vlsit_sfifo_wr is a real one-cycle path: pushes can be 2 cycles apart. The flag is loaded at `002_SyncFIFO/rtl/m_vlsit_sfifo_wr.sv:157`. (4) The own end points are `reg_err` and the state of the bit engine |
-| Evidence | Item 2: simulation with wrong read data in the unstable cycle, 20 runs without an error, and `rtl/m_i2c_host.sv:345`. Item 3: no exception is possible |
+| Root-cause analysis | (1) The address of the register block is an APB flop that is stable two core periods before its use, so 19 gates are not a one-cycle path. (2) The queue read is registered, reads are at least 4 cycles apart, so the read pointer path may use two cycles. (3) The path from the write pointer to the full flag of m_vlsit_sfifo_wr is a real one-cycle path: pushes can be 2 cycles apart. The flag is loaded at `002_SyncFIFO/rtl/m_vlsit_sfifo_wr.sv:157`. (4) The own end points are `reg_err` and the state of the bit engine. (5) With the cells of 000_Common the paths of items 1 to 4 are at 15 cells or less, because one cell replaces several two-input gates. One path is left above the limit: from the state of the target engine through the decision to acknowledge to `reg_ack`, 16 cells, 4 of them inverters. The same path has 14 generic gates, where a gate with one inverted input counts as one |
+| Evidence | Item 2: simulation with wrong read data in the unstable cycle, 20 runs without an error, and `rtl/m_i2c_host.sv:345`. Item 3: no exception is possible. Item 5: two mappings, with all cells and without `MUX4`, `XOR3` and `XNOR3`, give the same numbers for these paths. 000_Common holds functional models only: no Liberty file, and no delay data in the logic cells and flops |
 | Classification | RTL defect |
-| Confidence | FACT for the gate counts; INFERENCE for the timing, because no library and no timing tool were available |
-| Severity | Medium: 600 MHz is not proven; the count of generic gates is an estimate |
-| Proposed action | Need more info: synthesize with the target library first. If item 3 fails, change the library queue (002_SyncFIFO, not part of this IP) or lower the core clock. If item 2 fails, accept EXC-007 in `sdc/vlsit_i2c.sdc` |
-| Conclusion | The limit of 15 gates is met by the own logic except 6 end points at 16 gates, and is not met inside the library queue. A synthesis with the real library decides |
+| Confidence | FACT for the gate and cell counts; INFERENCE for the timing, because 000_Common has no delay data and no timing tool was available |
+| Severity | Medium: 600 MHz is not proven; a count of gates or cells is an estimate, and a cell with 3 or 4 inputs is slower than a two-input gate |
+| Proposed action | Need more info: a Liberty file (`.lib`) of the target technology is needed to measure the delay. Until then no change of the library queue, of the clock limit or of EXC-007. If the timing run fails: shorten the path to `reg_ack` in `m_i2c_tgt`; for item 3 change the library queue (002_SyncFIFO, not part of this IP) or lower the core clock; for item 2 accept EXC-007 in `sdc/vlsit_i2c.sdc` |
+| Conclusion | With the cells of 000_Common one end point is one cell above the limit of 15, and the library queue is within it. With generic two-input gates the queue is above the limit. The counts do not prove 600 MHz; a timing run with the Liberty file decides |
 | Engineer Confirmation | Need more info |
 | Engineer | IP owner |
 | Date | 2026-12-25 |
-| Resolution | Question to the IP owner: which target library is used? The paths are synthesized with it first; the queue, the clock limit and EXC-007 are decided from that result |
+| Resolution | The IP owner named 000_Common as the cell library. The cell levels were measured with it on 2026-12-25; it holds no timing data. Open question to the IP owner: the Liberty file of the target technology |
 | Status | Open |
 
 ### BUG-008 Two texts of the specification disagree about the end of an extend time-out
