@@ -31,8 +31,8 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-007 | Some paths have more than 15 gates between two flops | Medium | RTL defect | Need more info | Need more info | Open |
 | BUG-008 | Two texts of the specification disagree about the end of an extend time-out | Low | Specification defect | Update document | Update document | Closed |
 | BUG-009 | The generated register block breaks naming and comment rules | Low | Tool or flow issue | Waive | Waive | Closed |
-| BUG-010 | The lockstep copies leave the reset at a time that is not fixed | High | RTL defect | Fix RTL | Pending | Open |
-| BUG-011 | An injected APB parity error is lost when it arrives in an access phase | Low | RTL defect | Fix RTL | Pending | Open |
+| BUG-010 | The lockstep copies leave the reset at a time that is not fixed | High | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-011 | An injected APB parity error is lost when it arrives in an access phase | Low | RTL defect | Fix RTL | Fix RTL | Closed |
 
 ## 2. Summary
 
@@ -43,9 +43,9 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | High | 5 |
 | Medium | 2 |
 | Low | 3 |
-| Pending confirmation | 2 |
-| Engineer confirmed | 9 |
-| Closed | 8 |
+| Pending confirmation | 0 |
+| Engineer confirmed | 11 |
+| Closed | 10 |
 
 ## 3. Bugs
 
@@ -331,13 +331,13 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Classification | RTL defect |
 | Confidence | FACT |
 | Severity | High: a false alarm stops the IP in the safe state until the next reset |
-| Proposed action | Fix RTL: the change is already in the RTL of the working tree, because the defect was found while the safety logic was written |
+| Proposed action | Fix RTL: the change is already in the delivered RTL, because the defect was found while the safety logic was written |
 | Conclusion | The delay of the copies must be fixed, so a synchronizer cannot make it. The core reset is already released with this clock, so plain flops are enough |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
-| Status | Open |
+| Engineer Confirmation | Fix RTL |
+| Engineer | IP owner |
+| Date | 2026-12-27 |
+| Resolution | Fixed in commit e723c75. Before the fix: run `--faults 34` (test 24, defect put back) fails. After the fix: test 24 passes in the configurations asilb and asild, and test 23 passes in asild with four metastability seeds, regression of 2026-12-26 on the RTL of this commit |
+| Status | Closed |
 
 ### BUG-011 An injected APB parity error is lost when it arrives in an access phase
 
@@ -360,13 +360,13 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Classification | RTL defect |
 | Confidence | FACT |
 | Severity | Low: only the self-test of software sees it; a real parity error in an access phase is reported as specified |
-| Proposed action | Fix RTL: the change is already in the RTL of the working tree, because the defect was found while the safety logic was written |
+| Proposed action | Fix RTL: the change is already in the delivered RTL, because the defect was found while the safety logic was written |
 | Conclusion | The injection must wait for a setup phase |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
-| Status | Open |
+| Engineer Confirmation | Fix RTL |
+| Engineer | IP owner |
+| Date | 2026-12-27 |
+| Resolution | Fixed in commit e723c75. Before the fix: run `--faults 33` (test 28, defect put back) fails. After the fix: test 28 passes in the configurations asilb and asild, and in asild with four metastability seeds, regression of 2026-12-26 on the RTL of this commit |
+| Status | Closed |
 
 ## 4. Closing rules
 
