@@ -1,0 +1,90 @@
+{
+ "signal": [
+  [
+   "APB",
+   {
+    "name": "i_apb_psel",
+    "wave": "01..........0"
+   },
+   {
+    "name": "i_apb_penable",
+    "wave": "0.1.........0"
+   },
+   {
+    "name": "o_apb_pready",
+    "wave": "0..........10"
+   },
+   {
+    "name": "o_apb_pslverr",
+    "wave": "0............"
+   },
+   {
+    "name": "o_apb_prdata",
+    "wave": "=..........==",
+    "data": [
+     "0x0",
+     "D",
+     "0x0"
+    ]
+   },
+   {
+    "name": "o_apb_prcode",
+    "wave": "=..........==",
+    "data": [
+     "0x00",
+     "CRC(D)",
+     "0x00"
+    ]
+   }
+  ],
+  [
+   "m_i2c_sfty_bus",
+   {
+    "name": "state",
+    "wave": "=...======...",
+    "data": [
+     "IDLE",
+     "CHECK",
+     "SETUP",
+     "ACCESS",
+     "CODE",
+     "RESP",
+     "IDLE"
+    ]
+   }
+  ],
+  [
+   "Register block",
+   {
+    "name": "o_csr_psel",
+    "wave": "0....1.0....."
+   },
+   {
+    "name": "i_csr_prdata",
+    "wave": "x.....=x.....",
+    "data": [
+     "D"
+    ]
+   }
+  ],
+  [
+   "Second read path",
+   {
+    "name": "second word",
+    "wave": "x......=.....",
+    "data": [
+     "D"
+    ]
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-034: APB read; the code comes from the second read path"
+ },
+ "foot": {
+  "text": "Cells show the order of events. The two clocks are asynchronous, so the number of cells between APB and state is not exact."
+ },
+ "config": {
+  "hscale": 2
+ }
+}

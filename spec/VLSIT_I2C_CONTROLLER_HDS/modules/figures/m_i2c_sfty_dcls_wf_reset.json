@@ -1,0 +1,69 @@
+{
+ "signal": [
+  [
+   "Clock",
+   {
+    "name": "i_clk_core",
+    "wave": "p......."
+   }
+  ],
+  [
+   "Main copy",
+   {
+    "name": "i_rst_n_core",
+    "wave": "01......"
+   }
+  ],
+  [
+   "Second copy",
+   {
+    "name": "w_rst_n_copy",
+    "wave": "0..1...."
+   }
+  ],
+  [
+   "Main copy delay",
+   {
+    "name": "main, 2 late",
+    "wave": "=.....==",
+    "data": [
+     "reset",
+     "S1",
+     "S2"
+    ]
+   }
+  ],
+  [
+   "Second copy out",
+   {
+    "name": "output",
+    "wave": "=.....==",
+    "data": [
+     "reset",
+     "S1",
+     "S2"
+    ]
+   }
+  ],
+  [
+   "Compare",
+   {
+    "name": "w_cmp_on",
+    "wave": "0....1.."
+   },
+   {
+    "name": "o_dcls_err",
+    "wave": "0......."
+   }
+  ]
+ ],
+ "head": {
+  "text": "MWF-01: the compare starts after the reset of the second copy"
+ },
+ "foot": {
+  "text": "The reset of the second copy is released 2 cycles later. The compare is masked for 4 cycles."
+ },
+ "config": {
+  "hscale": 2
+ }
+}

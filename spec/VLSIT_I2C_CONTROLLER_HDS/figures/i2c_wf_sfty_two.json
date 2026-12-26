@@ -1,0 +1,69 @@
+{
+ "signal": [
+  [
+   "Clock",
+   {
+    "name": "i_clk_core",
+    "wave": "p......"
+   }
+  ],
+  [
+   "Events",
+   {
+    "name": "CRC event",
+    "wave": "010...."
+   },
+   {
+    "name": "lockstep event",
+    "wave": "010...."
+   }
+  ],
+  [
+   "Register",
+   {
+    "name": "alm_que_crc",
+    "wave": "0.1...."
+   },
+   {
+    "name": "alm_dcls_eng",
+    "wave": "0.1...."
+   },
+   {
+    "name": "que_id",
+    "wave": "=.=....",
+    "data": [
+     "0x0",
+     "0x3"
+    ]
+   },
+   {
+    "name": "dcls_grp",
+    "wave": "=.=....",
+    "data": [
+     "0x0",
+     "0x2"
+    ]
+   }
+  ],
+  [
+   "Outputs",
+   {
+    "name": "o_safety_alarm_p",
+    "wave": "0...1.."
+   },
+   {
+    "name": "o_safety_alarm_n",
+    "wave": "1...0.."
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-040: corner: two alarms in one cycle"
+ },
+ "foot": {
+  "text": "Both bits are kept. The cause fields hold the first cause of their own kind, so neither hides the other."
+ },
+ "config": {
+  "hscale": 2
+ }
+}

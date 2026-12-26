@@ -1,0 +1,8752 @@
+{
+ "meta": {
+  "ip": "I2C_ASIL_D",
+  "version": "0.1",
+  "date": "2026-12-26",
+  "asil": "D",
+  "source_spec": "026_I2C_Controller specification 2.0 and RTL of commit f4ba2a0",
+  "selected_config": "CFG-4",
+  "abbreviations": [
+   [
+    "AoU",
+    "Assumption of Use: a condition the SoC integrator must meet"
+   ],
+   [
+    "ARP",
+    "Address Resolution Protocol of SMBus"
+   ],
+   [
+    "CDC",
+    "Clock Domain Crossing"
+   ],
+   [
+    "CSR",
+    "Control and Status Register"
+   ],
+   [
+    "DCLS",
+    "Dual-Core Lockstep: two copies of the same logic with compared outputs"
+   ],
+   [
+    "DMA",
+    "Direct Memory Access"
+   ],
+   [
+    "CRC",
+    "Cyclic Redundancy Check"
+   ],
+   [
+    "LBIST",
+    "Logic Built-In Self-Test"
+   ],
+   [
+    "NACK",
+    "Not Acknowledge"
+   ],
+   [
+    "PEC",
+    "Packet Error Code: the CRC-8 of SMBus"
+   ],
+   [
+    "SCL, SDA",
+    "Serial clock and serial data line of I2C"
+   ],
+   [
+    "UFm",
+    "Ultra Fast-mode: one-way I2C without acknowledge"
+   ]
+  ],
+  "source_rtl": {
+   "top": "m_i2c_top",
+   "inventory": "m_i2c_top_rtl_inventory.json",
+   "files": 82,
+   "parameters": {
+    "PARA_EN_CTRL": 1,
+    "PARA_EN_TGT": 1,
+    "PARA_EN_HS": 1,
+    "PARA_EN_UFM": 1,
+    "PARA_EN_WAKE": 1,
+    "PARA_ARP_HW": 0,
+    "PARA_APB_PAR_EN": 1,
+    "PARA_DATA_PAR_EN": 1,
+    "PARA_TGT_ADDR_NUM": 4,
+    "PARA_CMD_DEPTH": 16,
+    "PARA_DATA_DEPTH": 16,
+    "PARA_T_TX_DEPTH": 64,
+    "PARA_T_RX_DEPTH": 64,
+    "LPARA_VERSION": 131072,
+    "LPARA_ADDR_BITS": 40
+   }
+  }
+ },
+ "budget": {
+  "pmhf_share": 0.01,
+  "pmhf_share_source": "assumed 1 % of the item target",
+  "lifetime_h": 10000,
+  "lifetime_h_source": "assumed",
+  "area_overhead_limit": 0.35,
+  "area_overhead_limit_source": "assumed project limit; it is not a gate",
+  "gates_per_mem_bit": 0.25,
+  "gates_per_mem_bit_source": "assumed; the IP has no memory macro"
+ },
+ "fit_basis": {
+  "logic_permanent_per_mgate": {
+   "value": 2.0,
+   "confidence": "assumed",
+   "source": "placeholder; replace with foundry data"
+  },
+  "memory_permanent_per_mbit": {
+   "value": 1.0,
+   "confidence": "assumed",
+   "source": "placeholder; replace with foundry data"
+  },
+  "flop_transient_per_mflop": {
+   "value": 500.0,
+   "confidence": "assumed",
+   "source": "placeholder; replace with foundry data"
+  },
+  "memory_transient_per_mbit": {
+   "value": 700.0,
+   "confidence": "assumed",
+   "source": "placeholder; replace with foundry data"
+  }
+ },
+ "blocks": [
+  {
+   "id": "CPU",
+   "name": "CPU and APB manager",
+   "function": "driver software, queue service, reaction to errors",
+   "parent": null,
+   "kind": "external"
+  },
+  {
+   "id": "BUS",
+   "name": "I2C bus and devices",
+   "function": "SCL, SDA, pull-ups and the other devices; their faults are outside the IP",
+   "parent": null,
+   "kind": "external"
+  },
+  {
+   "id": "SOCMON",
+   "name": "SoC clock, reset, LBIST",
+   "function": "external monitors and LBIST; built by the SoC integrator, NOT in this IP",
+   "parent": null,
+   "kind": "external"
+  },
+  {
+   "id": "SYS",
+   "name": "SoC fault manager",
+   "function": "receives the alarms and brings the SoC to the safe state",
+   "parent": null,
+   "kind": "external"
+  },
+  {
+   "id": "IP",
+   "name": "m_i2c_top",
+   "function": "I2C controller and target with queues, SMBus support and wake-up",
+   "parent": null
+  },
+  {
+   "id": "GLUE",
+   "name": "u_glue, u_apb_event, u_tie",
+   "function": "APB parity check, access gate, response, start-stop glue, APB error event",
+   "parent": "IP",
+   "rtl": [
+    "m_i2c_top",
+    "m_i2c_top.u_glue/**",
+    "m_i2c_top.u_tie/**",
+    "m_i2c_top.u_apb_event/**"
+   ],
+   "gates": 385,
+   "flops": 11,
+   "mem_bits": 0,
+   "size_basis": "RTL scan, text estimate of the gates",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "CLKRST",
+   "name": "u_rst_core, u_rst_apb",
+   "function": "reset synchronisers with scan bypass; entry of both clocks",
+   "parent": "IP",
+   "rtl": [
+    "m_i2c_top.u_rst_core/**",
+    "m_i2c_top.u_rst_apb/**"
+   ],
+   "gates": 58,
+   "flops": 4,
+   "mem_bits": 0,
+   "size_basis": "RTL scan, text estimate of the gates",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "CSR",
+   "name": "u_csr",
+   "function": "registers, APB decode, crossing to i_clk_core, read multiplexer",
+   "parent": "IP",
+   "rtl": [
+    "m_i2c_top.u_csr/**"
+   ],
+   "gates": 19815,
+   "flops": 873,
+   "mem_bits": 0,
+   "size_basis": "RTL scan, text estimate of the gates",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "HOST",
+   "name": "u_host",
+   "function": "six queues, register parity, interrupts and DMA requests",
+   "parent": "IP"
+  },
+  {
+   "id": "HCTL",
+   "name": "own logic of u_host",
+   "function": "write and output stage of the queues, levels, parity checks, interrupts, DMA",
+   "parent": "HOST",
+   "rtl": [
+    "m_i2c_top.u_host"
+   ],
+   "gates": 13000,
+   "flops": 749,
+   "mem_bits": 0,
+   "size_basis": "RTL scan, text estimate of the gates",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "QCMD",
+   "name": "command queue",
+   "function": "17 words, commands of the software",
+   "parent": "HOST",
+   "rtl": [
+    "m_i2c_top.u_host.gen_ctrl_que.gen_word[0].u_fifo/**"
+   ],
+   "gates": 7773,
+   "flops": 650,
+   "mem_bits": 0,
+   "size_basis": "RTL scan, text estimate of the gates",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "QRESP",
+   "name": "response queue",
+   "function": "17 words, result of each command",
+   "parent": "HOST",
+   "rtl": [
+    "m_i2c_top.u_host.gen_ctrl_que.gen_word[1].u_fifo/**"
+   ],
+   "gates": 7773,
+   "flops": 650,
+   "mem_bits": 0,
+   "size_basis": "RTL scan, text estimate of the gates",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "QTX",
+   "name": "transmit queue",
+   "function": "17 words, data the controller sends",
+   "parent": "HOST",
+   "rtl": [
+    "m_i2c_top.u_host.gen_ctrl_que.gen_word[2].u_fifo/**"
+   ],
+   "gates": 7773,
+   "flops": 650,
+   "mem_bits": 0,
+   "size_basis": "RTL scan, text estimate of the gates",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "QRX",
+   "name": "receive queue",
+   "function": "17 words, data the controller read",
+   "parent": "HOST",
+   "rtl": [
+    "m_i2c_top.u_host.gen_ctrl_que.gen_word[3].u_fifo/**"
+   ],
+   "gates": 7773,
+   "flops": 650,
+   "mem_bits": 0,
+   "size_basis": "RTL scan, text estimate of the gates",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "QTTX",
+   "name": "target transmit queue",
+   "function": "65 bytes, data the target sends",
+   "parent": "HOST",
+   "rtl": [
+    "m_i2c_top.u_host.gen_tgt_que.u_fifo_t_tx/**"
+   ],
+   "gates": 8253,
+   "flops": 696,
+   "mem_bits": 0,
+   "size_basis": "RTL scan, text estimate of the gates",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "QTRX",
+   "name": "target receive queue",
+   "function": "65 words, bytes and events the target received",
+   "parent": "HOST",
+   "rtl": [
+    "m_i2c_top.u_host.gen_tgt_que.u_fifo_t_rx/**"
+   ],
+   "gates": 11655,
+   "flops": 1151,
+   "mem_bits": 0,
+   "size_basis": "RTL scan, text estimate of the gates",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "CMD",
+   "name": "u_ctrl_cmd",
+   "function": "controller command engine: addresses, bytes, PEC, response, recovery",
+   "parent": "IP",
+   "rtl": [
+    "m_i2c_top.gen_ctrl.u_ctrl_cmd/**"
+   ],
+   "gates": 4149,
+   "flops": 188,
+   "mem_bits": 0,
+   "size_basis": "RTL scan, text estimate of the gates",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "BIT",
+   "name": "u_ctrl_bit",
+   "function": "controller bit engine: SCL and SDA timing, START, STOP, arbitration",
+   "parent": "IP",
+   "rtl": [
+    "m_i2c_top.gen_ctrl.u_ctrl_bit/**"
+   ],
+   "gates": 3637,
+   "flops": 219,
+   "mem_bits": 0,
+   "size_basis": "RTL scan, text estimate of the gates",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "TGT",
+   "name": "u_tgt",
+   "function": "target engine: address match, bytes, PEC, clock hold, wake handover",
+   "parent": "IP",
+   "rtl": [
+    "m_i2c_top.gen_tgt.u_tgt/**"
+   ],
+   "gates": 3853,
+   "flops": 198,
+   "mem_bits": 0,
+   "size_basis": "RTL scan, text estimate of the gates",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "WAKE",
+   "name": "u_tgt_wake",
+   "function": "address detector clocked by SCL and SDA while the core clock is off",
+   "parent": "IP",
+   "rtl": [
+    "m_i2c_top.gen_wake.u_tgt_wake/**"
+   ],
+   "gates": 394,
+   "flops": 18,
+   "mem_bits": 0,
+   "size_basis": "RTL scan, text estimate of the gates",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "PAD",
+   "name": "u_pad",
+   "function": "input synchronisers and filters, bus state, SCL low timer, output flops and cells",
+   "parent": "IP",
+   "rtl": [
+    "m_i2c_top.u_pad/**"
+   ],
+   "gates": 1857,
+   "flops": 113,
+   "mem_bits": 0,
+   "size_basis": "RTL scan, text estimate of the gates",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "QGEN",
+   "name": "u_que_crc_gen",
+   "function": "CRC-8 over word and sequence count, at the push of each queue",
+   "parent": "HOST",
+   "planned": true,
+   "sm": "SM-07",
+   "gates": 1200,
+   "flops": 40,
+   "mem_bits": 0,
+   "size_basis": "six CRC-8 generators with a 4 bit count, about 200 gates each",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "QSTO",
+   "name": "CRC bits of the queues",
+   "function": "8 check bits stored with each word",
+   "parent": "HOST",
+   "planned": true,
+   "sm": "SM-07",
+   "gates": 11405,
+   "flops": 1584,
+   "mem_bits": 0,
+   "size_basis": "8 bits for 4 x 17 and 2 x 65 words, 6 gates a flop, read selection 1.2 gates a bit",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "QCHK",
+   "name": "u_que_crc_chk",
+   "function": "checks CRC and sequence count where the word is used",
+   "parent": "HOST",
+   "planned": true,
+   "sm": "SM-07",
+   "gates": 1200,
+   "flops": 40,
+   "mem_bits": 0,
+   "size_basis": "six checkers with a 4 bit count, about 200 gates each",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "CSRSHA",
+   "name": "u_csr_shadow",
+   "function": "inverted copy of the registers with its own write decode and read multiplexer, and the compare",
+   "parent": "IP",
+   "planned": true,
+   "sm": "SM-08",
+   "gates": 12000,
+   "flops": 760,
+   "mem_bits": 0,
+   "size_basis": "760 flops, second decode, compare and read multiplexer; estimate from the size of u_csr",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "LSA_CPY",
+   "name": "engines, second copy",
+   "function": "copy of u_ctrl_cmd, u_ctrl_bit and u_tgt without u_sync_hold",
+   "parent": "IP",
+   "planned": true,
+   "sm": "SM-09A",
+   "gates": 11612,
+   "flops": 603,
+   "mem_bits": 0,
+   "size_basis": "same size as the main copy",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "LSA_CMP",
+   "name": "engines, delay and compare",
+   "function": "2 cycle delay of the inputs of the copy and of the main outputs, compare",
+   "parent": "IP",
+   "planned": true,
+   "sm": "SM-09A",
+   "gates": 4000,
+   "flops": 560,
+   "mem_bits": 0,
+   "size_basis": "about 120 moving inputs and 160 outputs with 2 delay flops each, compare tree",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "LSB_CPY",
+   "name": "host and pad logic, second copy",
+   "function": "copy of the own logic of u_host and of u_pad behind the synchronisers",
+   "parent": "IP",
+   "planned": true,
+   "sm": "SM-09B",
+   "gates": 14776,
+   "flops": 856,
+   "mem_bits": 0,
+   "size_basis": "same size as the main copy",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "LSB_CMP",
+   "name": "host and pad, delay and compare",
+   "function": "2 cycle delay of the inputs of the copy and of the main outputs, compare",
+   "parent": "IP",
+   "planned": true,
+   "sm": "SM-09B",
+   "gates": 5000,
+   "flops": 620,
+   "mem_bits": 0,
+   "size_basis": "about 310 signals with 2 delay flops each, compare tree",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "PADMON",
+   "name": "u_pad_monitor",
+   "function": "compares the output enables behind the last cell with the request, and a driven low with the line",
+   "parent": "IP",
+   "planned": true,
+   "sm": "SM-10",
+   "gates": 150,
+   "flops": 10,
+   "mem_bits": 0,
+   "size_basis": "two compares with a short qualifying delay",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "BUSEDC",
+   "name": "u_bus_edc",
+   "function": "checks address and write codes behind the register crossing, adds the read code",
+   "parent": "IP",
+   "planned": true,
+   "sm": "SM-11",
+   "gates": 1500,
+   "flops": 45,
+   "mem_bits": 0,
+   "size_basis": "two CRC-8 trees over 48 and 40 bits, code flops",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "FAULT",
+   "name": "u_fault",
+   "function": "latches each alarm and drives the two alarm rails",
+   "parent": "IP",
+   "planned": true,
+   "sm": "SM-12",
+   "gates": 600,
+   "flops": 45,
+   "mem_bits": 0,
+   "size_basis": "about 20 alarm flags, counters and output flops",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "ERRINJ",
+   "name": "u_err_inj",
+   "function": "key, one shot and select for the error injection",
+   "parent": "IP",
+   "planned": true,
+   "sm": "SM-12",
+   "gates": 900,
+   "flops": 55,
+   "mem_bits": 0,
+   "size_basis": "20 select bits, key and state",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "WDT",
+   "name": "u_wdt",
+   "function": "time limit of a command, of an SCL hold and of a wait for a queue",
+   "parent": "IP",
+   "planned": true,
+   "sm": "SM-13",
+   "gates": 700,
+   "flops": 62,
+   "mem_bits": 0,
+   "size_basis": "three 16 bit counters with compare",
+   "size_confidence": "assumed"
+  },
+  {
+   "id": "WAKE2",
+   "name": "u_tgt_wake, second copy",
+   "function": "second detector on its own clock cells; compare of result and byte in i_clk_core",
+   "parent": "IP",
+   "planned": true,
+   "sm": "SM-14",
+   "gates": 500,
+   "flops": 30,
+   "mem_bits": 0,
+   "size_basis": "394 gates and 18 flops of the detector plus the compare",
+   "size_confidence": "assumed"
+  }
+ ],
+ "connections": [
+  {
+   "from": "CPU",
+   "to": "GLUE",
+   "label": "APB request with parity",
+   "kind": "data"
+  },
+  {
+   "from": "GLUE",
+   "to": "CPU",
+   "label": "APB response with parity",
+   "kind": "data"
+  },
+  {
+   "from": "GLUE",
+   "to": "CSR",
+   "label": "checked APB access",
+   "kind": "data"
+  },
+  {
+   "from": "CSR",
+   "to": "GLUE",
+   "label": "read data, ready",
+   "kind": "data"
+  },
+  {
+   "from": "CSR",
+   "to": "HCTL",
+   "label": "pushed words, enables",
+   "kind": "data"
+  },
+  {
+   "from": "HCTL",
+   "to": "CSR",
+   "label": "popped words, status",
+   "kind": "data"
+  },
+  {
+   "from": "HCTL",
+   "to": "QCMD",
+   "label": "word with parity",
+   "kind": "data"
+  },
+  {
+   "from": "QCMD",
+   "to": "HCTL",
+   "label": "word with parity",
+   "kind": "data"
+  },
+  {
+   "from": "HCTL",
+   "to": "QRESP",
+   "label": "word with parity",
+   "kind": "data"
+  },
+  {
+   "from": "QRESP",
+   "to": "HCTL",
+   "label": "word with parity",
+   "kind": "data"
+  },
+  {
+   "from": "HCTL",
+   "to": "QTX",
+   "label": "word with parity",
+   "kind": "data"
+  },
+  {
+   "from": "QTX",
+   "to": "HCTL",
+   "label": "word with parity",
+   "kind": "data"
+  },
+  {
+   "from": "HCTL",
+   "to": "QRX",
+   "label": "word with parity",
+   "kind": "data"
+  },
+  {
+   "from": "QRX",
+   "to": "HCTL",
+   "label": "word with parity",
+   "kind": "data"
+  },
+  {
+   "from": "HCTL",
+   "to": "QTTX",
+   "label": "word with parity",
+   "kind": "data"
+  },
+  {
+   "from": "QTTX",
+   "to": "HCTL",
+   "label": "word with parity",
+   "kind": "data"
+  },
+  {
+   "from": "HCTL",
+   "to": "QTRX",
+   "label": "word with parity",
+   "kind": "data"
+  },
+  {
+   "from": "QTRX",
+   "to": "HCTL",
+   "label": "word with parity",
+   "kind": "data"
+  },
+  {
+   "from": "HCTL",
+   "to": "CMD",
+   "label": "commands, transmit data",
+   "kind": "data"
+  },
+  {
+   "from": "CMD",
+   "to": "HCTL",
+   "label": "responses, received data",
+   "kind": "data"
+  },
+  {
+   "from": "HCTL",
+   "to": "TGT",
+   "label": "target transmit bytes",
+   "kind": "data"
+  },
+  {
+   "from": "TGT",
+   "to": "HCTL",
+   "label": "received bytes, events",
+   "kind": "data"
+  },
+  {
+   "from": "CSR",
+   "to": "CMD",
+   "label": "retry, PEC, recovery",
+   "kind": "data",
+   "draw": false
+  },
+  {
+   "from": "CSR",
+   "to": "BIT",
+   "label": "bus timing",
+   "kind": "data"
+  },
+  {
+   "from": "CSR",
+   "to": "TGT",
+   "label": "addresses, target setup",
+   "kind": "data",
+   "draw": false
+  },
+  {
+   "from": "CSR",
+   "to": "PAD",
+   "label": "filter, time-outs, loopback",
+   "kind": "data",
+   "draw": false
+  },
+  {
+   "from": "CSR",
+   "to": "WAKE",
+   "label": "wake addresses",
+   "kind": "data",
+   "draw": false
+  },
+  {
+   "from": "CMD",
+   "to": "BIT",
+   "label": "bit operation",
+   "kind": "control"
+  },
+  {
+   "from": "BIT",
+   "to": "CMD",
+   "label": "bit result",
+   "kind": "control"
+  },
+  {
+   "from": "BIT",
+   "to": "PAD",
+   "label": "SCL and SDA level",
+   "kind": "data"
+  },
+  {
+   "from": "PAD",
+   "to": "BIT",
+   "label": "filtered lines, SCL time-out",
+   "kind": "data"
+  },
+  {
+   "from": "TGT",
+   "to": "PAD",
+   "label": "SCL and SDA level",
+   "kind": "data"
+  },
+  {
+   "from": "PAD",
+   "to": "TGT",
+   "label": "filtered lines, bus events",
+   "kind": "data"
+  },
+  {
+   "from": "PAD",
+   "to": "BUS",
+   "label": "SCL, SDA output enable",
+   "kind": "data"
+  },
+  {
+   "from": "BUS",
+   "to": "PAD",
+   "label": "SCL, SDA level",
+   "kind": "data"
+  },
+  {
+   "from": "PAD",
+   "to": "WAKE",
+   "label": "clocks from SCL and SDA",
+   "kind": "data"
+  },
+  {
+   "from": "WAKE",
+   "to": "TGT",
+   "label": "matched byte, SCL hold",
+   "kind": "control"
+  },
+  {
+   "from": "WAKE",
+   "to": "PAD",
+   "label": "hold SCL low",
+   "kind": "control",
+   "draw": false
+  },
+  {
+   "from": "CLKRST",
+   "to": "IP",
+   "label": "clocks, synchronised resets",
+   "kind": "control",
+   "draw": false
+  },
+  {
+   "from": "HCTL",
+   "to": "CPU",
+   "label": "interrupts, DMA requests",
+   "kind": "control",
+   "draw": false
+  },
+  {
+   "from": "HCTL",
+   "to": "SYS",
+   "label": "o_int_safe (as built)",
+   "kind": "alarm"
+  },
+  {
+   "from": "GLUE",
+   "to": "HCTL",
+   "label": "APB parity event",
+   "kind": "alarm",
+   "draw": false
+  },
+  {
+   "from": "SOCMON",
+   "to": "SYS",
+   "label": "clock, reset, LBIST result",
+   "kind": "alarm"
+  },
+  {
+   "from": "SOCMON",
+   "to": "CLKRST",
+   "label": "clocks, resets",
+   "kind": "control",
+   "draw": false
+  },
+  {
+   "from": "HCTL",
+   "to": "QGEN",
+   "label": "word before the push",
+   "kind": "data"
+  },
+  {
+   "from": "QGEN",
+   "to": "QSTO",
+   "label": "8 check bits",
+   "kind": "data"
+  },
+  {
+   "from": "QSTO",
+   "to": "QCHK",
+   "label": "8 check bits",
+   "kind": "data"
+  },
+  {
+   "from": "HCTL",
+   "to": "QCHK",
+   "label": "popped word",
+   "kind": "data"
+  },
+  {
+   "from": "QCHK",
+   "to": "FAULT",
+   "label": "queue alarm",
+   "kind": "alarm",
+   "draw": false
+  },
+  {
+   "from": "GLUE",
+   "to": "CSRSHA",
+   "label": "checked APB access",
+   "kind": "data"
+  },
+  {
+   "from": "CSR",
+   "to": "CSRSHA",
+   "label": "register values",
+   "kind": "data",
+   "draw": false
+  },
+  {
+   "from": "CSRSHA",
+   "to": "FAULT",
+   "label": "register alarm",
+   "kind": "alarm",
+   "draw": false
+  },
+  {
+   "from": "CMD",
+   "to": "LSA_CMP",
+   "label": "inputs and outputs",
+   "kind": "data"
+  },
+  {
+   "from": "BIT",
+   "to": "LSA_CMP",
+   "label": "inputs and outputs",
+   "kind": "data"
+  },
+  {
+   "from": "TGT",
+   "to": "LSA_CMP",
+   "label": "inputs and outputs",
+   "kind": "data"
+  },
+  {
+   "from": "LSA_CMP",
+   "to": "LSA_CPY",
+   "label": "inputs, 2 cycles late",
+   "kind": "data"
+  },
+  {
+   "from": "LSA_CPY",
+   "to": "LSA_CMP",
+   "label": "outputs of the copy",
+   "kind": "data"
+  },
+  {
+   "from": "LSA_CMP",
+   "to": "FAULT",
+   "label": "engine lockstep alarm",
+   "kind": "alarm",
+   "draw": false
+  },
+  {
+   "from": "HCTL",
+   "to": "LSB_CMP",
+   "label": "inputs and outputs",
+   "kind": "data"
+  },
+  {
+   "from": "PAD",
+   "to": "LSB_CMP",
+   "label": "inputs and outputs",
+   "kind": "data"
+  },
+  {
+   "from": "LSB_CMP",
+   "to": "LSB_CPY",
+   "label": "inputs, 2 cycles late",
+   "kind": "data"
+  },
+  {
+   "from": "LSB_CPY",
+   "to": "LSB_CMP",
+   "label": "outputs of the copy",
+   "kind": "data"
+  },
+  {
+   "from": "LSB_CMP",
+   "to": "FAULT",
+   "label": "host and pad lockstep",
+   "kind": "alarm",
+   "draw": false
+  },
+  {
+   "from": "PAD",
+   "to": "PADMON",
+   "label": "enables behind the last cell",
+   "kind": "data"
+  },
+  {
+   "from": "BIT",
+   "to": "PADMON",
+   "label": "requested level",
+   "kind": "data"
+  },
+  {
+   "from": "TGT",
+   "to": "PADMON",
+   "label": "requested level",
+   "kind": "data",
+   "draw": false
+  },
+  {
+   "from": "PADMON",
+   "to": "FAULT",
+   "label": "pad alarm",
+   "kind": "alarm",
+   "draw": false
+  },
+  {
+   "from": "CSR",
+   "to": "BUSEDC",
+   "label": "address, data and code",
+   "kind": "data"
+  },
+  {
+   "from": "BUSEDC",
+   "to": "GLUE",
+   "label": "read code",
+   "kind": "data"
+  },
+  {
+   "from": "BUSEDC",
+   "to": "FAULT",
+   "label": "bus alarm",
+   "kind": "alarm",
+   "draw": false
+  },
+  {
+   "from": "CMD",
+   "to": "WDT",
+   "label": "command active",
+   "kind": "control",
+   "draw": false
+  },
+  {
+   "from": "TGT",
+   "to": "WDT",
+   "label": "hold active",
+   "kind": "control",
+   "draw": false
+  },
+  {
+   "from": "WDT",
+   "to": "FAULT",
+   "label": "time limit alarm",
+   "kind": "alarm",
+   "draw": false
+  },
+  {
+   "from": "PAD",
+   "to": "WAKE2",
+   "label": "clocks from SCL and SDA",
+   "kind": "data"
+  },
+  {
+   "from": "WAKE2",
+   "to": "FAULT",
+   "label": "wake alarm",
+   "kind": "alarm",
+   "draw": false
+  },
+  {
+   "from": "CSR",
+   "to": "ERRINJ",
+   "label": "key, select",
+   "kind": "control",
+   "draw": false
+  },
+  {
+   "from": "ERRINJ",
+   "to": "FAULT",
+   "label": "armed state",
+   "kind": "control",
+   "draw": false
+  },
+  {
+   "from": "FAULT",
+   "to": "SYS",
+   "label": "alarm on two rails",
+   "kind": "alarm"
+  },
+  {
+   "from": "FAULT",
+   "to": "CSR",
+   "label": "alarm status",
+   "kind": "control",
+   "draw": false
+  }
+ ],
+ "mechanisms": [
+  {
+   "id": "SM-01",
+   "name": "APB parity",
+   "type": "information redundancy",
+   "principle": "Odd parity on select, address, control, write data and strobes at the APB pins; parity is added to the response. A bad setup phase hides the access from the registers.",
+   "alarm": "PSLVERR, i2c_s_irq_raw.s_apb_par",
+   "dc_rf": 0.6,
+   "dc_latent": 0.6,
+   "fdti_ms": 0.001,
+   "frti_ms": 0.01,
+   "dc_basis": "ISO 26262-5 Annex D, one-bit redundancy: low; a detected fault latches an alarm or error, so it is not latent",
+   "confidence": "literature",
+   "effects": "part of u_glue",
+   "rtl_status": "implemented",
+   "rtl_evidence": [
+    "m_i2c_glue.sv:118",
+    "m_i2c_glue.sv:125",
+    "m_i2c_glue.sv:135",
+    "m_i2c_glue.sv:141"
+   ],
+   "injection": {
+    "status": "absent"
+   }
+  },
+  {
+   "id": "SM-02",
+   "name": "Queue word parity",
+   "type": "information redundancy",
+   "principle": "One parity bit for each byte, made at the push and checked at the output stage of the queue.",
+   "alarm": "error 0xB for a command or transmit word, i2c_s_irq_raw.s_que_par",
+   "dc_rf": 0.6,
+   "dc_latent": 0.6,
+   "fdti_ms": 0.001,
+   "frti_ms": 0.01,
+   "dc_basis": "ISO 26262-5 Annex D, one-bit redundancy: low; a detected fault latches an alarm or error, so it is not latent",
+   "confidence": "literature",
+   "effects": "part of u_host and of the queues",
+   "rtl_status": "partial",
+   "rtl_evidence": [
+    "m_i2c_host.sv:353",
+    "m_i2c_host.sv:356",
+    "m_i2c_host.sv:580"
+   ],
+   "rtl_note": "pointers and order are not checked; a bad received word or response is delivered and only the event is raised",
+   "injection": {
+    "status": "partial",
+    "scope": "detector",
+    "control": "i2c_inj.inj_que",
+    "stimulus": "inverts one parity bit of the next word of the transmit queue",
+    "expected": "error 0xB and s_que_par",
+    "evidence": [
+     "m_i2c_host.sv:353",
+     "m_i2c_host.sv:758"
+    ],
+    "restore": "hardware clears the bit after one use; software clears the raw interrupt bit",
+    "guard": "reset value off and one shot, but no key and no check that the bus is idle (REC-08)",
+    "hardware": "inside the block; counted in its RTL size"
+   }
+  },
+  {
+   "id": "SM-03",
+   "name": "Register parity",
+   "type": "information redundancy",
+   "principle": "One parity bit for each of 31 configuration registers, made from the stored value after a write and compared in every cycle.",
+   "alarm": "i2c_s_irq_raw.s_reg_par",
+   "dc_rf": 0.6,
+   "dc_latent": 0.6,
+   "fdti_ms": 0.001,
+   "frti_ms": 0.01,
+   "dc_basis": "ISO 26262-5 Annex D, one-bit redundancy: low; a detected fault latches an alarm or error, so it is not latent",
+   "confidence": "literature",
+   "effects": "part of u_host",
+   "rtl_status": "partial",
+   "rtl_evidence": [
+    "m_i2c_host.sv:650",
+    "m_i2c_host.sv:651",
+    "m_i2c_host.sv:665"
+   ],
+   "rtl_note": "a value that is wrong when it is written, the write decode and the read multiplexer are not checked",
+   "injection": {
+    "status": "partial",
+    "scope": "detector",
+    "control": "i2c_inj.inj_reg",
+    "stimulus": "inverts the stored parity of the timing registers",
+    "expected": "s_reg_par",
+    "evidence": [
+     "m_i2c_host.sv:640",
+     "m_i2c_host.sv:650"
+    ],
+    "restore": "hardware clears the bit after one use; software clears the raw interrupt bit",
+    "guard": "reset value off and one shot, but no key and no check that the bus is idle (REC-08)",
+    "hardware": "inside the block; counted in its RTL size"
+   }
+  },
+  {
+   "id": "SM-04",
+   "name": "Illegal state detection",
+   "type": "plausibility check",
+   "principle": "An unused state code of an engine sends it back to the first state and raises an event.",
+   "alarm": "i2c_s_irq_raw.s_fsm",
+   "dc_rf": 0.1,
+   "dc_latent": 0.1,
+   "fdti_ms": 0.001,
+   "frti_ms": 0.01,
+   "dc_basis": "low: the state register is a small part of an engine and a wrong legal state is not seen; a detected fault latches an alarm or error, so it is not latent",
+   "confidence": "assumed",
+   "effects": "part of the engines",
+   "rtl_status": "partial",
+   "rtl_evidence": [
+    "m_i2c_ctrl_cmd.sv:1051",
+    "m_i2c_ctrl_bit.sv:225",
+    "m_i2c_tgt.sv:1045",
+    "m_i2c_glue.sv:91"
+   ],
+   "rtl_note": "a wrong but legal state is not detected; the wake detector has no unused code",
+   "injection": {
+    "status": "partial",
+    "scope": "alarm",
+    "control": "i2c_s_irq_inj, bit s_fsm",
+    "stimulus": "sets the raw interrupt bit only; no illegal state is made",
+    "expected": "o_int_safe",
+    "evidence": [
+     "m_i2c_host.sv:708"
+    ],
+    "restore": "hardware clears the bit after one use; software clears the raw interrupt bit",
+    "guard": "reset value off and one shot, but no key and no check that the bus is idle (REC-08)",
+    "hardware": "inside the block; counted in its RTL size"
+   }
+  },
+  {
+   "id": "SM-05",
+   "name": "SCL low and extend time-outs",
+   "type": "temporal monitoring",
+   "principle": "Limits for SCL held low and for the summed clock extension of controller and target; both lines are released.",
+   "alarm": "error 0x5 or 0x6, STOP entry of the target",
+   "dc_rf": 0.6,
+   "dc_latent": 0.6,
+   "fdti_ms": 35,
+   "frti_ms": 1,
+   "dc_basis": "ISO 26262-5 Annex D, time monitoring without independent time base: low; the limits may be set to 0 = off; a detected fault latches an alarm or error, so it is not latent",
+   "confidence": "literature",
+   "effects": "part of u_pad, u_ctrl_bit and u_tgt",
+   "rtl_status": "partial",
+   "rtl_evidence": [
+    "m_i2c_pad.sv:200",
+    "m_i2c_pad.sv:391",
+    "m_i2c_ctrl_bit.sv:616",
+    "m_i2c_tgt.sv:1021"
+   ],
+   "rtl_note": "off when the limit is 0; no limit when the core clock is missing or a command is lost; no injection for the two extend limits",
+   "injection": {
+    "status": "partial",
+    "scope": "detector",
+    "control": "i2c_inj.inj_scl",
+    "stimulus": "makes the low timer see SCL low",
+    "expected": "time-out error and interrupt",
+    "evidence": [
+     "m_i2c_pad.sv:200"
+    ],
+    "restore": "hardware clears the bit after one use; software clears the raw interrupt bit",
+    "guard": "reset value off and one shot, but no key and no check that the bus is idle (REC-08)",
+    "hardware": "inside the block; counted in its RTL size"
+   }
+  },
+  {
+   "id": "SM-06",
+   "name": "Packet error code (PEC)",
+   "type": "information redundancy",
+   "principle": "CRC-8 of SMBus over address and data, made in the sending engine and checked by the receiver at the end of the message.",
+   "alarm": "error 0x4, NACK, PEC result in the STOP entry",
+   "dc_rf": 0.6,
+   "dc_latent": 0.6,
+   "fdti_ms": 8,
+   "frti_ms": 1,
+   "dc_basis": "a CRC over the message is high for the bus, but code and data use the same shift register, so low for faults inside the engine; a detected fault latches an alarm or error, so it is not latent",
+   "confidence": "assumed",
+   "effects": "part of u_ctrl_cmd and u_tgt",
+   "rtl_status": "partial",
+   "rtl_evidence": [
+    "m_i2c_ctrl_cmd.sv:451",
+    "m_i2c_ctrl_cmd.sv:502",
+    "m_i2c_tgt.sv:881",
+    "m_i2c_tgt.sv:887"
+   ],
+   "rtl_note": "optional for each command; the queue, register and APB path is not covered; not available for devices without PEC",
+   "injection": {
+    "status": "implemented",
+    "scope": "detector",
+    "control": "i2c_inj.inj_pec with i2c_config.loop_en",
+    "stimulus": "inverts one bit of the sent PEC; the own target or controller checks it in loopback",
+    "expected": "error 0x4 or bad PEC in the STOP entry",
+    "evidence": [
+     "m_i2c_ctrl_cmd.sv:408",
+     "m_i2c_tgt.sv:475"
+    ],
+    "restore": "hardware clears the bit after one use; software clears the raw interrupt bit",
+    "guard": "reset value off and one shot, but no key and no check that the bus is idle (REC-08)",
+    "hardware": "inside the block; counted in its RTL size"
+   }
+  },
+  {
+   "id": "SM-07",
+   "name": "Queue CRC with sequence count",
+   "type": "information redundancy",
+   "principle": "CRC-8 over each word and a count that both sides keep. It is made before the push and checked where the word is used, behind the output stage.",
+   "alarm": "alm_que_crc, command refused or word marked",
+   "dc_rf": 0.99,
+   "dc_latent": 0.99,
+   "fdti_ms": 0.001,
+   "frti_ms": 0.01,
+   "dc_basis": "ISO 26262-5 Annex D, information redundancy: high; the count finds lost, repeated and stale words; a detected fault latches an alarm or error, so it is not latent",
+   "confidence": "literature",
+   "effects": "u_que_crc_gen, CRC bits of the queues, u_que_crc_chk",
+   "rtl_status": "absent",
+   "injection": {
+    "status": "planned",
+    "scope": "detector",
+    "control": "ERR_INJ.que_crc",
+    "stimulus": "inverts one check bit in the chosen queue",
+    "expected": "alm_que_crc and its bit in the alarm status",
+    "restore": "the bit clears itself; software clears the status and runs a good transfer",
+    "guard": "reset value off, one shot; accepted only after the key is written and while no transfer runs; the armed state is visible; an unintended injection changes the check side only and gives a false alarm (row of u_err_inj)",
+    "hardware": "XOR in u_que_crc_gen; control in u_err_inj"
+   }
+  },
+  {
+   "id": "SM-08",
+   "name": "Register shadow copy",
+   "type": "hardware redundancy",
+   "principle": "Inverted copy of the registers with its own write decode and read multiplexer, compared in every cycle and at each read.",
+   "alarm": "alm_csr_shadow",
+   "dc_rf": 0.99,
+   "dc_latent": 0.99,
+   "fdti_ms": 0.001,
+   "frti_ms": 0.01,
+   "dc_basis": "ISO 26262-5 Annex D, block replication: high; a detected fault latches an alarm or error, so it is not latent",
+   "confidence": "literature",
+   "effects": "u_csr_shadow",
+   "rtl_status": "absent",
+   "injection": {
+    "status": "planned",
+    "scope": "detector",
+    "control": "ERR_INJ.csr",
+    "stimulus": "inverts one bit of the copy at the compare",
+    "expected": "alm_csr_shadow and its bit in the alarm status",
+    "restore": "the bit clears itself; software clears the status and runs a good transfer",
+    "guard": "reset value off, one shot; accepted only after the key is written and while no transfer runs; the armed state is visible; an unintended injection changes the check side only and gives a false alarm (row of u_err_inj)",
+    "hardware": "XOR in u_csr_shadow; control in u_err_inj"
+   }
+  },
+  {
+   "id": "SM-09A",
+   "name": "Engine lockstep (DCLS)",
+   "type": "hardware redundancy",
+   "principle": "Second copy of u_ctrl_cmd, u_ctrl_bit and u_tgt, all in i_clk_core. Its inputs are 2 cycles late; the main outputs are delayed 2 cycles only for the compare.",
+   "alarm": "alm_dcls_eng, bus released",
+   "dc_rf": 0.99,
+   "dc_latent": 0.99,
+   "fdti_ms": 0.001,
+   "frti_ms": 0.01,
+   "dc_basis": "ISO 26262-5 Annex D, hardware redundancy: high; a detected fault latches an alarm or error, so it is not latent",
+   "confidence": "literature",
+   "effects": "engines second copy, delay and compare",
+   "rtl_status": "absent",
+   "injection": {
+    "status": "planned",
+    "scope": "detector",
+    "control": "ERR_INJ.dcls_eng",
+    "stimulus": "inverts one compare input of the chosen signal group",
+    "expected": "alm_dcls_eng and its bit in the alarm status",
+    "restore": "the bit clears itself; software clears the status and runs a good transfer",
+    "guard": "reset value off, one shot; accepted only after the key is written and while no transfer runs; the armed state is visible; an unintended injection changes the check side only and gives a false alarm (row of u_err_inj)",
+    "hardware": "XOR in the compare; control in u_err_inj"
+   }
+  },
+  {
+   "id": "SM-09B",
+   "name": "Host and pad lockstep (DCLS)",
+   "type": "hardware redundancy",
+   "principle": "Second copy of the own logic of u_host and of u_pad between the synchronisers and the output flops, all in i_clk_core, with the same 2 cycle offset.",
+   "alarm": "alm_dcls_host",
+   "dc_rf": 0.99,
+   "dc_latent": 0.99,
+   "fdti_ms": 0.001,
+   "frti_ms": 0.01,
+   "dc_basis": "ISO 26262-5 Annex D, hardware redundancy: high; a detected fault latches an alarm or error, so it is not latent",
+   "confidence": "literature",
+   "effects": "host and pad second copy, delay and compare",
+   "rtl_status": "absent",
+   "injection": {
+    "status": "planned",
+    "scope": "detector",
+    "control": "ERR_INJ.dcls_host",
+    "stimulus": "inverts one compare input of the chosen signal group",
+    "expected": "alm_dcls_host and its bit in the alarm status",
+    "restore": "the bit clears itself; software clears the status and runs a good transfer",
+    "guard": "reset value off, one shot; accepted only after the key is written and while no transfer runs; the armed state is visible; an unintended injection changes the check side only and gives a false alarm (row of u_err_inj)",
+    "hardware": "XOR in the compare; control in u_err_inj"
+   }
+  },
+  {
+   "id": "SM-10",
+   "name": "Pad output monitor",
+   "type": "output monitoring",
+   "principle": "Compares both output enables behind the last cell with the level that the active engine asks for, and a driven low with the synchronised line.",
+   "alarm": "alm_pad",
+   "dc_rf": 0.9,
+   "dc_latent": 0.9,
+   "fdti_ms": 0.001,
+   "frti_ms": 0.01,
+   "dc_basis": "ISO 26262-5 Annex D, monitored outputs: medium, because it is blind during the edges; a detected fault latches an alarm or error, so it is not latent",
+   "confidence": "literature",
+   "effects": "u_pad_monitor",
+   "rtl_status": "absent",
+   "injection": {
+    "status": "planned",
+    "scope": "detector",
+    "control": "ERR_INJ.pad",
+    "stimulus": "inverts one monitored enable at the compare",
+    "expected": "alm_pad and its bit in the alarm status",
+    "restore": "the bit clears itself; software clears the status and runs a good transfer",
+    "guard": "reset value off, one shot; accepted only after the key is written and while no transfer runs; the armed state is visible; an unintended injection changes the check side only and gives a false alarm (row of u_err_inj)",
+    "hardware": "XOR in u_pad_monitor; control in u_err_inj"
+   }
+  },
+  {
+   "id": "SM-11",
+   "name": "APB code behind the registers",
+   "type": "information redundancy",
+   "principle": "CRC-8 on address and write data, checked behind the crossing in the register clock; the ready is given only after that check. Read data get a code at their source, in front of the read multiplexer, checked by the APB manager.",
+   "alarm": "alm_bus_edc, PSLVERR",
+   "dc_rf": 0.99,
+   "dc_latent": 0.99,
+   "fdti_ms": 0.001,
+   "frti_ms": 0.01,
+   "dc_basis": "ISO 26262-5 Annex D, information redundancy: high; a detected fault latches an alarm or error, so it is not latent",
+   "confidence": "literature",
+   "effects": "u_bus_edc",
+   "rtl_status": "absent",
+   "injection": {
+    "status": "planned",
+    "scope": "detector",
+    "control": "ERR_INJ.bus_edc",
+    "stimulus": "inverts one bit of the received code, and one bit of the read code",
+    "expected": "alm_bus_edc and its bit in the alarm status",
+    "restore": "the bit clears itself; software clears the status and runs a good transfer",
+    "guard": "reset value off, one shot; accepted only after the key is written and while no transfer runs; the armed state is visible; an unintended injection changes the check side only and gives a false alarm (row of u_err_inj)",
+    "hardware": "XOR in u_bus_edc; control in u_err_inj"
+   }
+  },
+  {
+   "id": "SM-12",
+   "name": "Alarm collector and error injection",
+   "type": "self-test",
+   "principle": "Latches every alarm without an enable, drives two rails, and lets software inject one error into each checker, new and existing.",
+   "alarm": "o_safety_alarm_p/n",
+   "dc_rf": 0,
+   "dc_latent": 0.9,
+   "fdti_ms": 51,
+   "frti_ms": 1,
+   "dc_basis": "one injection for each checker and alarm at start-up: medium",
+   "confidence": "assumed",
+   "effects": "u_fault, u_err_inj",
+   "rtl_status": "absent",
+   "injection": {
+    "status": "planned",
+    "scope": "detector",
+    "control": "ERR_INJ.all fields, one after the other",
+    "stimulus": "an error at each checker, so that each alarm input and both rails are seen",
+    "expected": "o_safety_alarm_p/n and its bit in the alarm status",
+    "restore": "the bit clears itself; software clears the status and runs a good transfer",
+    "guard": "reset value off, one shot; accepted only after the key is written and while no transfer runs; the armed state is visible; an unintended injection changes the check side only and gives a false alarm (row of u_err_inj)",
+    "hardware": "u_err_inj; control in u_err_inj"
+   }
+  },
+  {
+   "id": "SM-13",
+   "name": "Transaction watchdogs",
+   "type": "temporal monitoring",
+   "principle": "Limits for a command, for an SCL hold and for a wait on a queue. They cannot be turned off and use their own tick counter.",
+   "alarm": "alm_wdt, both lines released",
+   "dc_rf": 0.9,
+   "dc_latent": 0.9,
+   "fdti_ms": 40,
+   "frti_ms": 1,
+   "dc_basis": "ISO 26262-5 Annex D, time monitoring: medium; a detected fault latches an alarm or error, so it is not latent",
+   "confidence": "literature",
+   "effects": "u_wdt",
+   "rtl_status": "absent",
+   "injection": {
+    "status": "planned",
+    "scope": "detector",
+    "control": "ERR_INJ.wdt",
+    "stimulus": "loads a limit of a few cycles for the next command",
+    "expected": "alm_wdt and its bit in the alarm status",
+    "restore": "the bit clears itself; software clears the status and runs a good transfer",
+    "guard": "reset value off, one shot; accepted only after the key is written and while no transfer runs; the armed state is visible; an unintended injection changes the check side only and gives a false alarm (row of u_err_inj)",
+    "hardware": "limit multiplexer in u_wdt; control in u_err_inj"
+   }
+  },
+  {
+   "id": "SM-14",
+   "name": "Duplicate wake-up detector",
+   "type": "hardware redundancy",
+   "principle": "Second detector on separate clock cells. This is not a lockstep: only the result and the byte are compared in i_clk_core after the clock runs. Either copy may request the wake-up.",
+   "alarm": "alm_wake",
+   "dc_rf": 0.99,
+   "dc_latent": 0.99,
+   "fdti_ms": 0.01,
+   "frti_ms": 0.01,
+   "dc_basis": "ISO 26262-5 Annex D, block replication: high; a detected fault latches an alarm or error, so it is not latent",
+   "confidence": "literature",
+   "effects": "u_tgt_wake second copy",
+   "rtl_status": "absent",
+   "injection": {
+    "status": "planned",
+    "scope": "detector",
+    "control": "ERR_INJ.wake",
+    "stimulus": "inverts one bit of the second byte at the compare",
+    "expected": "alm_wake and its bit in the alarm status",
+    "restore": "the bit clears itself; software clears the status and runs a good transfer",
+    "guard": "reset value off, one shot; accepted only after the key is written and while no transfer runs; the armed state is visible; an unintended injection changes the check side only and gives a false alarm (row of u_err_inj)",
+    "hardware": "XOR in the compare; control in u_err_inj"
+   }
+  },
+  {
+   "id": "SM-15",
+   "name": "External clock monitor",
+   "type": "monitoring (external)",
+   "principle": "EXTERNAL: built by the SoC integrator, not part of this IP. Checks i_clk_apb and i_clk_core for stop and frequency against an independent clock.",
+   "alarm": "SoC clock alarm, not through the IP",
+   "dc_rf": 0.9,
+   "dc_latent": 0.9,
+   "fdti_ms": 1,
+   "frti_ms": 1,
+   "dc_basis": "ISO 26262-5 Annex D, clock monitoring: medium; a detected fault latches an alarm or error, so it is not latent",
+   "confidence": "assumed",
+   "effects": "EXTERNAL: built by the SoC integrator, not part of this IP. ",
+   "rtl_status": "external",
+   "aou": "AOU-04",
+   "location": "integration"
+  },
+  {
+   "id": "SM-16",
+   "name": "External reset monitor",
+   "type": "monitoring (external)",
+   "principle": "EXTERNAL: built by the SoC integrator, not part of this IP. Checks both reset inputs and both synchronised resets for an unexpected level.",
+   "alarm": "SoC reset alarm, not through the IP",
+   "dc_rf": 0.9,
+   "dc_latent": 0.9,
+   "fdti_ms": 1,
+   "frti_ms": 1,
+   "dc_basis": "reset monitoring: medium; a detected fault latches an alarm or error, so it is not latent",
+   "confidence": "assumed",
+   "effects": "EXTERNAL: built by the SoC integrator, not part of this IP. ",
+   "rtl_status": "external",
+   "aou": "AOU-05",
+   "location": "integration"
+  },
+  {
+   "id": "SM-17",
+   "name": "External start-up LBIST",
+   "type": "self-test (external)",
+   "principle": "EXTERNAL: built by the SoC integrator, not part of this IP. Logic self-test of the IP at each power-up before the first use.",
+   "alarm": "SoC self-test result",
+   "dc_rf": 0,
+   "dc_latent": 0.9,
+   "fdti_ms": 100,
+   "frti_ms": 1,
+   "dc_basis": "stuck-at coverage target of the test insertion",
+   "confidence": "assumed",
+   "effects": "EXTERNAL: built by the SoC integrator, not part of this IP. ",
+   "rtl_status": "external",
+   "aou": "AOU-06",
+   "location": "integration"
+  }
+ ],
+ "routes": [
+  {
+   "id": "RT-01",
+   "name": "Commands, software to queue",
+   "path": [
+    "CPU",
+    "GLUE",
+    "CSR",
+    "HCTL",
+    "QCMD"
+   ],
+   "spans": [
+    {
+     "sm": "SM-01",
+     "from": "CPU",
+     "to": "GLUE"
+    },
+    {
+     "sm": "SM-11",
+     "from": "CPU",
+     "to": "CSR"
+    },
+    {
+     "sm": "SM-08",
+     "from": "CSR",
+     "to": "HCTL"
+    },
+    {
+     "sm": "SM-02",
+     "from": "HCTL",
+     "to": "QCMD",
+     "to_stored": true
+    },
+    {
+     "sm": "SM-07",
+     "from": "HCTL",
+     "to": "QCMD",
+     "to_stored": true
+    }
+   ],
+   "gaps": {
+    "GLUE>CSR": "APB parity ends in u_glue; only SM-11 covers the registers",
+    "CSR>HCTL": "word waits without a code before the parity is made; only SM-08 covers it"
+   }
+  },
+  {
+   "id": "RT-02",
+   "name": "Transmit data, software to queue",
+   "path": [
+    "CPU",
+    "GLUE",
+    "CSR",
+    "HCTL",
+    "QTX"
+   ],
+   "spans": [
+    {
+     "sm": "SM-01",
+     "from": "CPU",
+     "to": "GLUE"
+    },
+    {
+     "sm": "SM-11",
+     "from": "CPU",
+     "to": "CSR"
+    },
+    {
+     "sm": "SM-08",
+     "from": "CSR",
+     "to": "HCTL"
+    },
+    {
+     "sm": "SM-02",
+     "from": "HCTL",
+     "to": "QTX",
+     "to_stored": true
+    },
+    {
+     "sm": "SM-07",
+     "from": "HCTL",
+     "to": "QTX",
+     "to_stored": true
+    }
+   ],
+   "gaps": {
+    "GLUE>CSR": "APB parity ends in u_glue; only SM-11 covers the registers",
+    "CSR>HCTL": "word waits without a code before the parity is made; only SM-08 covers it"
+   }
+  },
+  {
+   "id": "RT-03",
+   "name": "Target transmit data, software to queue",
+   "path": [
+    "CPU",
+    "GLUE",
+    "CSR",
+    "HCTL",
+    "QTTX"
+   ],
+   "spans": [
+    {
+     "sm": "SM-01",
+     "from": "CPU",
+     "to": "GLUE"
+    },
+    {
+     "sm": "SM-11",
+     "from": "CPU",
+     "to": "CSR"
+    },
+    {
+     "sm": "SM-08",
+     "from": "CSR",
+     "to": "HCTL"
+    },
+    {
+     "sm": "SM-02",
+     "from": "HCTL",
+     "to": "QTTX",
+     "to_stored": true
+    },
+    {
+     "sm": "SM-07",
+     "from": "HCTL",
+     "to": "QTTX",
+     "to_stored": true
+    }
+   ],
+   "gaps": {
+    "GLUE>CSR": "APB parity ends in u_glue; only SM-11 covers the registers",
+    "CSR>HCTL": "word waits without a code before the parity is made; only SM-08 covers it"
+   }
+  },
+  {
+   "id": "RT-04",
+   "name": "Commands, queue to bus",
+   "path": [
+    "QCMD",
+    "HCTL",
+    "CMD",
+    "BIT",
+    "PAD",
+    "BUS"
+   ],
+   "spans": [
+    {
+     "sm": "SM-02",
+     "from": "QCMD",
+     "to": "HCTL",
+     "from_stored": true
+    },
+    {
+     "sm": "SM-07",
+     "from": "QCMD",
+     "to": "CMD",
+     "from_stored": true
+    },
+    {
+     "sm": "SM-06",
+     "from": "CMD",
+     "to": "BUS"
+    },
+    {
+     "sm": "SM-09A",
+     "from": "CMD",
+     "to": "PAD"
+    },
+    {
+     "sm": "SM-10",
+     "from": "BIT",
+     "to": "PAD"
+    }
+   ],
+   "gaps": {
+    "HCTL>CMD": "parity ends at the output stage; SM-07 covers this hop"
+   }
+  },
+  {
+   "id": "RT-05",
+   "name": "Transmit data, queue to bus",
+   "path": [
+    "QTX",
+    "HCTL",
+    "CMD",
+    "BIT",
+    "PAD",
+    "BUS"
+   ],
+   "spans": [
+    {
+     "sm": "SM-02",
+     "from": "QTX",
+     "to": "HCTL",
+     "from_stored": true
+    },
+    {
+     "sm": "SM-07",
+     "from": "QTX",
+     "to": "CMD",
+     "from_stored": true
+    },
+    {
+     "sm": "SM-06",
+     "from": "CMD",
+     "to": "BUS"
+    },
+    {
+     "sm": "SM-09A",
+     "from": "CMD",
+     "to": "PAD"
+    },
+    {
+     "sm": "SM-10",
+     "from": "BIT",
+     "to": "PAD"
+    }
+   ],
+   "gaps": {
+    "HCTL>CMD": "parity ends at the output stage; SM-07 covers this hop"
+   }
+  },
+  {
+   "id": "RT-06",
+   "name": "Target transmit data, queue to bus",
+   "path": [
+    "QTTX",
+    "HCTL",
+    "TGT",
+    "PAD",
+    "BUS"
+   ],
+   "spans": [
+    {
+     "sm": "SM-02",
+     "from": "QTTX",
+     "to": "HCTL",
+     "from_stored": true
+    },
+    {
+     "sm": "SM-07",
+     "from": "QTTX",
+     "to": "TGT",
+     "from_stored": true
+    },
+    {
+     "sm": "SM-06",
+     "from": "TGT",
+     "to": "BUS"
+    },
+    {
+     "sm": "SM-09A",
+     "from": "TGT",
+     "to": "PAD"
+    },
+    {
+     "sm": "SM-10",
+     "from": "TGT",
+     "to": "PAD"
+    }
+   ],
+   "gaps": {
+    "HCTL>TGT": "parity ends at the output stage; SM-07 covers this hop"
+   }
+  },
+  {
+   "id": "RT-07",
+   "name": "Read data, bus to queue",
+   "path": [
+    "BUS",
+    "PAD",
+    "BIT",
+    "CMD",
+    "HCTL",
+    "QRX"
+   ],
+   "spans": [
+    {
+     "sm": "SM-06",
+     "from": "BUS",
+     "to": "CMD"
+    },
+    {
+     "sm": "SM-09B",
+     "from": "PAD",
+     "to": "BIT"
+    },
+    {
+     "sm": "SM-09A",
+     "from": "BIT",
+     "to": "HCTL"
+    },
+    {
+     "sm": "SM-02",
+     "from": "HCTL",
+     "to": "QRX",
+     "to_stored": true
+    },
+    {
+     "sm": "SM-07",
+     "from": "CMD",
+     "to": "QRX",
+     "to_stored": true
+    }
+   ],
+   "gaps": {
+    "BUS>PAD": "the bus itself is outside the IP; without PEC a disturbed bit is not seen, so software checks the content (AOU-08)",
+    "CMD>HCTL": "parity starts in u_host; SM-07 covers this hop"
+   }
+  },
+  {
+   "id": "RT-08",
+   "name": "Response, engine to queue",
+   "path": [
+    "CMD",
+    "HCTL",
+    "QRESP"
+   ],
+   "spans": [
+    {
+     "sm": "SM-02",
+     "from": "HCTL",
+     "to": "QRESP",
+     "to_stored": true
+    },
+    {
+     "sm": "SM-07",
+     "from": "CMD",
+     "to": "QRESP",
+     "to_stored": true
+    }
+   ],
+   "gaps": {
+    "CMD>HCTL": "parity starts in u_host; SM-07 covers this hop"
+   }
+  },
+  {
+   "id": "RT-09",
+   "name": "Target receive data, bus to queue",
+   "path": [
+    "BUS",
+    "PAD",
+    "TGT",
+    "HCTL",
+    "QTRX"
+   ],
+   "spans": [
+    {
+     "sm": "SM-06",
+     "from": "BUS",
+     "to": "TGT"
+    },
+    {
+     "sm": "SM-09B",
+     "from": "PAD",
+     "to": "TGT"
+    },
+    {
+     "sm": "SM-09A",
+     "from": "TGT",
+     "to": "HCTL"
+    },
+    {
+     "sm": "SM-02",
+     "from": "HCTL",
+     "to": "QTRX",
+     "to_stored": true
+    },
+    {
+     "sm": "SM-07",
+     "from": "TGT",
+     "to": "QTRX",
+     "to_stored": true
+    }
+   ],
+   "gaps": {
+    "BUS>PAD": "the bus itself is outside the IP; without PEC a disturbed bit is not seen, so software checks the content (AOU-08)",
+    "TGT>HCTL": "parity starts in u_host; SM-07 covers this hop"
+   }
+  },
+  {
+   "id": "RT-10",
+   "name": "Read data, queue to software",
+   "path": [
+    "QRX",
+    "HCTL",
+    "CSR",
+    "GLUE",
+    "CPU"
+   ],
+   "spans": [
+    {
+     "sm": "SM-02",
+     "from": "QRX",
+     "to": "HCTL",
+     "from_stored": true
+    },
+    {
+     "sm": "SM-07",
+     "from": "QRX",
+     "to": "HCTL",
+     "from_stored": true
+    },
+    {
+     "sm": "SM-11",
+     "from": "HCTL",
+     "to": "CPU"
+    },
+    {
+     "sm": "SM-01",
+     "from": "GLUE",
+     "to": "CPU"
+    }
+   ],
+   "gaps": {
+    "HCTL>CSR": "parity ends at the output stage; only SM-11 covers the read multiplexer",
+    "CSR>GLUE": "read multiplexer without a code; only SM-11 covers it"
+   }
+  },
+  {
+   "id": "RT-11",
+   "name": "Response, queue to software",
+   "path": [
+    "QRESP",
+    "HCTL",
+    "CSR",
+    "GLUE",
+    "CPU"
+   ],
+   "spans": [
+    {
+     "sm": "SM-02",
+     "from": "QRESP",
+     "to": "HCTL",
+     "from_stored": true
+    },
+    {
+     "sm": "SM-07",
+     "from": "QRESP",
+     "to": "HCTL",
+     "from_stored": true
+    },
+    {
+     "sm": "SM-11",
+     "from": "HCTL",
+     "to": "CPU"
+    },
+    {
+     "sm": "SM-01",
+     "from": "GLUE",
+     "to": "CPU"
+    }
+   ],
+   "gaps": {
+    "HCTL>CSR": "parity ends at the output stage; only SM-11 covers the read multiplexer",
+    "CSR>GLUE": "read multiplexer without a code; only SM-11 covers it"
+   }
+  },
+  {
+   "id": "RT-12",
+   "name": "Target receive data, queue to software",
+   "path": [
+    "QTRX",
+    "HCTL",
+    "CSR",
+    "GLUE",
+    "CPU"
+   ],
+   "spans": [
+    {
+     "sm": "SM-02",
+     "from": "QTRX",
+     "to": "HCTL",
+     "from_stored": true
+    },
+    {
+     "sm": "SM-07",
+     "from": "QTRX",
+     "to": "HCTL",
+     "from_stored": true
+    },
+    {
+     "sm": "SM-11",
+     "from": "HCTL",
+     "to": "CPU"
+    },
+    {
+     "sm": "SM-01",
+     "from": "GLUE",
+     "to": "CPU"
+    }
+   ],
+   "gaps": {
+    "HCTL>CSR": "parity ends at the output stage; only SM-11 covers the read multiplexer",
+    "CSR>GLUE": "read multiplexer without a code; only SM-11 covers it"
+   }
+  },
+  {
+   "id": "RT-13",
+   "name": "Configuration to the engines",
+   "path": [
+    "CPU",
+    "GLUE",
+    "CSR",
+    "BIT"
+   ],
+   "spans": [
+    {
+     "sm": "SM-01",
+     "from": "CPU",
+     "to": "GLUE"
+    },
+    {
+     "sm": "SM-11",
+     "from": "CPU",
+     "to": "CSR"
+    },
+    {
+     "sm": "SM-03",
+     "from": "CSR",
+     "to": "BIT"
+    },
+    {
+     "sm": "SM-08",
+     "from": "CSR",
+     "to": "BIT"
+    }
+   ],
+   "gaps": {
+    "GLUE>CSR": "APB parity ends in u_glue; only SM-11 covers the registers"
+   }
+  },
+  {
+   "id": "RT-14",
+   "name": "Wake-up",
+   "path": [
+    "BUS",
+    "PAD",
+    "WAKE",
+    "TGT"
+   ],
+   "spans": [
+    {
+     "sm": "SM-14",
+     "from": "PAD",
+     "to": "TGT"
+    }
+   ],
+   "gaps": {
+    "BUS>PAD": "the bus itself is outside the IP; without PEC a disturbed bit is not seen, so software checks the content (AOU-08)",
+    "PAD>WAKE": "the detector works without the core clock; only SM-14 covers it",
+    "WAKE>TGT": "handover without a code; only SM-14 covers it"
+   }
+  }
+ ],
+ "fmeda": [
+  {
+   "id": "FM-001",
+   "block": "GLUE",
+   "subpart": "APB response",
+   "type": "permanent",
+   "mode": "Read data or error answer wrong before the parity is made",
+   "share": 0.3,
+   "local_effect": "wrong word with good parity",
+   "goal_effect": "software uses wrong data or status",
+   "goals": [
+    "SG-01",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-11"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-11"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-002",
+   "block": "GLUE",
+   "subpart": "APB response",
+   "type": "transient",
+   "mode": "Read data or error answer wrong before the parity is made",
+   "share": 0.1,
+   "local_effect": "wrong word with good parity",
+   "goal_effect": "software uses wrong data or status",
+   "goals": [
+    "SG-01",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-11"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-11"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-003",
+   "block": "GLUE",
+   "subpart": "APB response wires",
+   "type": "permanent",
+   "mode": "Response wrong behind the parity generator",
+   "share": 0.1,
+   "local_effect": "parity does not match",
+   "goal_effect": "software uses wrong data",
+   "goals": [
+    "SG-01",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-01"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-01"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-004",
+   "block": "GLUE",
+   "subpart": "access gate",
+   "type": "permanent",
+   "mode": "Access lost, repeated or let through",
+   "share": 0.2,
+   "local_effect": "register or queue not written or read twice",
+   "goal_effect": "wrong or missing command or byte",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-11"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-11"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-005",
+   "block": "GLUE",
+   "subpart": "access gate",
+   "type": "transient",
+   "mode": "Access lost, repeated or let through",
+   "share": 0.15,
+   "local_effect": "register or queue not written or read twice",
+   "goal_effect": "wrong or missing command or byte",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-11"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-11"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-006",
+   "block": "GLUE",
+   "subpart": "parity check and event",
+   "type": "permanent",
+   "mode": "Parity check does not see an error",
+   "share": 0.25,
+   "local_effect": "bad access is accepted",
+   "goal_effect": "only with a fault on the APB pins",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-007",
+   "block": "GLUE",
+   "subpart": "parity check and event",
+   "type": "transient",
+   "mode": "Parity check does not see an error",
+   "share": 0.55,
+   "local_effect": "bad access is accepted",
+   "goal_effect": "only with a fault on the APB pins",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-008",
+   "block": "GLUE",
+   "subpart": "start and stop glue",
+   "type": "permanent",
+   "mode": "Enable, wake or idle signal wrong",
+   "share": 0.15,
+   "local_effect": "engine stops or starts at the wrong time",
+   "goal_effect": "IP does not serve the bus",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-13"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-009",
+   "block": "GLUE",
+   "subpart": "start and stop glue",
+   "type": "transient",
+   "mode": "Enable, wake or idle signal wrong",
+   "share": 0.2,
+   "local_effect": "engine stops or starts at the wrong time",
+   "goal_effect": "IP does not serve the bus",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-13"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-010",
+   "block": "CLKRST",
+   "subpart": "clock entry",
+   "type": "permanent",
+   "mode": "Clock stopped or at a wrong frequency",
+   "share": 0.4,
+   "local_effect": "all logic of the domain stops or is late",
+   "goal_effect": "no service, a line may stay low",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-15"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-15"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-011",
+   "block": "CLKRST",
+   "subpart": "reset synchronisers",
+   "type": "permanent",
+   "mode": "Reset active without a request, or not released, or not applied",
+   "share": 0.6,
+   "local_effect": "domain in reset or in an unknown state",
+   "goal_effect": "transfer lost or no service",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-16"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-16"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-012",
+   "block": "CLKRST",
+   "subpart": "reset synchronisers",
+   "type": "transient",
+   "mode": "Reset active without a request, or not released, or not applied",
+   "share": 1,
+   "local_effect": "domain in reset or in an unknown state",
+   "goal_effect": "transfer lost or no service",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-16"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-16"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-013",
+   "block": "CSR",
+   "subpart": "read data path",
+   "type": "permanent",
+   "mode": "Read multiplexer returns a wrong value",
+   "share": 0.18,
+   "local_effect": "wrong word on the APB",
+   "goal_effect": "software uses wrong data or status",
+   "goals": [
+    "SG-01",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-08"
+    },
+    {
+     "sm": "SM-11"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-08"
+    },
+    {
+     "sm": "SM-11"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-014",
+   "block": "CSR",
+   "subpart": "write decode",
+   "type": "permanent",
+   "mode": "Write reaches no register, a wrong one or two",
+   "share": 0.12,
+   "local_effect": "wrong setup, command or byte",
+   "goal_effect": "wrong or unintended command",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-08"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-08"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-015",
+   "block": "CSR",
+   "subpart": "APB access registers, crossing",
+   "type": "permanent",
+   "mode": "Address, data or handshake wrong",
+   "share": 0.08,
+   "local_effect": "wrong access or no ready",
+   "goal_effect": "wrong command or data",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-11"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-11"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-016",
+   "block": "CSR",
+   "subpart": "APB access registers, crossing",
+   "type": "transient",
+   "mode": "Address, data or handshake wrong",
+   "share": 0.16,
+   "local_effect": "wrong access or no ready",
+   "goal_effect": "wrong command or data",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-11"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-11"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-017",
+   "block": "CSR",
+   "subpart": "bus timing, limits, filter",
+   "type": "permanent",
+   "mode": "Timing value wrong",
+   "share": 0.19,
+   "local_effect": "SCL or SDA timing outside the limits",
+   "goal_effect": "wrong bit on the bus or read from it",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0.2,
+   "f_safe_basis": "m_vlsit_csr_i2c.sv: 52 of about 230 bits serve only the High-speed mode",
+   "sm_rf": [
+    {
+     "sm": "SM-03"
+    },
+    {
+     "sm": "SM-08"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-03"
+    },
+    {
+     "sm": "SM-08"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-018",
+   "block": "CSR",
+   "subpart": "bus timing, limits, filter",
+   "type": "transient",
+   "mode": "Timing value wrong",
+   "share": 0.26,
+   "local_effect": "SCL or SDA timing outside the limits",
+   "goal_effect": "wrong bit on the bus or read from it",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0.2,
+   "f_safe_basis": "m_vlsit_csr_i2c.sv: 52 of about 230 bits serve only the High-speed mode",
+   "sm_rf": [
+    {
+     "sm": "SM-03"
+    },
+    {
+     "sm": "SM-08"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-03"
+    },
+    {
+     "sm": "SM-08"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-019",
+   "block": "CSR",
+   "subpart": "mode, addresses, enables",
+   "type": "permanent",
+   "mode": "Role, own address or mode wrong",
+   "share": 0.13,
+   "local_effect": "wrong device answers or the role stops",
+   "goal_effect": "wrong or missing answer",
+   "goals": [
+    "SG-02",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-03"
+    },
+    {
+     "sm": "SM-08"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-03"
+    },
+    {
+     "sm": "SM-08"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-020",
+   "block": "CSR",
+   "subpart": "mode, addresses, enables",
+   "type": "transient",
+   "mode": "Role, own address or mode wrong",
+   "share": 0.17,
+   "local_effect": "wrong device answers or the role stops",
+   "goal_effect": "wrong or missing answer",
+   "goals": [
+    "SG-02",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-03"
+    },
+    {
+     "sm": "SM-08"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-03"
+    },
+    {
+     "sm": "SM-08"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-021",
+   "block": "CSR",
+   "subpart": "command and data staging",
+   "type": "permanent",
+   "mode": "Word wrong before the push",
+   "share": 0.07,
+   "local_effect": "wrong command or byte with good parity",
+   "goal_effect": "wrong command or data sent",
+   "goals": [
+    "SG-02",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-08"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-08"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-022",
+   "block": "CSR",
+   "subpart": "command and data staging",
+   "type": "transient",
+   "mode": "Word wrong before the push",
+   "share": 0.09,
+   "local_effect": "wrong command or byte with good parity",
+   "goal_effect": "wrong command or data sent",
+   "goals": [
+    "SG-02",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-08"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-08"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-023",
+   "block": "CSR",
+   "subpart": "interrupt status and enable",
+   "type": "permanent",
+   "mode": "Interrupt or alarm lost",
+   "share": 0.06,
+   "local_effect": "software does not see the event",
+   "goal_effect": "late or missing reaction",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0.5,
+   "f_safe_basis": "an unwanted interrupt only makes software read the status; a lost one counts",
+   "sm_rf": [
+    {
+     "sm": "SM-08"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-08"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-024",
+   "block": "CSR",
+   "subpart": "interrupt status and enable",
+   "type": "transient",
+   "mode": "Interrupt or alarm lost",
+   "share": 0.08,
+   "local_effect": "software does not see the event",
+   "goal_effect": "late or missing reaction",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0.5,
+   "f_safe_basis": "an unwanted interrupt only makes software read the status; a lost one counts",
+   "sm_rf": [
+    {
+     "sm": "SM-08"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-08"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-025",
+   "block": "CSR",
+   "subpart": "injection registers",
+   "type": "permanent",
+   "mode": "Injection set without a request",
+   "share": 0.03,
+   "local_effect": "one error or interrupt is made",
+   "goal_effect": "false alarm or one bad transfer that is reported",
+   "goals": [
+    "SG-01",
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0.8,
+   "f_safe_basis": "34 of 40 bits only set an interrupt flag (m_i2c_host.sv:706)",
+   "sm_rf": [
+    {
+     "sm": "SM-08"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-08"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-026",
+   "block": "CSR",
+   "subpart": "injection registers",
+   "type": "transient",
+   "mode": "Injection set without a request",
+   "share": 0.04,
+   "local_effect": "one error or interrupt is made",
+   "goal_effect": "false alarm or one bad transfer that is reported",
+   "goals": [
+    "SG-01",
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0.8,
+   "f_safe_basis": "34 of 40 bits only set an interrupt flag (m_i2c_host.sv:706)",
+   "sm_rf": [
+    {
+     "sm": "SM-08"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-08"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-027",
+   "block": "CSR",
+   "subpart": "thresholds, DMA enable",
+   "type": "permanent",
+   "mode": "Threshold or DMA enable wrong",
+   "share": 0.03,
+   "local_effect": "service comes late",
+   "goal_effect": "transfer waits for data",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0.5,
+   "f_safe_basis": "a lower threshold only makes software serve earlier",
+   "sm_rf": [
+    {
+     "sm": "SM-13"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-028",
+   "block": "CSR",
+   "subpart": "thresholds, DMA enable",
+   "type": "transient",
+   "mode": "Threshold or DMA enable wrong",
+   "share": 0.04,
+   "local_effect": "service comes late",
+   "goal_effect": "transfer waits for data",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0.5,
+   "f_safe_basis": "a lower threshold only makes software serve earlier",
+   "sm_rf": [
+    {
+     "sm": "SM-13"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-029",
+   "block": "CSR",
+   "subpart": "ARP and UDID registers",
+   "type": "permanent",
+   "mode": "Value wrong",
+   "share": 0.11,
+   "local_effect": "wrong software ARP address, or nothing",
+   "goal_effect": "wrong device answers",
+   "goals": [
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0.91,
+   "f_safe_basis": "PARA_ARP_HW = 0: the 128 UDID bits of 140 are only read by the ARP block, which is not built (m_i2c_tgt.sv:1255)",
+   "sm_rf": [
+    {
+     "sm": "SM-03"
+    },
+    {
+     "sm": "SM-08"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-03"
+    },
+    {
+     "sm": "SM-08"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-030",
+   "block": "CSR",
+   "subpart": "ARP and UDID registers",
+   "type": "transient",
+   "mode": "Value wrong",
+   "share": 0.16,
+   "local_effect": "wrong software ARP address, or nothing",
+   "goal_effect": "wrong device answers",
+   "goals": [
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0.91,
+   "f_safe_basis": "PARA_ARP_HW = 0: the 128 UDID bits of 140 are only read by the ARP block, which is not built (m_i2c_tgt.sv:1255)",
+   "sm_rf": [
+    {
+     "sm": "SM-03"
+    },
+    {
+     "sm": "SM-08"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-03"
+    },
+    {
+     "sm": "SM-08"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-031",
+   "block": "HCTL",
+   "subpart": "write and output stage",
+   "type": "permanent",
+   "mode": "Bit of a word wrong",
+   "share": 0.4,
+   "local_effect": "wrong command, byte or response",
+   "goal_effect": "wrong data sent or read",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-09B"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-09B"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-032",
+   "block": "HCTL",
+   "subpart": "write and output stage",
+   "type": "transient",
+   "mode": "Bit of a word wrong",
+   "share": 0.58,
+   "local_effect": "wrong command, byte or response",
+   "goal_effect": "wrong data sent or read",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-09B"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-09B"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-033",
+   "block": "HCTL",
+   "subpart": "levels, valid, clear",
+   "type": "permanent",
+   "mode": "Word lost, repeated or stale",
+   "share": 0.2,
+   "local_effect": "next command or byte is a different one",
+   "goal_effect": "wrong command or data",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-09B"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-09B"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-034",
+   "block": "HCTL",
+   "subpart": "levels, valid, clear",
+   "type": "transient",
+   "mode": "Word lost, repeated or stale",
+   "share": 0.13,
+   "local_effect": "next command or byte is a different one",
+   "goal_effect": "wrong command or data",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-09B"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-09B"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-035",
+   "block": "HCTL",
+   "subpart": "levels, valid, clear",
+   "type": "permanent",
+   "mode": "Queue blocked",
+   "share": 0.1,
+   "local_effect": "no word moves",
+   "goal_effect": "command or target waits for ever",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-09B"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-09B"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-036",
+   "block": "HCTL",
+   "subpart": "levels, valid, clear",
+   "type": "transient",
+   "mode": "Queue blocked",
+   "share": 0.07,
+   "local_effect": "no word moves",
+   "goal_effect": "command or target waits for ever",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-09B"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-09B"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-037",
+   "block": "HCTL",
+   "subpart": "register parity check",
+   "type": "permanent",
+   "mode": "Check does not see an error",
+   "share": 0.19,
+   "local_effect": "wrong register is not reported",
+   "goal_effect": "only with a register fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    },
+    {
+     "sm": "SM-09B"
+    }
+   ]
+  },
+  {
+   "id": "FM-038",
+   "block": "HCTL",
+   "subpart": "register parity check",
+   "type": "transient",
+   "mode": "Check does not see an error",
+   "share": 0.125,
+   "local_effect": "wrong register is not reported",
+   "goal_effect": "only with a register fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    },
+    {
+     "sm": "SM-09B"
+    }
+   ]
+  },
+  {
+   "id": "FM-039",
+   "block": "HCTL",
+   "subpart": "interrupts, DMA requests",
+   "type": "permanent",
+   "mode": "Interrupt or request lost",
+   "share": 0.11,
+   "local_effect": "software reacts late",
+   "goal_effect": "error is not seen in time",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0.5,
+   "f_safe_basis": "an unwanted interrupt only makes software read the status; a lost one counts",
+   "sm_rf": [
+    {
+     "sm": "SM-09B"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-09B"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-040",
+   "block": "HCTL",
+   "subpart": "interrupts, DMA requests",
+   "type": "transient",
+   "mode": "Interrupt or request lost",
+   "share": 0.095,
+   "local_effect": "software reacts late",
+   "goal_effect": "error is not seen in time",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0.5,
+   "f_safe_basis": "an unwanted interrupt only makes software read the status; a lost one counts",
+   "sm_rf": [
+    {
+     "sm": "SM-09B"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-09B"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-041",
+   "block": "QCMD",
+   "subpart": "storage",
+   "type": "permanent",
+   "mode": "Bit of a stored command wrong",
+   "share": 0.58,
+   "local_effect": "wrong command",
+   "goal_effect": "wrong command used",
+   "goals": [
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-042",
+   "block": "QCMD",
+   "subpart": "storage",
+   "type": "transient",
+   "mode": "Bit of a stored command wrong",
+   "share": 0.94,
+   "local_effect": "wrong command",
+   "goal_effect": "wrong command used",
+   "goals": [
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-043",
+   "block": "QCMD",
+   "subpart": "pointers and read select",
+   "type": "permanent",
+   "mode": "Wrong entry: command lost, repeated or stale",
+   "share": 0.336,
+   "local_effect": "parity still fits",
+   "goal_effect": "wrong command used",
+   "goals": [
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-044",
+   "block": "QCMD",
+   "subpart": "pointers and read select",
+   "type": "transient",
+   "mode": "Wrong entry: command lost, repeated or stale",
+   "share": 0.048,
+   "local_effect": "parity still fits",
+   "goal_effect": "wrong command used",
+   "goals": [
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-045",
+   "block": "QCMD",
+   "subpart": "pointers, reset state",
+   "type": "permanent",
+   "mode": "Queue blocked",
+   "share": 0.084,
+   "local_effect": "no word moves",
+   "goal_effect": "command or target waits for ever",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-13"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-046",
+   "block": "QCMD",
+   "subpart": "pointers, reset state",
+   "type": "transient",
+   "mode": "Queue blocked",
+   "share": 0.012,
+   "local_effect": "no word moves",
+   "goal_effect": "command or target waits for ever",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-13"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-047",
+   "block": "QRESP",
+   "subpart": "storage",
+   "type": "permanent",
+   "mode": "Bit of a stored response wrong",
+   "share": 0.58,
+   "local_effect": "wrong response",
+   "goal_effect": "wrong response used",
+   "goals": [
+    "SG-01"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-048",
+   "block": "QRESP",
+   "subpart": "storage",
+   "type": "transient",
+   "mode": "Bit of a stored response wrong",
+   "share": 0.94,
+   "local_effect": "wrong response",
+   "goal_effect": "wrong response used",
+   "goals": [
+    "SG-01"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-049",
+   "block": "QRESP",
+   "subpart": "pointers and read select",
+   "type": "permanent",
+   "mode": "Wrong entry: response lost, repeated or stale",
+   "share": 0.336,
+   "local_effect": "parity still fits",
+   "goal_effect": "wrong response used",
+   "goals": [
+    "SG-01"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-050",
+   "block": "QRESP",
+   "subpart": "pointers and read select",
+   "type": "transient",
+   "mode": "Wrong entry: response lost, repeated or stale",
+   "share": 0.048,
+   "local_effect": "parity still fits",
+   "goal_effect": "wrong response used",
+   "goals": [
+    "SG-01"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-051",
+   "block": "QRESP",
+   "subpart": "pointers, reset state",
+   "type": "permanent",
+   "mode": "Queue blocked",
+   "share": 0.084,
+   "local_effect": "no word moves",
+   "goal_effect": "command or target waits for ever",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-13"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-052",
+   "block": "QRESP",
+   "subpart": "pointers, reset state",
+   "type": "transient",
+   "mode": "Queue blocked",
+   "share": 0.012,
+   "local_effect": "no word moves",
+   "goal_effect": "command or target waits for ever",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-13"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-053",
+   "block": "QTX",
+   "subpart": "storage",
+   "type": "permanent",
+   "mode": "Bit of a stored data word wrong",
+   "share": 0.58,
+   "local_effect": "wrong data word",
+   "goal_effect": "wrong data word used",
+   "goals": [
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-054",
+   "block": "QTX",
+   "subpart": "storage",
+   "type": "transient",
+   "mode": "Bit of a stored data word wrong",
+   "share": 0.94,
+   "local_effect": "wrong data word",
+   "goal_effect": "wrong data word used",
+   "goals": [
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-055",
+   "block": "QTX",
+   "subpart": "pointers and read select",
+   "type": "permanent",
+   "mode": "Wrong entry: data word lost, repeated or stale",
+   "share": 0.336,
+   "local_effect": "parity still fits",
+   "goal_effect": "wrong data word used",
+   "goals": [
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-056",
+   "block": "QTX",
+   "subpart": "pointers and read select",
+   "type": "transient",
+   "mode": "Wrong entry: data word lost, repeated or stale",
+   "share": 0.048,
+   "local_effect": "parity still fits",
+   "goal_effect": "wrong data word used",
+   "goals": [
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-057",
+   "block": "QTX",
+   "subpart": "pointers, reset state",
+   "type": "permanent",
+   "mode": "Queue blocked",
+   "share": 0.084,
+   "local_effect": "no word moves",
+   "goal_effect": "command or target waits for ever",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-13"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-058",
+   "block": "QTX",
+   "subpart": "pointers, reset state",
+   "type": "transient",
+   "mode": "Queue blocked",
+   "share": 0.012,
+   "local_effect": "no word moves",
+   "goal_effect": "command or target waits for ever",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-13"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-059",
+   "block": "QRX",
+   "subpart": "storage",
+   "type": "permanent",
+   "mode": "Bit of a stored read word wrong",
+   "share": 0.58,
+   "local_effect": "wrong read word",
+   "goal_effect": "wrong read word used",
+   "goals": [
+    "SG-01"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-060",
+   "block": "QRX",
+   "subpart": "storage",
+   "type": "transient",
+   "mode": "Bit of a stored read word wrong",
+   "share": 0.94,
+   "local_effect": "wrong read word",
+   "goal_effect": "wrong read word used",
+   "goals": [
+    "SG-01"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-061",
+   "block": "QRX",
+   "subpart": "pointers and read select",
+   "type": "permanent",
+   "mode": "Wrong entry: read word lost, repeated or stale",
+   "share": 0.336,
+   "local_effect": "parity still fits",
+   "goal_effect": "wrong read word used",
+   "goals": [
+    "SG-01"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-062",
+   "block": "QRX",
+   "subpart": "pointers and read select",
+   "type": "transient",
+   "mode": "Wrong entry: read word lost, repeated or stale",
+   "share": 0.048,
+   "local_effect": "parity still fits",
+   "goal_effect": "wrong read word used",
+   "goals": [
+    "SG-01"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-063",
+   "block": "QRX",
+   "subpart": "pointers, reset state",
+   "type": "permanent",
+   "mode": "Queue blocked",
+   "share": 0.084,
+   "local_effect": "no word moves",
+   "goal_effect": "command or target waits for ever",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-13"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-064",
+   "block": "QRX",
+   "subpart": "pointers, reset state",
+   "type": "transient",
+   "mode": "Queue blocked",
+   "share": 0.012,
+   "local_effect": "no word moves",
+   "goal_effect": "command or target waits for ever",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-13"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-065",
+   "block": "QTTX",
+   "subpart": "storage",
+   "type": "permanent",
+   "mode": "Bit of a stored target byte wrong",
+   "share": 0.59,
+   "local_effect": "wrong target byte",
+   "goal_effect": "wrong target byte used",
+   "goals": [
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-066",
+   "block": "QTTX",
+   "subpart": "storage",
+   "type": "transient",
+   "mode": "Bit of a stored target byte wrong",
+   "share": 0.93,
+   "local_effect": "wrong target byte",
+   "goal_effect": "wrong target byte used",
+   "goals": [
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-067",
+   "block": "QTTX",
+   "subpart": "pointers and read select",
+   "type": "permanent",
+   "mode": "Wrong entry: target byte lost, repeated or stale",
+   "share": 0.328,
+   "local_effect": "parity still fits",
+   "goal_effect": "wrong target byte used",
+   "goals": [
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-068",
+   "block": "QTTX",
+   "subpart": "pointers and read select",
+   "type": "transient",
+   "mode": "Wrong entry: target byte lost, repeated or stale",
+   "share": 0.056,
+   "local_effect": "parity still fits",
+   "goal_effect": "wrong target byte used",
+   "goals": [
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-069",
+   "block": "QTTX",
+   "subpart": "pointers, reset state",
+   "type": "permanent",
+   "mode": "Queue blocked",
+   "share": 0.082,
+   "local_effect": "no word moves",
+   "goal_effect": "command or target waits for ever",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-13"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-070",
+   "block": "QTTX",
+   "subpart": "pointers, reset state",
+   "type": "transient",
+   "mode": "Queue blocked",
+   "share": 0.014,
+   "local_effect": "no word moves",
+   "goal_effect": "command or target waits for ever",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-13"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-071",
+   "block": "QTRX",
+   "subpart": "storage",
+   "type": "permanent",
+   "mode": "Bit of a stored received byte wrong",
+   "share": 0.71,
+   "local_effect": "wrong received byte",
+   "goal_effect": "wrong received byte used",
+   "goals": [
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-072",
+   "block": "QTRX",
+   "subpart": "storage",
+   "type": "transient",
+   "mode": "Bit of a stored received byte wrong",
+   "share": 0.96,
+   "local_effect": "wrong received byte",
+   "goal_effect": "wrong received byte used",
+   "goals": [
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-02"
+    },
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-073",
+   "block": "QTRX",
+   "subpart": "pointers and read select",
+   "type": "permanent",
+   "mode": "Wrong entry: received byte lost, repeated or stale",
+   "share": 0.232,
+   "local_effect": "parity still fits",
+   "goal_effect": "wrong received byte used",
+   "goals": [
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-074",
+   "block": "QTRX",
+   "subpart": "pointers and read select",
+   "type": "transient",
+   "mode": "Wrong entry: received byte lost, repeated or stale",
+   "share": 0.032,
+   "local_effect": "parity still fits",
+   "goal_effect": "wrong received byte used",
+   "goals": [
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-07"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-07"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-075",
+   "block": "QTRX",
+   "subpart": "pointers, reset state",
+   "type": "permanent",
+   "mode": "Queue blocked",
+   "share": 0.058,
+   "local_effect": "no word moves",
+   "goal_effect": "command or target waits for ever",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-13"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-076",
+   "block": "QTRX",
+   "subpart": "pointers, reset state",
+   "type": "transient",
+   "mode": "Queue blocked",
+   "share": 0.008,
+   "local_effect": "no word moves",
+   "goal_effect": "command or target waits for ever",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-13"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-077",
+   "block": "CMD",
+   "subpart": "state, command and counters",
+   "type": "permanent",
+   "mode": "Wrong step, address, count or retry",
+   "share": 0.35,
+   "local_effect": "wrong, repeated or unintended command",
+   "goal_effect": "wrong command on the bus",
+   "goals": [
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-09A"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-09A"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-078",
+   "block": "CMD",
+   "subpart": "state, command and counters",
+   "type": "transient",
+   "mode": "Wrong step, address, count or retry",
+   "share": 0.34,
+   "local_effect": "wrong, repeated or unintended command",
+   "goal_effect": "wrong command on the bus",
+   "goals": [
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-09A"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-09A"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-079",
+   "block": "CMD",
+   "subpart": "shift register, PEC, receive word",
+   "type": "permanent",
+   "mode": "Data bit or PEC wrong",
+   "share": 0.4,
+   "local_effect": "wrong byte sent or stored",
+   "goal_effect": "wrong data",
+   "goals": [
+    "SG-01",
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09A"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09A"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-080",
+   "block": "CMD",
+   "subpart": "shift register, PEC, receive word",
+   "type": "transient",
+   "mode": "Data bit or PEC wrong",
+   "share": 0.45,
+   "local_effect": "wrong byte sent or stored",
+   "goal_effect": "wrong data",
+   "goals": [
+    "SG-01",
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09A"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09A"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-081",
+   "block": "CMD",
+   "subpart": "response and events",
+   "type": "permanent",
+   "mode": "Response wrong or missing",
+   "share": 0.15,
+   "local_effect": "bad transfer reported as good",
+   "goal_effect": "software trusts a failed command",
+   "goals": [
+    "SG-01",
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-09A"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-09A"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-082",
+   "block": "CMD",
+   "subpart": "response and events",
+   "type": "transient",
+   "mode": "Response wrong or missing",
+   "share": 0.13,
+   "local_effect": "bad transfer reported as good",
+   "goal_effect": "software trusts a failed command",
+   "goals": [
+    "SG-01",
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-09A"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-09A"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-083",
+   "block": "CMD",
+   "subpart": "state",
+   "type": "permanent",
+   "mode": "Engine stops",
+   "share": 0.1,
+   "local_effect": "no response, lines may stay low",
+   "goal_effect": "bus blocked",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-05"
+    },
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-09A"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-05"
+    },
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-09A"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-084",
+   "block": "CMD",
+   "subpart": "state",
+   "type": "transient",
+   "mode": "Engine stops",
+   "share": 0.08,
+   "local_effect": "no response, lines may stay low",
+   "goal_effect": "bus blocked",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-05"
+    },
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-09A"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-05"
+    },
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-09A"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-085",
+   "block": "BIT",
+   "subpart": "timing values and counter",
+   "type": "permanent",
+   "mode": "Bit time or sample point wrong",
+   "share": 0.4,
+   "local_effect": "wrong bit sent or read",
+   "goal_effect": "wrong data or command",
+   "goals": [
+    "SG-01",
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09A"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09A"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-086",
+   "block": "BIT",
+   "subpart": "timing values and counter",
+   "type": "transient",
+   "mode": "Bit time or sample point wrong",
+   "share": 0.62,
+   "local_effect": "wrong bit sent or read",
+   "goal_effect": "wrong data or command",
+   "goals": [
+    "SG-01",
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09A"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09A"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-087",
+   "block": "BIT",
+   "subpart": "state and SDA value",
+   "type": "permanent",
+   "mode": "Wrong level, START or STOP",
+   "share": 0.28,
+   "local_effect": "wrong bit or a broken message",
+   "goal_effect": "wrong or unintended command",
+   "goals": [
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09A"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09A"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-088",
+   "block": "BIT",
+   "subpart": "state and SDA value",
+   "type": "transient",
+   "mode": "Wrong level, START or STOP",
+   "share": 0.13,
+   "local_effect": "wrong bit or a broken message",
+   "goal_effect": "wrong or unintended command",
+   "goals": [
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09A"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09A"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-089",
+   "block": "BIT",
+   "subpart": "sample and arbitration",
+   "type": "permanent",
+   "mode": "Lost arbitration or read bit wrong",
+   "share": 0.12,
+   "local_effect": "wrong bit read, other device disturbed",
+   "goal_effect": "wrong data",
+   "goals": [
+    "SG-01",
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09A"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09A"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-090",
+   "block": "BIT",
+   "subpart": "sample and arbitration",
+   "type": "transient",
+   "mode": "Lost arbitration or read bit wrong",
+   "share": 0.08,
+   "local_effect": "wrong bit read, other device disturbed",
+   "goal_effect": "wrong data",
+   "goals": [
+    "SG-01",
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09A"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09A"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-091",
+   "block": "BIT",
+   "subpart": "state and extend limit",
+   "type": "permanent",
+   "mode": "Engine stops",
+   "share": 0.2,
+   "local_effect": "SCL or SDA stays low",
+   "goal_effect": "bus blocked",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-05"
+    },
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-09A"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-05"
+    },
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-09A"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-092",
+   "block": "BIT",
+   "subpart": "state and extend limit",
+   "type": "transient",
+   "mode": "Engine stops",
+   "share": 0.17,
+   "local_effect": "SCL or SDA stays low",
+   "goal_effect": "bus blocked",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-05"
+    },
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-09A"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-05"
+    },
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-09A"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-093",
+   "block": "TGT",
+   "subpart": "address match",
+   "type": "permanent",
+   "mode": "Own address missed or wrong address answered",
+   "share": 0.2,
+   "local_effect": "NACK, or a second device answers",
+   "goal_effect": "target sends or takes data by mistake",
+   "goals": [
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-09A"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-09A"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-094",
+   "block": "TGT",
+   "subpart": "address match",
+   "type": "transient",
+   "mode": "Own address missed or wrong address answered",
+   "share": 0.16,
+   "local_effect": "NACK, or a second device answers",
+   "goal_effect": "target sends or takes data by mistake",
+   "goals": [
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-09A"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-09A"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-095",
+   "block": "TGT",
+   "subpart": "shift register, PEC, entry",
+   "type": "permanent",
+   "mode": "Data bit or received entry wrong",
+   "share": 0.37,
+   "local_effect": "wrong byte sent or stored",
+   "goal_effect": "wrong data",
+   "goals": [
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09A"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09A"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-096",
+   "block": "TGT",
+   "subpart": "shift register, PEC, entry",
+   "type": "transient",
+   "mode": "Data bit or received entry wrong",
+   "share": 0.42,
+   "local_effect": "wrong byte sent or stored",
+   "goal_effect": "wrong data",
+   "goals": [
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09A"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09A"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-097",
+   "block": "TGT",
+   "subpart": "state and byte control",
+   "type": "permanent",
+   "mode": "Byte lost, added or acknowledged wrongly",
+   "share": 0.24,
+   "local_effect": "data shifted by one byte",
+   "goal_effect": "wrong data",
+   "goals": [
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09A"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09A"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-098",
+   "block": "TGT",
+   "subpart": "state and byte control",
+   "type": "transient",
+   "mode": "Byte lost, added or acknowledged wrongly",
+   "share": 0.24,
+   "local_effect": "data shifted by one byte",
+   "goal_effect": "wrong data",
+   "goals": [
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09A"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09A"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-099",
+   "block": "TGT",
+   "subpart": "clock hold and extend limit",
+   "type": "permanent",
+   "mode": "SCL or SDA held low, or no service",
+   "share": 0.18,
+   "local_effect": "bus blocked",
+   "goal_effect": "bus blocked",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-05"
+    },
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-09A"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-05"
+    },
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-09A"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-100",
+   "block": "TGT",
+   "subpart": "clock hold and extend limit",
+   "type": "transient",
+   "mode": "SCL or SDA held low, or no service",
+   "share": 0.17,
+   "local_effect": "bus blocked",
+   "goal_effect": "bus blocked",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-05"
+    },
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-09A"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-04"
+    },
+    {
+     "sm": "SM-05"
+    },
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-09A"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-101",
+   "block": "TGT",
+   "subpart": "u_sync_hold",
+   "type": "permanent",
+   "mode": "Hold request of the wake detector lost or stuck",
+   "share": 0.01,
+   "local_effect": "handover does not end",
+   "goal_effect": "bus blocked or message lost",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-13"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-102",
+   "block": "TGT",
+   "subpart": "u_sync_hold",
+   "type": "transient",
+   "mode": "Hold request of the wake detector lost or stuck",
+   "share": 0.01,
+   "local_effect": "handover does not end",
+   "goal_effect": "bus blocked or message lost",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-13"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-103",
+   "block": "WAKE",
+   "subpart": "shift register, compare",
+   "type": "permanent",
+   "mode": "Own address missed",
+   "share": 0.55,
+   "local_effect": "IP sleeps on",
+   "goal_effect": "no service after a wake-up call",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-14"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-14"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-104",
+   "block": "WAKE",
+   "subpart": "shift register, compare",
+   "type": "transient",
+   "mode": "Own address missed",
+   "share": 0.6,
+   "local_effect": "IP sleeps on",
+   "goal_effect": "no service after a wake-up call",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-14"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-14"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-105",
+   "block": "WAKE",
+   "subpart": "shift register, compare",
+   "type": "permanent",
+   "mode": "Wake-up on a wrong address",
+   "share": 0.25,
+   "local_effect": "clock starts for nothing",
+   "goal_effect": "power only; the target engine checks the byte again",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "the target engine decides on the byte after the handover, so a false match only starts the clock",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-106",
+   "block": "WAKE",
+   "subpart": "shift register, compare",
+   "type": "transient",
+   "mode": "Wake-up on a wrong address",
+   "share": 0.25,
+   "local_effect": "clock starts for nothing",
+   "goal_effect": "power only; the target engine checks the byte again",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "the target engine decides on the byte after the handover, so a false match only starts the clock",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-107",
+   "block": "WAKE",
+   "subpart": "hold flop",
+   "type": "permanent",
+   "mode": "SCL held low for ever",
+   "share": 0.2,
+   "local_effect": "bus blocked",
+   "goal_effect": "bus blocked",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-05"
+    },
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-14"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-05"
+    },
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-14"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-108",
+   "block": "WAKE",
+   "subpart": "hold flop",
+   "type": "transient",
+   "mode": "SCL held low for ever",
+   "share": 0.15,
+   "local_effect": "bus blocked",
+   "goal_effect": "bus blocked",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-05"
+    },
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-14"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-05"
+    },
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-14"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-109",
+   "block": "PAD",
+   "subpart": "u_sync_scl, u_sync_sda",
+   "type": "permanent",
+   "mode": "Input synchroniser wrong",
+   "share": 0.05,
+   "local_effect": "wrong level seen",
+   "goal_effect": "wrong bit read",
+   "goals": [
+    "SG-01",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-06"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-110",
+   "block": "PAD",
+   "subpart": "u_sync_scl, u_sync_sda",
+   "type": "transient",
+   "mode": "Input synchroniser wrong",
+   "share": 0.05,
+   "local_effect": "wrong level seen",
+   "goal_effect": "wrong bit read",
+   "goals": [
+    "SG-01",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-06"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-111",
+   "block": "PAD",
+   "subpart": "filters and edge detection",
+   "type": "permanent",
+   "mode": "Line value or edge wrong",
+   "share": 0.32,
+   "local_effect": "bit, START or STOP lost or added",
+   "goal_effect": "wrong data",
+   "goals": [
+    "SG-01",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09B"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09B"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-112",
+   "block": "PAD",
+   "subpart": "filters and edge detection",
+   "type": "transient",
+   "mode": "Line value or edge wrong",
+   "share": 0.24,
+   "local_effect": "bit, START or STOP lost or added",
+   "goal_effect": "wrong data",
+   "goals": [
+    "SG-01",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09B"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-09B"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-113",
+   "block": "PAD",
+   "subpart": "bus state and idle timer",
+   "type": "permanent",
+   "mode": "Bus seen as free or busy by mistake",
+   "share": 0.22,
+   "local_effect": "START on a busy bus, or no START",
+   "goal_effect": "message of another device disturbed",
+   "goals": [
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-09B"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-09B"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-114",
+   "block": "PAD",
+   "subpart": "bus state and idle timer",
+   "type": "transient",
+   "mode": "Bus seen as free or busy by mistake",
+   "share": 0.26,
+   "local_effect": "START on a busy bus, or no START",
+   "goal_effect": "message of another device disturbed",
+   "goals": [
+    "SG-02"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-09B"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-09B"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-115",
+   "block": "PAD",
+   "subpart": "SCL low timer, tick",
+   "type": "permanent",
+   "mode": "Time-out does not come",
+   "share": 0.21,
+   "local_effect": "blocked bus is not released",
+   "goal_effect": "only when another fault holds SCL",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    },
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-09B"
+    }
+   ]
+  },
+  {
+   "id": "FM-116",
+   "block": "PAD",
+   "subpart": "SCL low timer, tick",
+   "type": "transient",
+   "mode": "Time-out does not come",
+   "share": 0.3,
+   "local_effect": "blocked bus is not released",
+   "goal_effect": "only when another fault holds SCL",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    },
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-09B"
+    }
+   ]
+  },
+  {
+   "id": "FM-117",
+   "block": "PAD",
+   "subpart": "output flops and cells",
+   "type": "permanent",
+   "mode": "SCL or SDA released or driven by mistake",
+   "share": 0.1,
+   "local_effect": "wrong bit on the bus",
+   "goal_effect": "wrong command or data",
+   "goals": [
+    "SG-02",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-10"
+    },
+    {
+     "sm": "SM-09B"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-10"
+    },
+    {
+     "sm": "SM-09B"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-118",
+   "block": "PAD",
+   "subpart": "output flops and cells",
+   "type": "transient",
+   "mode": "SCL or SDA released or driven by mistake",
+   "share": 0.08,
+   "local_effect": "wrong bit on the bus",
+   "goal_effect": "wrong command or data",
+   "goals": [
+    "SG-02",
+    "SG-03"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-10"
+    },
+    {
+     "sm": "SM-09B"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-06"
+    },
+    {
+     "sm": "SM-10"
+    },
+    {
+     "sm": "SM-09B"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-119",
+   "block": "PAD",
+   "subpart": "output flops and cells",
+   "type": "permanent",
+   "mode": "SCL or SDA stays low",
+   "share": 0.06,
+   "local_effect": "bus blocked",
+   "goal_effect": "bus blocked",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-05"
+    },
+    {
+     "sm": "SM-10"
+    },
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-09B"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-05"
+    },
+    {
+     "sm": "SM-10"
+    },
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-09B"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-120",
+   "block": "PAD",
+   "subpart": "output flops and cells",
+   "type": "transient",
+   "mode": "SCL or SDA stays low",
+   "share": 0.07,
+   "local_effect": "bus blocked",
+   "goal_effect": "bus blocked",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-05"
+    },
+    {
+     "sm": "SM-10"
+    },
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-09B"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-05"
+    },
+    {
+     "sm": "SM-10"
+    },
+    {
+     "sm": "SM-13"
+    },
+    {
+     "sm": "SM-09B"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-121",
+   "block": "PAD",
+   "subpart": "clock cells of the wake detector",
+   "type": "permanent",
+   "mode": "Wake detector gets no clock",
+   "share": 0.04,
+   "local_effect": "own address missed",
+   "goal_effect": "no service after a wake-up call",
+   "goals": [
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [
+    {
+     "sm": "SM-14"
+    }
+   ],
+   "sm_latent": [
+    {
+     "sm": "SM-14"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-122",
+   "block": "QGEN",
+   "subpart": "",
+   "type": "permanent",
+   "mode": "Fault of the function is not reported",
+   "share": 0.5,
+   "local_effect": "SM-07 is lost",
+   "goal_effect": "only with a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-123",
+   "block": "QGEN",
+   "subpart": "",
+   "type": "transient",
+   "mode": "Fault of the function is not reported",
+   "share": 0.5,
+   "local_effect": "SM-07 is lost",
+   "goal_effect": "only with a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-124",
+   "block": "QGEN",
+   "subpart": "",
+   "type": "permanent",
+   "mode": "False alarm",
+   "share": 0.5,
+   "local_effect": "error reported without a cause",
+   "goal_effect": "none: the system goes to the safe state",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "a false alarm ends the transfer with an error, which is the safe state",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-125",
+   "block": "QGEN",
+   "subpart": "",
+   "type": "transient",
+   "mode": "False alarm",
+   "share": 0.5,
+   "local_effect": "error reported without a cause",
+   "goal_effect": "none: the system goes to the safe state",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "a false alarm ends the transfer with an error, which is the safe state",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-126",
+   "block": "QSTO",
+   "subpart": "",
+   "type": "permanent",
+   "mode": "Fault of the function is not reported",
+   "share": 0.3,
+   "local_effect": "SM-07 is lost",
+   "goal_effect": "only with a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-127",
+   "block": "QSTO",
+   "subpart": "",
+   "type": "transient",
+   "mode": "Fault of the function is not reported",
+   "share": 0.3,
+   "local_effect": "SM-07 is lost",
+   "goal_effect": "only with a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-128",
+   "block": "QSTO",
+   "subpart": "",
+   "type": "permanent",
+   "mode": "False alarm",
+   "share": 0.7,
+   "local_effect": "error reported without a cause",
+   "goal_effect": "none: the system goes to the safe state",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "a false alarm ends the transfer with an error, which is the safe state",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-129",
+   "block": "QSTO",
+   "subpart": "",
+   "type": "transient",
+   "mode": "False alarm",
+   "share": 0.7,
+   "local_effect": "error reported without a cause",
+   "goal_effect": "none: the system goes to the safe state",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "a false alarm ends the transfer with an error, which is the safe state",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-130",
+   "block": "QCHK",
+   "subpart": "",
+   "type": "permanent",
+   "mode": "Fault of the function is not reported",
+   "share": 0.5,
+   "local_effect": "SM-07 is lost",
+   "goal_effect": "only with a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-131",
+   "block": "QCHK",
+   "subpart": "",
+   "type": "transient",
+   "mode": "Fault of the function is not reported",
+   "share": 0.5,
+   "local_effect": "SM-07 is lost",
+   "goal_effect": "only with a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-132",
+   "block": "QCHK",
+   "subpart": "",
+   "type": "permanent",
+   "mode": "False alarm",
+   "share": 0.5,
+   "local_effect": "error reported without a cause",
+   "goal_effect": "none: the system goes to the safe state",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "a false alarm ends the transfer with an error, which is the safe state",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-133",
+   "block": "QCHK",
+   "subpart": "",
+   "type": "transient",
+   "mode": "False alarm",
+   "share": 0.5,
+   "local_effect": "error reported without a cause",
+   "goal_effect": "none: the system goes to the safe state",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "a false alarm ends the transfer with an error, which is the safe state",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-134",
+   "block": "CSRSHA",
+   "subpart": "",
+   "type": "permanent",
+   "mode": "Fault of the function is not reported",
+   "share": 0.5,
+   "local_effect": "SM-08 is lost",
+   "goal_effect": "only with a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-135",
+   "block": "CSRSHA",
+   "subpart": "",
+   "type": "transient",
+   "mode": "Fault of the function is not reported",
+   "share": 0.5,
+   "local_effect": "SM-08 is lost",
+   "goal_effect": "only with a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-136",
+   "block": "CSRSHA",
+   "subpart": "",
+   "type": "permanent",
+   "mode": "False alarm",
+   "share": 0.5,
+   "local_effect": "error reported without a cause",
+   "goal_effect": "none: the system goes to the safe state",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "a false alarm ends the transfer with an error, which is the safe state",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-137",
+   "block": "CSRSHA",
+   "subpart": "",
+   "type": "transient",
+   "mode": "False alarm",
+   "share": 0.5,
+   "local_effect": "error reported without a cause",
+   "goal_effect": "none: the system goes to the safe state",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "a false alarm ends the transfer with an error, which is the safe state",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-138",
+   "block": "LSA_CPY",
+   "subpart": "",
+   "type": "permanent",
+   "mode": "Fault of the function is not reported",
+   "share": 0.5,
+   "local_effect": "SM-09A is lost",
+   "goal_effect": "only with a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-139",
+   "block": "LSA_CPY",
+   "subpart": "",
+   "type": "transient",
+   "mode": "Fault of the function is not reported",
+   "share": 0.5,
+   "local_effect": "SM-09A is lost",
+   "goal_effect": "only with a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-140",
+   "block": "LSA_CPY",
+   "subpart": "",
+   "type": "permanent",
+   "mode": "False alarm",
+   "share": 0.5,
+   "local_effect": "error reported without a cause",
+   "goal_effect": "none: the system goes to the safe state",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "a false alarm ends the transfer with an error, which is the safe state",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-141",
+   "block": "LSA_CPY",
+   "subpart": "",
+   "type": "transient",
+   "mode": "False alarm",
+   "share": 0.5,
+   "local_effect": "error reported without a cause",
+   "goal_effect": "none: the system goes to the safe state",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "a false alarm ends the transfer with an error, which is the safe state",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-142",
+   "block": "LSA_CMP",
+   "subpart": "",
+   "type": "permanent",
+   "mode": "Fault of the function is not reported",
+   "share": 0.5,
+   "local_effect": "SM-09A is lost",
+   "goal_effect": "only with a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-143",
+   "block": "LSA_CMP",
+   "subpart": "",
+   "type": "transient",
+   "mode": "Fault of the function is not reported",
+   "share": 0.5,
+   "local_effect": "SM-09A is lost",
+   "goal_effect": "only with a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-144",
+   "block": "LSA_CMP",
+   "subpart": "",
+   "type": "permanent",
+   "mode": "False alarm",
+   "share": 0.5,
+   "local_effect": "error reported without a cause",
+   "goal_effect": "none: the system goes to the safe state",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "a false alarm ends the transfer with an error, which is the safe state",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-145",
+   "block": "LSA_CMP",
+   "subpart": "",
+   "type": "transient",
+   "mode": "False alarm",
+   "share": 0.5,
+   "local_effect": "error reported without a cause",
+   "goal_effect": "none: the system goes to the safe state",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "a false alarm ends the transfer with an error, which is the safe state",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-146",
+   "block": "LSB_CPY",
+   "subpart": "",
+   "type": "permanent",
+   "mode": "Fault of the function is not reported",
+   "share": 0.5,
+   "local_effect": "SM-09B is lost",
+   "goal_effect": "only with a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-147",
+   "block": "LSB_CPY",
+   "subpart": "",
+   "type": "transient",
+   "mode": "Fault of the function is not reported",
+   "share": 0.5,
+   "local_effect": "SM-09B is lost",
+   "goal_effect": "only with a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-148",
+   "block": "LSB_CPY",
+   "subpart": "",
+   "type": "permanent",
+   "mode": "False alarm",
+   "share": 0.5,
+   "local_effect": "error reported without a cause",
+   "goal_effect": "none: the system goes to the safe state",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "a false alarm ends the transfer with an error, which is the safe state",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-149",
+   "block": "LSB_CPY",
+   "subpart": "",
+   "type": "transient",
+   "mode": "False alarm",
+   "share": 0.5,
+   "local_effect": "error reported without a cause",
+   "goal_effect": "none: the system goes to the safe state",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "a false alarm ends the transfer with an error, which is the safe state",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-150",
+   "block": "LSB_CMP",
+   "subpart": "",
+   "type": "permanent",
+   "mode": "Fault of the function is not reported",
+   "share": 0.5,
+   "local_effect": "SM-09B is lost",
+   "goal_effect": "only with a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-151",
+   "block": "LSB_CMP",
+   "subpart": "",
+   "type": "transient",
+   "mode": "Fault of the function is not reported",
+   "share": 0.5,
+   "local_effect": "SM-09B is lost",
+   "goal_effect": "only with a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-152",
+   "block": "LSB_CMP",
+   "subpart": "",
+   "type": "permanent",
+   "mode": "False alarm",
+   "share": 0.5,
+   "local_effect": "error reported without a cause",
+   "goal_effect": "none: the system goes to the safe state",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "a false alarm ends the transfer with an error, which is the safe state",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-153",
+   "block": "LSB_CMP",
+   "subpart": "",
+   "type": "transient",
+   "mode": "False alarm",
+   "share": 0.5,
+   "local_effect": "error reported without a cause",
+   "goal_effect": "none: the system goes to the safe state",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "a false alarm ends the transfer with an error, which is the safe state",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-154",
+   "block": "PADMON",
+   "subpart": "",
+   "type": "permanent",
+   "mode": "Fault of the function is not reported",
+   "share": 0.5,
+   "local_effect": "SM-10 is lost",
+   "goal_effect": "only with a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-155",
+   "block": "PADMON",
+   "subpart": "",
+   "type": "transient",
+   "mode": "Fault of the function is not reported",
+   "share": 0.5,
+   "local_effect": "SM-10 is lost",
+   "goal_effect": "only with a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-156",
+   "block": "PADMON",
+   "subpart": "",
+   "type": "permanent",
+   "mode": "False alarm",
+   "share": 0.5,
+   "local_effect": "error reported without a cause",
+   "goal_effect": "none: the system goes to the safe state",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "a false alarm ends the transfer with an error, which is the safe state",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-157",
+   "block": "PADMON",
+   "subpart": "",
+   "type": "transient",
+   "mode": "False alarm",
+   "share": 0.5,
+   "local_effect": "error reported without a cause",
+   "goal_effect": "none: the system goes to the safe state",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "a false alarm ends the transfer with an error, which is the safe state",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-158",
+   "block": "BUSEDC",
+   "subpart": "",
+   "type": "permanent",
+   "mode": "Fault of the function is not reported",
+   "share": 0.5,
+   "local_effect": "SM-11 is lost",
+   "goal_effect": "only with a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-159",
+   "block": "BUSEDC",
+   "subpart": "",
+   "type": "transient",
+   "mode": "Fault of the function is not reported",
+   "share": 0.5,
+   "local_effect": "SM-11 is lost",
+   "goal_effect": "only with a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-160",
+   "block": "BUSEDC",
+   "subpart": "",
+   "type": "permanent",
+   "mode": "False alarm",
+   "share": 0.5,
+   "local_effect": "error reported without a cause",
+   "goal_effect": "none: the system goes to the safe state",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "a false alarm ends the transfer with an error, which is the safe state",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-161",
+   "block": "BUSEDC",
+   "subpart": "",
+   "type": "transient",
+   "mode": "False alarm",
+   "share": 0.5,
+   "local_effect": "error reported without a cause",
+   "goal_effect": "none: the system goes to the safe state",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "a false alarm ends the transfer with an error, which is the safe state",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-162",
+   "block": "FAULT",
+   "subpart": "",
+   "type": "permanent",
+   "mode": "Fault of the function is not reported",
+   "share": 0.5,
+   "local_effect": "SM-12 is lost",
+   "goal_effect": "only with a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-163",
+   "block": "FAULT",
+   "subpart": "",
+   "type": "transient",
+   "mode": "Fault of the function is not reported",
+   "share": 0.5,
+   "local_effect": "SM-12 is lost",
+   "goal_effect": "only with a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-164",
+   "block": "FAULT",
+   "subpart": "",
+   "type": "permanent",
+   "mode": "False alarm",
+   "share": 0.5,
+   "local_effect": "error reported without a cause",
+   "goal_effect": "none: the system goes to the safe state",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "a false alarm ends the transfer with an error, which is the safe state",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-165",
+   "block": "FAULT",
+   "subpart": "",
+   "type": "transient",
+   "mode": "False alarm",
+   "share": 0.5,
+   "local_effect": "error reported without a cause",
+   "goal_effect": "none: the system goes to the safe state",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "a false alarm ends the transfer with an error, which is the safe state",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-166",
+   "block": "ERRINJ",
+   "subpart": "control",
+   "type": "permanent",
+   "mode": "Injection without a request",
+   "share": 0.5,
+   "local_effect": "one false alarm",
+   "goal_effect": "none: only the check side changes",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "each injection inverts a code bit, a compare input or a limit, never a functional value",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-167",
+   "block": "ERRINJ",
+   "subpart": "control",
+   "type": "transient",
+   "mode": "Injection without a request",
+   "share": 0.6,
+   "local_effect": "one false alarm",
+   "goal_effect": "none: only the check side changes",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "each injection inverts a code bit, a compare input or a limit, never a functional value",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-168",
+   "block": "ERRINJ",
+   "subpart": "control",
+   "type": "permanent",
+   "mode": "Injection not possible",
+   "share": 0.5,
+   "local_effect": "start-up test fails and is seen",
+   "goal_effect": "only with a lost checker",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-169",
+   "block": "ERRINJ",
+   "subpart": "control",
+   "type": "transient",
+   "mode": "Injection not possible",
+   "share": 0.4,
+   "local_effect": "start-up test fails and is seen",
+   "goal_effect": "only with a lost checker",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-170",
+   "block": "WDT",
+   "subpart": "",
+   "type": "permanent",
+   "mode": "Fault of the function is not reported",
+   "share": 0.5,
+   "local_effect": "SM-13 is lost",
+   "goal_effect": "only with a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-171",
+   "block": "WDT",
+   "subpart": "",
+   "type": "transient",
+   "mode": "Fault of the function is not reported",
+   "share": 0.5,
+   "local_effect": "SM-13 is lost",
+   "goal_effect": "only with a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-172",
+   "block": "WDT",
+   "subpart": "",
+   "type": "permanent",
+   "mode": "False alarm",
+   "share": 0.5,
+   "local_effect": "error reported without a cause",
+   "goal_effect": "none: the system goes to the safe state",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "a false alarm ends the transfer with an error, which is the safe state",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-173",
+   "block": "WDT",
+   "subpart": "",
+   "type": "transient",
+   "mode": "False alarm",
+   "share": 0.5,
+   "local_effect": "error reported without a cause",
+   "goal_effect": "none: the system goes to the safe state",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "a false alarm ends the transfer with an error, which is the safe state",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-174",
+   "block": "WAKE2",
+   "subpart": "",
+   "type": "permanent",
+   "mode": "Fault of the function is not reported",
+   "share": 0.5,
+   "local_effect": "SM-14 is lost",
+   "goal_effect": "only with a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-175",
+   "block": "WAKE2",
+   "subpart": "",
+   "type": "transient",
+   "mode": "Fault of the function is not reported",
+   "share": 0.5,
+   "local_effect": "SM-14 is lost",
+   "goal_effect": "only with a second fault",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "multiple",
+   "f_safe": 0,
+   "f_safe_basis": "",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-12"
+    },
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-176",
+   "block": "WAKE2",
+   "subpart": "",
+   "type": "permanent",
+   "mode": "False alarm",
+   "share": 0.5,
+   "local_effect": "error reported without a cause",
+   "goal_effect": "none: the system goes to the safe state",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "a false alarm ends the transfer with an error, which is the safe state",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  },
+  {
+   "id": "FM-177",
+   "block": "WAKE2",
+   "subpart": "",
+   "type": "transient",
+   "mode": "False alarm",
+   "share": 0.5,
+   "local_effect": "error reported without a cause",
+   "goal_effect": "none: the system goes to the safe state",
+   "goals": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ],
+   "violation": "single",
+   "f_safe": 1,
+   "f_safe_basis": "a false alarm ends the transfer with an error, which is the safe state",
+   "sm_rf": [],
+   "sm_latent": [
+    {
+     "sm": "SM-17"
+    }
+   ]
+  }
+ ],
+ "configs": [
+  {
+   "id": "CFG-0",
+   "name": "No mechanism",
+   "mechanisms": [],
+   "note": "reference point"
+  },
+  {
+   "id": "CFG-1",
+   "name": "RTL as built",
+   "mechanisms": [
+    "SM-01",
+    "SM-02",
+    "SM-03",
+    "SM-04",
+    "SM-05",
+    "SM-06",
+    "SM-15",
+    "SM-16"
+   ],
+   "as_built": true,
+   "note": "PARA_ASIL_TARGET = 0, both parity options on, safety interrupts enabled by software"
+  },
+  {
+   "id": "CFG-2",
+   "name": "ASIL B without lockstep",
+   "mechanisms": [
+    "SM-01",
+    "SM-02",
+    "SM-03",
+    "SM-04",
+    "SM-05",
+    "SM-06",
+    "SM-07",
+    "SM-12",
+    "SM-13",
+    "SM-15",
+    "SM-16"
+   ],
+   "note": "comparison only"
+  },
+  {
+   "id": "CFG-3",
+   "name": "ASIL B set without SM-11",
+   "mechanisms": [
+    "SM-01",
+    "SM-02",
+    "SM-03",
+    "SM-04",
+    "SM-05",
+    "SM-06",
+    "SM-07",
+    "SM-09A",
+    "SM-10",
+    "SM-12",
+    "SM-13",
+    "SM-15",
+    "SM-16",
+    "SM-17"
+   ],
+   "note": "first proposal of the ASIL B set; fails, replaced by CFG-5 on 2026-12-26 (REC-13)"
+  },
+  {
+   "id": "CFG-4",
+   "name": "ASIL D set",
+   "mechanisms": [
+    "SM-01",
+    "SM-02",
+    "SM-03",
+    "SM-04",
+    "SM-05",
+    "SM-06",
+    "SM-07",
+    "SM-08",
+    "SM-09A",
+    "SM-09B",
+    "SM-10",
+    "SM-11",
+    "SM-12",
+    "SM-13",
+    "SM-14",
+    "SM-15",
+    "SM-16",
+    "SM-17"
+   ],
+   "note": "PARA_ASIL_TARGET = 2, with the external monitors and LBIST of the SoC"
+  },
+  {
+   "id": "CFG-5N",
+   "name": "ASIL B set, SoC part missing",
+   "mechanisms": [
+    "SM-01",
+    "SM-02",
+    "SM-03",
+    "SM-04",
+    "SM-05",
+    "SM-06",
+    "SM-07",
+    "SM-09A",
+    "SM-10",
+    "SM-11",
+    "SM-12",
+    "SM-13"
+   ],
+   "note": "when the integrator leaves out SM-15, SM-16 and SM-17"
+  },
+  {
+   "id": "CFG-4N",
+   "name": "ASIL D set, SoC part missing",
+   "mechanisms": [
+    "SM-01",
+    "SM-02",
+    "SM-03",
+    "SM-04",
+    "SM-05",
+    "SM-06",
+    "SM-07",
+    "SM-08",
+    "SM-09A",
+    "SM-09B",
+    "SM-10",
+    "SM-11",
+    "SM-12",
+    "SM-13",
+    "SM-14"
+   ],
+   "note": "when the integrator leaves out SM-15, SM-16 and SM-17"
+  },
+  {
+   "id": "CFG-5",
+   "name": "ASIL B set",
+   "mechanisms": [
+    "SM-01",
+    "SM-02",
+    "SM-03",
+    "SM-04",
+    "SM-05",
+    "SM-06",
+    "SM-07",
+    "SM-09A",
+    "SM-10",
+    "SM-11",
+    "SM-12",
+    "SM-13",
+    "SM-15",
+    "SM-16",
+    "SM-17"
+   ],
+   "note": "PARA_ASIL_TARGET = 1, with the external monitors and LBIST of the SoC; chosen on 2026-12-26 (REC-13)"
+  },
+  {
+   "id": "CFG-6",
+   "name": "ASIL B set with SM-08, not SM-11",
+   "mechanisms": [
+    "SM-01",
+    "SM-02",
+    "SM-03",
+    "SM-04",
+    "SM-05",
+    "SM-06",
+    "SM-07",
+    "SM-08",
+    "SM-09A",
+    "SM-10",
+    "SM-12",
+    "SM-13",
+    "SM-15",
+    "SM-16",
+    "SM-17"
+   ],
+   "note": "alternative, not chosen: larger, with more margin (REC-13)"
+  }
+ ],
+ "assumptions": [
+  {
+   "id": "AOU-01",
+   "topic": "Goals",
+   "status": "open",
+   "text": "The integrator confirms SG-01 to SG-04, their ASIL, the FTTI of 10 ms and 50 ms and the IP share of 1 % against the hazard analysis of the item."
+  },
+  {
+   "id": "AOU-02",
+   "topic": "Alarms on",
+   "status": "open",
+   "text": "Software sets all four bits of i2c_s_irq_en before the first transfer; their reset value is 0. Without this SM-01 to SM-04 give no alarm in the RTL as built."
+  },
+  {
+   "id": "AOU-03",
+   "topic": "Time-outs on",
+   "status": "open",
+   "text": "Software sets the SCL low limit and both extend limits to values above 0 and at most 35 ms. A limit of 0 turns SM-05 off."
+  },
+  {
+   "id": "AOU-04",
+   "topic": "SoC MUST BUILD: clock monitor (SM-15)",
+   "status": "open",
+   "text": "The IP has no clock monitor. The SoC monitors i_clk_apb and i_clk_core at the pins of the IP for stop and for a frequency outside the allowed range, against an independent clock. The alarm comes within 1 ms, goes straight to the fault manager, and covers at least 90 % of the clock faults. The SoC tests the monitor at each start-up. While the core clock is gated on purpose for the wake-up function, the monitor accepts the stop."
+  },
+  {
+   "id": "AOU-05",
+   "topic": "SoC MUST BUILD: reset monitor (SM-16)",
+   "status": "open",
+   "text": "The IP has no reset monitor. The SoC monitors both reset inputs and both synchronised resets, which the IP brings out as observation outputs when PARA_ASIL_TARGET is 1 or 2. A reset without a request, or a missing reset, raises an alarm within 1 ms that does not pass through the IP. It covers at least 90 % and is tested at each start-up."
+  },
+  {
+   "id": "AOU-06",
+   "topic": "SoC MUST BUILD: start-up test (SM-17)",
+   "status": "open",
+   "text": "The SoC runs LBIST on the IP at each power-up before the first transfer, with a stuck-at coverage of at least 90 % and within 100 ms. Software then injects one error into each checker and reads the alarm back."
+  },
+  {
+   "id": "AOU-07",
+   "topic": "SoC MUST BUILD: supply and temperature",
+   "status": "open",
+   "text": "The SoC monitors the supply and the temperature of the IP. This is not in the score, but the lockstep depends on it (DFI-03)."
+  },
+  {
+   "id": "AOU-08",
+   "topic": "Bus and devices",
+   "status": "open",
+   "text": "Faults of the wires, the pull-ups and the other devices are outside the IP. Safety messages use the PEC, or software adds its own CRC and message counter to the data."
+  },
+  {
+   "id": "AOU-09",
+   "topic": "Message length",
+   "status": "open",
+   "text": "A safety message with PEC ends within 8 ms, because the PEC is only checked at its end. At 100 kHz this is at most 80 bytes; a longer block is split."
+  },
+  {
+   "id": "AOU-10",
+   "topic": "Write check",
+   "status": "open",
+   "text": "Software reads a safety register of a device back after it wrote it. In Ultra Fast-mode there is no acknowledge, so this mode needs another check."
+  },
+  {
+   "id": "AOU-11",
+   "topic": "Command deadline",
+   "status": "open",
+   "text": "Software waits for a response with a time limit of 50 ms and treats a missing response as an error."
+  },
+  {
+   "id": "AOU-12",
+   "topic": "APB manager",
+   "status": "open",
+   "text": "The APB manager makes and checks the parity. For PARA_ASIL_TARGET 1 and 2 it also makes the code of address and write data and checks the code of the read data (SM-11)."
+  },
+  {
+   "id": "AOU-13",
+   "topic": "Alarm",
+   "status": "open",
+   "text": "The SoC connects both rails of the alarm, treats equal rails as an alarm, and reaches the safe state within the FTTI."
+  },
+  {
+   "id": "AOU-14",
+   "topic": "Scan",
+   "status": "open",
+   "text": "i_scan_mode is tied to 0 in the mission mode by logic that a single fault cannot switch without an alarm."
+  },
+  {
+   "id": "AOU-15",
+   "topic": "Lifetime",
+   "status": "open",
+   "text": "The lifetime is 10 000 operating hours."
+  }
+ ],
+ "malfunctions": [
+  {
+   "id": "MF-01",
+   "function": "Controller read",
+   "guide_word": "incorrect",
+   "text": "Wrong read data or a wrong transfer status is delivered.",
+   "effect": "the system acts on a wrong value"
+  },
+  {
+   "id": "MF-02",
+   "function": "Controller write",
+   "guide_word": "incorrect",
+   "text": "A wrong address, data byte or byte count is sent.",
+   "effect": "another device or a wrong setting is changed"
+  },
+  {
+   "id": "MF-03",
+   "function": "Controller command",
+   "guide_word": "unintended",
+   "text": "A command is sent without a request, sent twice, or reported as done without success.",
+   "effect": "a device is changed, or a failed command is trusted"
+  },
+  {
+   "id": "MF-04",
+   "function": "Target transmit",
+   "guide_word": "incorrect",
+   "text": "The target sends wrong data or answers to a wrong address.",
+   "effect": "the external controller acts on a wrong value"
+  },
+  {
+   "id": "MF-05",
+   "function": "Target receive",
+   "guide_word": "incorrect",
+   "text": "The target delivers a wrong, lost or extra byte.",
+   "effect": "software acts on a wrong value"
+  },
+  {
+   "id": "MF-06",
+   "function": "Bus access",
+   "guide_word": "too late, never",
+   "text": "The IP hangs, or SCL or SDA stays low.",
+   "effect": "no device on the bus can be reached"
+  },
+  {
+   "id": "MF-07",
+   "function": "Wake-up",
+   "guide_word": "missing",
+   "text": "The IP does not wake up for its address, or wakes up without it.",
+   "effect": "no service, or more power"
+  }
+ ],
+ "safety_goals": [
+  {
+   "id": "SG-01",
+   "text": "The controller shall not deliver wrong data or status without an indication.",
+   "status": "assumed",
+   "safe_state": "error reported, software discards the data",
+   "ftti_ms": 10,
+   "malfunctions": [
+    "MF-01"
+   ],
+   "asil": "D"
+  },
+  {
+   "id": "SG-02",
+   "text": "The controller shall not send a wrong or unintended command without an indication.",
+   "status": "assumed",
+   "safe_state": "error reported, bus released, no new command",
+   "ftti_ms": 10,
+   "malfunctions": [
+    "MF-02",
+    "MF-03"
+   ],
+   "asil": "D"
+  },
+  {
+   "id": "SG-03",
+   "text": "The target shall not send or accept wrong data without an indication.",
+   "status": "assumed",
+   "safe_state": "error reported, NACK or bus released",
+   "ftti_ms": 10,
+   "malfunctions": [
+    "MF-04",
+    "MF-05"
+   ],
+   "asil": "D"
+  },
+  {
+   "id": "SG-04",
+   "text": "The IP shall not block the bus or stop its service without an indication.",
+   "status": "assumed",
+   "safe_state": "error reported, SCL and SDA released",
+   "ftti_ms": 50,
+   "malfunctions": [
+    "MF-06",
+    "MF-07"
+   ],
+   "asil": "D"
+  }
+ ],
+ "requirements": [
+  {
+   "id": "FSR-01",
+   "level": "FSR",
+   "text": "Wrong read data, status or received bytes shall be detected and indicated within the FTTI.",
+   "parents": [
+    "SG-01",
+    "SG-03"
+   ]
+  },
+  {
+   "id": "FSR-02",
+   "level": "FSR",
+   "text": "A wrong or unintended command or byte shall be detected and indicated within the FTTI.",
+   "parents": [
+    "SG-02",
+    "SG-03"
+   ]
+  },
+  {
+   "id": "FSR-03",
+   "level": "FSR",
+   "text": "A blocked transfer or bus shall be ended and indicated within the FTTI.",
+   "parents": [
+    "SG-04"
+   ]
+  },
+  {
+   "id": "FSR-04",
+   "level": "FSR",
+   "text": "Each checker shall be testable at start-up, and its alarm shall reach the SoC.",
+   "parents": [
+    "SG-01",
+    "SG-02",
+    "SG-03",
+    "SG-04"
+   ]
+  },
+  {
+   "id": "TSR-01",
+   "level": "TSR",
+   "text": "Each word shall carry a code from its source to the logic that uses it.",
+   "parents": [
+    "FSR-01",
+    "FSR-02"
+   ]
+  },
+  {
+   "id": "TSR-02",
+   "level": "TSR",
+   "text": "The registers shall be monitored all the time.",
+   "parents": [
+    "FSR-02"
+   ]
+  },
+  {
+   "id": "TSR-03",
+   "level": "TSR",
+   "text": "The control logic shall be duplicated and compared, each lockstep within one clock domain.",
+   "parents": [
+    "FSR-01",
+    "FSR-02"
+   ]
+  },
+  {
+   "id": "TSR-04",
+   "level": "TSR",
+   "text": "Each command, clock hold and queue wait shall have a time limit.",
+   "parents": [
+    "FSR-03"
+   ]
+  },
+  {
+   "id": "TSR-05",
+   "level": "TSR",
+   "text": "Alarms shall be latched, shall not be switched off by a reset value, and shall leave the IP on two rails.",
+   "parents": [
+    "FSR-04"
+   ]
+  },
+  {
+   "id": "TSR-06",
+   "level": "TSR",
+   "text": "Software shall be able to inject one error into each checker without a risk for the function.",
+   "parents": [
+    "FSR-04"
+   ]
+  },
+  {
+   "id": "TSR-07",
+   "level": "TSR",
+   "text": "Clocks and resets shall be monitored outside the IP.",
+   "parents": [
+    "FSR-03"
+   ]
+  },
+  {
+   "id": "HSR-01",
+   "level": "HSR",
+   "text": "The APB parity check shall refuse an access with a bad setup phase and report it.",
+   "parents": [
+    "TSR-01"
+   ],
+   "mechanisms": [
+    "SM-01"
+   ],
+   "verification": "fault injection at the APB pins"
+  },
+  {
+   "id": "HSR-02",
+   "level": "HSR",
+   "text": "Each queue word shall carry a parity bit for each byte from the push to the output stage.",
+   "parents": [
+    "TSR-01"
+   ],
+   "mechanisms": [
+    "SM-02"
+   ],
+   "verification": "bit flip in each queue"
+  },
+  {
+   "id": "HSR-03",
+   "level": "HSR",
+   "text": "Each queue word shall carry a CRC-8 with a sequence count from the push to the place of use, for PARA_ASIL_TARGET 1 and 2.",
+   "parents": [
+    "TSR-01"
+   ],
+   "mechanisms": [
+    "SM-07"
+   ],
+   "verification": "flip of each storage, pointer and select bit; coverage at least 99 %"
+  },
+  {
+   "id": "HSR-04",
+   "level": "HSR",
+   "text": "The PEC shall be available for each SMBus message of both roles.",
+   "parents": [
+    "TSR-01"
+   ],
+   "mechanisms": [
+    "SM-06"
+   ],
+   "verification": "message with a wrong PEC in both roles"
+  },
+  {
+   "id": "HSR-05",
+   "level": "HSR",
+   "text": "Address and data of each APB access shall be checked behind the register crossing, for PARA_ASIL_TARGET 1 and 2.",
+   "parents": [
+    "TSR-01"
+   ],
+   "mechanisms": [
+    "SM-11"
+   ],
+   "verification": "fault injection in decode, crossing and read multiplexer"
+  },
+  {
+   "id": "HSR-06",
+   "level": "HSR",
+   "text": "The configuration registers shall be protected by parity, and by a second copy for PARA_ASIL_TARGET 2.",
+   "parents": [
+    "TSR-02"
+   ],
+   "mechanisms": [
+    "SM-03",
+    "SM-08"
+   ],
+   "verification": "bit flip in each register bit"
+  },
+  {
+   "id": "HSR-07",
+   "level": "HSR",
+   "text": "The engines shall run in lockstep in i_clk_core for PARA_ASIL_TARGET 1 and 2. No synchroniser, clock cell or signal of another clock domain shall be inside.",
+   "parents": [
+    "TSR-03"
+   ],
+   "mechanisms": [
+    "SM-09A"
+   ],
+   "verification": "fault injection in both copies; CDC check of the boundary"
+  },
+  {
+   "id": "HSR-08",
+   "level": "HSR",
+   "text": "The control logic of u_host and the pad logic behind the synchronisers shall run in lockstep in i_clk_core for PARA_ASIL_TARGET 2, with the same boundary rule.",
+   "parents": [
+    "TSR-03"
+   ],
+   "mechanisms": [
+    "SM-09B"
+   ],
+   "verification": "fault injection in both copies; CDC check of the boundary"
+  },
+  {
+   "id": "HSR-09",
+   "level": "HSR",
+   "text": "The output enables shall be compared behind the last cell with the request of the engine.",
+   "parents": [
+    "TSR-03"
+   ],
+   "mechanisms": [
+    "SM-10"
+   ],
+   "verification": "stuck-at on both output cells"
+  },
+  {
+   "id": "HSR-10",
+   "level": "HSR",
+   "text": "The wake-up detector shall exist twice for PARA_ASIL_TARGET 2, and the results shall be compared in i_clk_core.",
+   "parents": [
+    "TSR-03"
+   ],
+   "mechanisms": [
+    "SM-14"
+   ],
+   "verification": "bit flip and stuck-at in each detector"
+  },
+  {
+   "id": "HSR-11",
+   "level": "HSR",
+   "text": "An unused state code shall end in the first state and raise an event.",
+   "parents": [
+    "TSR-03"
+   ],
+   "mechanisms": [
+    "SM-04"
+   ],
+   "verification": "forced state codes"
+  },
+  {
+   "id": "HSR-12",
+   "level": "HSR",
+   "text": "The bus time-outs shall release both lines.",
+   "parents": [
+    "TSR-04"
+   ],
+   "mechanisms": [
+    "SM-05"
+   ],
+   "verification": "SCL held low, extend beyond each limit"
+  },
+  {
+   "id": "HSR-13",
+   "level": "HSR",
+   "text": "Watchdogs that software cannot turn off shall end a command, a clock hold and a queue wait after at most 40 ms.",
+   "parents": [
+    "TSR-04"
+   ],
+   "mechanisms": [
+    "SM-13"
+   ],
+   "verification": "blocked queue, stopped engine, held SCL"
+  },
+  {
+   "id": "HSR-14",
+   "level": "HSR",
+   "text": "Each alarm shall be latched without an enable bit and shall drive o_safety_alarm_p and o_safety_alarm_n with opposite levels.",
+   "parents": [
+    "TSR-05"
+   ],
+   "mechanisms": [
+    "SM-12"
+   ],
+   "verification": "each alarm source; stuck-at on each rail"
+  },
+  {
+   "id": "HSR-15",
+   "level": "HSR",
+   "text": "Software shall be able to inject one error into each checker. The injection needs a key and an idle bus, works once, and shows its armed state.",
+   "parents": [
+    "TSR-06"
+   ],
+   "mechanisms": [
+    "SM-12"
+   ],
+   "verification": "each injection, with and without the key",
+   "injection_for": [
+    "SM-02",
+    "SM-03",
+    "SM-04",
+    "SM-05",
+    "SM-06",
+    "SM-07",
+    "SM-08",
+    "SM-09A",
+    "SM-09B",
+    "SM-10",
+    "SM-11",
+    "SM-12",
+    "SM-13",
+    "SM-14"
+   ]
+  },
+  {
+   "id": "HSR-16",
+   "level": "HSR",
+   "text": "The SoC shall monitor both clocks and both resets, and shall run LBIST at start-up (AOU-04 to AOU-06).",
+   "parents": [
+    "TSR-07"
+   ],
+   "mechanisms": [
+    "SM-15",
+    "SM-16",
+    "SM-17"
+   ],
+   "verification": "review of the SoC safety concept"
+  },
+  {
+   "id": "HSR-17",
+   "level": "HSR",
+   "text": "With PARA_ASIL_TARGET 0 the IP shall behave cycle for cycle like the present RTL.",
+   "parents": [
+    "TSR-05"
+   ],
+   "blocks": [
+    "IP"
+   ],
+   "verification": "regression and equivalence check"
+  }
+ ],
+ "dfa": [
+  {
+   "id": "DFI-01",
+   "initiator": "Common clock",
+   "elements": "both copies of SM-09A and SM-09B",
+   "coupling": "one i_clk_core for main and copy",
+   "measure": "copy runs 2 cycles late; external clock monitor SM-15 (AOU-04)",
+   "residual": "low with SM-15, open without it"
+  },
+  {
+   "id": "DFI-02",
+   "initiator": "Common reset",
+   "elements": "both copies of SM-09A and SM-09B",
+   "coupling": "one synchronised reset",
+   "measure": "separate reset synchroniser for the copy, released 2 cycles later; external reset monitor SM-16 (AOU-05)",
+   "residual": "low with SM-16, open without it"
+  },
+  {
+   "id": "DFI-03",
+   "initiator": "Common supply and temperature",
+   "elements": "both copies of each duplicate",
+   "coupling": "one supply domain",
+   "measure": "2 cycle offset; supply and temperature monitor of the SoC (AOU-07)",
+   "residual": "to be confirmed by the integrator"
+  },
+  {
+   "id": "DFI-04",
+   "initiator": "Shared configuration",
+   "elements": "both copies of SM-09A",
+   "coupling": "both read the same registers, so a wrong register is not seen",
+   "measure": "register protection SM-03 or SM-08",
+   "residual": "with SM-03 only, 40 % of the register faults stay"
+  },
+  {
+   "id": "DFI-05",
+   "initiator": "Shared pad input",
+   "elements": "both copies of SM-09B, both detectors of SM-14",
+   "coupling": "same synchronisers and same pins",
+   "measure": "PEC for faults in front of the lockstep (SM-06, AOU-08)",
+   "residual": "messages without PEC are not covered"
+  },
+  {
+   "id": "DFI-06",
+   "initiator": "Shared tick",
+   "elements": "SM-05 and the bus idle timer",
+   "coupling": "one prescaler in u_pad",
+   "measure": "SM-13 uses its own tick counter",
+   "residual": "low"
+  },
+  {
+   "id": "DFI-07",
+   "initiator": "Same polynomial",
+   "elements": "SM-06, SM-07, SM-11",
+   "coupling": "each is a CRC-8, but on separate hardware and over separate hops",
+   "measure": "separate generators and checkers, no reuse of a code",
+   "residual": "low"
+  },
+  {
+   "id": "DFI-08",
+   "initiator": "Alarm path",
+   "elements": "all checkers",
+   "coupling": "one collector",
+   "measure": "two rails, injection through every alarm, direct error responses to software",
+   "residual": "low"
+  },
+  {
+   "id": "DFI-09",
+   "initiator": "Common design fault",
+   "elements": "both copies of each lockstep",
+   "coupling": "the same RTL",
+   "measure": "verification of the function; not covered by hardware",
+   "residual": "systematic, outside the FMEDA"
+  }
+ ],
+ "fault_reaction": {
+  "collector": "u_fault in the IP; SoC fault manager for SM-15 to SM-17",
+  "output": "o_safety_alarm_p/n",
+  "reaction": "u_fault latches the alarms of SM-01 to SM-14, ends the transfer with an error and releases SCL and SDA. The alarms of SM-15, SM-16 and SM-17 go straight to the SoC fault manager. In the RTL as built the alarm is o_int_safe, one rail that is off after reset."
+ },
+ "recommendations": [
+  {
+   "id": "REC-01",
+   "priority": "must",
+   "finding": "The parity of a queue word does not see a lost, repeated or stale word, ends at the output stage, and a bad received word or response is still delivered (m_i2c_host.sv:356).",
+   "change": "Add SM-07: CRC-8 with a sequence count from the push to the place of use, for all six queues. Mark a bad received word so that software cannot take it as good.",
+   "mechanisms": [
+    "SM-07",
+    "SM-02"
+   ],
+   "blocks": [
+    "HCTL",
+    "QCMD",
+    "QRESP",
+    "QTX",
+    "QRX",
+    "QTTX",
+    "QTRX"
+   ],
+   "alternative": "Store the CRC in place of the parity bits: 520 flops less, but SM-02 is then removed.",
+   "verification": "Flip each storage, pointer and select bit; measure the coverage.",
+   "status": "proposed"
+  },
+  {
+   "id": "REC-02",
+   "priority": "must",
+   "finding": "The three engines have no redundancy. Only unused state codes are seen (m_i2c_ctrl_cmd.sv:1051, m_i2c_ctrl_bit.sv:225, m_i2c_tgt.sv:1045).",
+   "change": "Add SM-09A in i_clk_core. Move u_sync_hold (m_i2c_tgt.sv:1136) out of u_tgt first, and pass the byte of the wake detector through a stage in i_clk_core, so that no signal of another domain enters the lockstep.",
+   "mechanisms": [
+    "SM-09A",
+    "SM-04"
+   ],
+   "blocks": [
+    "CMD",
+    "BIT",
+    "TGT"
+   ],
+   "alternative": "PEC and a CRC by software: much smaller, but no cover for unintended commands.",
+   "verification": "Fault injection in both copies; CDC check of the boundary.",
+   "status": "proposed"
+  },
+  {
+   "id": "REC-03",
+   "priority": "must",
+   "finding": "The safety interrupt has one rail and is off after reset, because all bits of i2c_s_irq_en reset to 0 (m_vlsit_csr_i2c.sv:2678, m_i2c_host.sv:730).",
+   "change": "Add SM-12: alarm collector without an enable, two rails, alarm status register. Until then software sets the enables (AOU-02).",
+   "mechanisms": [
+    "SM-12"
+   ],
+   "blocks": [
+    "HCTL",
+    "CSR"
+   ],
+   "alternative": "Reset the four enable bits to 1: one small change that removes AOU-02, but the rail stays single.",
+   "verification": "Raise each alarm directly after reset; stuck-at on each rail.",
+   "status": "proposed"
+  },
+  {
+   "id": "REC-04",
+   "priority": "must",
+   "finding": "The time-outs are off when their limit is 0, and nothing limits a command that waits for a queue (m_i2c_ctrl_bit.sv:616, m_i2c_tgt.sv:1021).",
+   "change": "Add SM-13: watchdogs with an upper limit of 40 ms that software cannot turn off, on their own tick counter.",
+   "mechanisms": [
+    "SM-13",
+    "SM-05"
+   ],
+   "blocks": [
+    "CMD",
+    "TGT",
+    "PAD",
+    "HCTL"
+   ],
+   "alternative": "Forbid the value 0 in PARA_ASIL_TARGET 1 and 2: smaller, but a blocked queue stays unseen.",
+   "verification": "Block each queue and stop each engine; measure the time to the alarm.",
+   "status": "proposed"
+  },
+  {
+   "id": "REC-05",
+   "priority": "must",
+   "finding": "Register parity is made from the stored value, so a wrong write is not seen, and the decode and the read multiplexer have no check (m_i2c_host.sv:650).",
+   "change": "Add SM-08 for target 2: inverted copy with its own decode and read multiplexer.",
+   "mechanisms": [
+    "SM-08",
+    "SM-03"
+   ],
+   "blocks": [
+    "CSR"
+   ],
+   "alternative": "For target 1: software reads each register back after the write, before it sets the enable. This covers the write but not later faults of the read path.",
+   "verification": "Flip each register bit; fault injection in the decode and the read multiplexer.",
+   "status": "proposed"
+  },
+  {
+   "id": "REC-06",
+   "priority": "must",
+   "finding": "The APB parity ends in u_glue; the way from there to the queues and back has no code (m_i2c_glue.sv:131).",
+   "change": "Add SM-11 for target 1 and 2: code checked behind the register crossing, read code made at the source, in front of the read multiplexer. The word between the registers and the queues is only covered by SM-08, so it stays open for target 1.",
+   "mechanisms": [
+    "SM-11"
+   ],
+   "blocks": [
+    "GLUE",
+    "CSR"
+   ],
+   "alternative": "A CRC and a message counter made by software over the data bytes: covers the whole way to the other device, but not the command words.",
+   "verification": "Fault injection between u_glue, u_csr and u_host.",
+   "status": "accepted"
+  },
+  {
+   "id": "REC-07",
+   "priority": "must",
+   "finding": "The output of the engines is not checked behind the last cell, and a sent 0 that reads as 1 is not seen (m_i2c_ctrl_bit.sv:259, m_i2c_pad.sv:472).",
+   "change": "Add SM-10: compare both output enables behind the cells, and a driven low with the line.",
+   "mechanisms": [
+    "SM-10"
+   ],
+   "blocks": [
+    "PAD"
+   ],
+   "alternative": "Rely on the PEC and on the missing acknowledge: no cover for a line that stays low.",
+   "verification": "Stuck-at on both output cells.",
+   "status": "proposed"
+  },
+  {
+   "id": "REC-08",
+   "priority": "must",
+   "finding": "The injection bits need no key and are taken while a transfer runs. SM-01 has none, SM-02 has one for the transmit queue only, SM-03 for the timing registers only, SM-04 only sets the interrupt flag, and SM-05 has none for the extend limits.",
+   "change": "Move all injections into u_err_inj with a key and an idle check. Add: one bit of the APB parity compare, one parity bit in each queue, one parity bit for each register, one forced unused state for each engine, one short limit for each extend timer.",
+   "mechanisms": [
+    "SM-12",
+    "SM-01",
+    "SM-02",
+    "SM-03",
+    "SM-04",
+    "SM-05",
+    "SM-06"
+   ],
+   "blocks": [
+    "GLUE",
+    "HCTL",
+    "CMD",
+    "BIT",
+    "TGT",
+    "PAD"
+   ],
+   "alternative": "Test these checkers in production only: a later defect stays latent.",
+   "verification": "Inject once into each checker, with and without the key.",
+   "status": "proposed",
+   "injection_for": [
+    "SM-01",
+    "SM-02",
+    "SM-03",
+    "SM-04",
+    "SM-05"
+   ]
+  },
+  {
+   "id": "REC-09",
+   "priority": "must",
+   "finding": "The levels, output stages and interrupts of u_host and the filters and timers of u_pad have no redundancy.",
+   "change": "Add SM-09B for target 2 in i_clk_core. Move u_sync_scl, u_sync_sda and u_sync_alert and the clock cells of the wake detector out of u_pad first.",
+   "mechanisms": [
+    "SM-09B"
+   ],
+   "blocks": [
+    "HCTL",
+    "PAD"
+   ],
+   "alternative": "Parity on the level counters and SM-07: smaller, but the interrupts and the bus state stay open.",
+   "verification": "Fault injection in both copies; CDC check of the boundary.",
+   "status": "proposed"
+  },
+  {
+   "id": "REC-10",
+   "priority": "must",
+   "finding": "The wake detector works alone while the core clock is off, and a missed address gives no report (m_i2c_tgt_wake.sv:172).",
+   "change": "Add SM-14 for target 2: a second detector on its own clock cells, compared after the clock runs. It is not a lockstep, because it is not in i_clk_core.",
+   "mechanisms": [
+    "SM-14"
+   ],
+   "blocks": [
+    "WAKE",
+    "PAD"
+   ],
+   "alternative": "Do not use the wake-up function in a safety application (assumption of use).",
+   "verification": "Bit flip and stuck-at in each detector; metastability model on the compare.",
+   "status": "proposed"
+  },
+  {
+   "id": "REC-11",
+   "priority": "must",
+   "finding": "The IP cannot see a failed clock or reset, and this function stays outside the IP by decision.",
+   "change": "SoC integrator: build SM-15, SM-16 and SM-17 as in AOU-04 to AOU-06. IP: bring out both synchronised resets.",
+   "mechanisms": [
+    "SM-15",
+    "SM-16",
+    "SM-17"
+   ],
+   "blocks": [
+    "CLKRST"
+   ],
+   "alternative": "none inside the IP",
+   "verification": "Review of the SoC safety concept.",
+   "status": "proposed"
+  },
+  {
+   "id": "REC-12",
+   "priority": "should",
+   "finding": "The PEC is optional for each command, and it is checked only at the end of the message.",
+   "change": "Software uses the PEC for each safety message and keeps the message within 8 ms (AOU-08, AOU-09).",
+   "mechanisms": [
+    "SM-06"
+   ],
+   "blocks": [
+    "CMD",
+    "TGT"
+   ],
+   "alternative": "A CRC and a message counter in the data for devices without PEC.",
+   "verification": "Message with a wrong PEC in both roles.",
+   "status": "proposed"
+  },
+  {
+   "id": "REC-13",
+   "priority": "must",
+   "finding": "The ASIL B set without SM-11 (CFG-3) misses the SPFM for permanent faults: 88.36 % against 90 %. The largest part comes from u_csr: read multiplexer, write decode and APB crossing have no check in that set.",
+   "change": "Add SM-11 to the ASIL B set (CFG-5): 92.52 % and 1.5 points more area. The APB manager must then make and check the code for target 1 too.",
+   "mechanisms": [
+    "SM-11",
+    "SM-08"
+   ],
+   "blocks": [
+    "CSR",
+    "GLUE"
+   ],
+   "alternative": "Add SM-08 in place of SM-11 (CFG-6): 96.55 %, no change of the APB manager, but 12 points more area. It also passes when the hardware of the mechanisms is left out of the count.",
+   "verification": "Fault injection in u_csr; measured coverage of SM-11 at least 99 %.",
+   "status": "accepted"
+  }
+ ],
+ "fault_injection": [
+  {
+   "id": "FI-01",
+   "target": "storage, pointers and read select of the six queues",
+   "fault_model": "bit flip and stuck-at",
+   "sm": "SM-07",
+   "criterion": "measured coverage not below the FMEDA value"
+  },
+  {
+   "id": "FI-02",
+   "target": "each register bit, write decode, read multiplexer",
+   "fault_model": "bit flip and stuck-at",
+   "sm": "SM-08",
+   "criterion": "alarm within the FDTI"
+  },
+  {
+   "id": "FI-03",
+   "target": "each flop of both copies of the engines",
+   "fault_model": "bit flip and stuck-at",
+   "sm": "SM-09A",
+   "criterion": "measured coverage at least 99 %"
+  },
+  {
+   "id": "FI-04",
+   "target": "each flop of both copies of the host and pad logic",
+   "fault_model": "bit flip and stuck-at",
+   "sm": "SM-09B",
+   "criterion": "measured coverage at least 99 %"
+  },
+  {
+   "id": "FI-05",
+   "target": "both output cells",
+   "fault_model": "stuck-at",
+   "sm": "SM-10",
+   "criterion": "measured coverage at least 90 %"
+  },
+  {
+   "id": "FI-06",
+   "target": "path from u_glue to u_host and back",
+   "fault_model": "bit flip and stuck-at",
+   "sm": "SM-11",
+   "criterion": "no wrong word without an alarm"
+  },
+  {
+   "id": "FI-07",
+   "target": "blocked queue, stopped engine, held SCL",
+   "fault_model": "stuck-at",
+   "sm": "SM-13",
+   "criterion": "both lines released within 41 ms"
+  },
+  {
+   "id": "FI-08",
+   "target": "each flop and clock cell of both wake detectors",
+   "fault_model": "bit flip and stuck-at",
+   "sm": "SM-14",
+   "criterion": "alarm after the wake-up, no missed wake-up"
+  },
+  {
+   "id": "FI-09",
+   "target": "SoC: both clocks and both resets",
+   "fault_model": "stop, wrong frequency, unexpected reset",
+   "sm": "SM-15",
+   "criterion": "SoC alarm within 1 ms while the IP does not run"
+  }
+ ],
+ "open_issues": [
+  {
+   "id": "OI-01",
+   "text": "All failure rates are placeholders, and the coverages come from literature or argument.",
+   "owner": "foundry contact, safety manager",
+   "impact": "the verdict is an estimate and not sign-off evidence"
+  },
+  {
+   "id": "OI-02",
+   "text": "None of SM-07 to SM-14 and no parameter PARA_ASIL_TARGET exists in the RTL. The sizes of these blocks are estimates.",
+   "owner": "designer",
+   "impact": "area, SPFM and LFM change after the RTL is written"
+  },
+  {
+   "id": "OI-03",
+   "text": "The specification 2.0 does not contain PARA_ASIL_TARGET, the alarm outputs, the watchdogs or the key for the injection.",
+   "owner": "designer",
+   "impact": "the specification, the CSR workbook and the RTL need an update before CFG-5 or CFG-4 exists"
+  },
+  {
+   "id": "OI-04",
+   "text": "REQ-SAFE-004 asks for an injection of each fault type, but none exists for the APB parity, the unused states and the extend limits.",
+   "owner": "designer",
+   "impact": "the start-up test of SM-01, SM-04 and SM-05 is not complete (REC-08)"
+  },
+  {
+   "id": "OI-05",
+   "text": "The shares of the failure modes come from flop counts for transient faults, and from a split of the estimated gates for permanent faults.",
+   "owner": "designer",
+   "impact": "replace them after synthesis"
+  },
+  {
+   "id": "OI-06",
+   "text": "The clock trees are not in the RTL, so their failure rate is only a share of the small block CLKRST.",
+   "owner": "physical design",
+   "impact": "the clock contribution is larger after the clock tree is built"
+  },
+  {
+   "id": "OI-07",
+   "text": "The method counts the hardware of the mechanisms in the SPFM, and this hardware has no single-point faults.",
+   "owner": "safety manager",
+   "impact": "section 8 also gives the value for the functional logic alone"
+  },
+  {
+   "id": "OI-08",
+   "text": "The ASIL B set CFG-5 has a small margin: 92.52 % against 90 %, and 89.99 % when the hardware of the mechanisms is left out of the count.",
+   "owner": "designer, safety manager",
+   "impact": "if fault injection or real sizes lower the value, SM-08 is the next step (CFG-6)"
+  }
+ ],
+ "rtl_candidates": {
+  "SC-001": "No safety mechanism: the names contain tmr for timer; there is no voter.",
+  "SC-002": "SM-06",
+  "SC-003": "The injections of the arbitration, the acknowledge and the PEC; the last one tests SM-06.",
+  "SC-004": "SM-02",
+  "SC-005": "Merge of the injection acknowledges; belongs to SM-05 and SM-06.",
+  "SC-006": "SM-01",
+  "SC-007": "The safety interrupt is one rail and off after reset; it is not credited as a mechanism (REC-03).",
+  "SC-008": "The injections of SM-02 and SM-03 and the interrupt test bits.",
+  "SC-009": "The parity generators and checkers of SM-02 and SM-03.",
+  "SC-010": "No safety mechanism: the process names contain tmr for timer; there is no voter.",
+  "SC-011": "No safety mechanism: a state of the address resolution protocol; the block is not built with PARA_ARP_HW = 0.",
+  "SC-012": "SM-06",
+  "SC-013": "The injection of SM-06 in the target.",
+  "SC-014": "SM-06",
+  "SC-015": "Wires of the injections in SC-003, SC-005 and SC-008.",
+  "SC-016": "Wires of SM-01 and SM-02.",
+  "SC-017": "Register bits of the injections.",
+  "SC-018": "Capability and interrupt bits of SM-01 to SM-03."
+ },
+ "rtl_findings": {},
+ "sections": {
+  "scope": "The element is the I2C 2.0 controller and target with both parity options on (`PARA_APB_PAR_EN` = 1, `PARA_DATA_PAR_EN` = 1), both roles, High-speed mode, Ultra Fast-mode and wake-up built, and `PARA_ARP_HW` = 0.\n\nParameter `PARA_ASIL_TARGET` selects the set of mechanisms at elaboration. It is a requirement of this document; the RTL does not contain it yet.\n\n| Value | Set | Configuration here |\n|---|---|---|\n| 0 (default) | no added mechanism, same behaviour as today | CFG-1 |\n| 1 | ASIL B set | CFG-5 |\n| 2 | ASIL D set | CFG-4 |",
+  "assumptions": "### Work of the SoC integrator\n\n**The clock monitor, the reset monitor and the start-up LBIST are NOT part of this IP. The scores count them. If one is missing, use the configuration with the letter N.**\n\nThe numbers without them are only a little lower. That does not make the monitors optional: the FMEDA counts only the clock and reset cells inside the IP, and the coverage of the lockstep assumes that one clock or reset fault cannot hit both copies unseen (DFI-01, DFI-02).\n\n| What the SoC builds | Signals | Reference |\n|---|---|---|\n| Clock monitor (SM-15) | `i_clk_apb`, `i_clk_core` at the pins of the IP | AOU-04 |\n| Reset monitor (SM-16) | both reset inputs and both synchronised resets | AOU-05 |\n| Start-up LBIST (SM-17) | scan ports of the IP | AOU-06 |\n| Supply and temperature monitor | supply domain of the IP; not in the score | AOU-07 |\n| Fault manager | both alarm rails, clock, reset and LBIST alarm | AOU-13 |\n\n### All assumptions",
+  "mechanisms": "### Lockstep rules\n\n| Lockstep | Clock | Logic inside | Moved out first |\n|---|---|---|---|\n| SM-09A | `i_clk_core` | `u_ctrl_cmd`, `u_ctrl_bit`, `u_tgt` | `u_sync_hold`; byte of the wake detector gets a stage in `i_clk_core` |\n| SM-09B | `i_clk_core` | own logic of `u_host`, `u_pad` from behind the synchronisers to the output flops | three input synchronisers, clock cells of the wake detector |\n\n1. One clock domain, no synchroniser inside, and only inputs and outputs of that domain.\n2. The main copy drives the function without delay.\n3. The second copy gets each input 2 cycles later, and the comparator delays the main outputs by 2 cycles.\n4. The reset of the second copy is released 2 cycles later, and the compare starts after that.\n\nThe registers, the queues, the synchronisers, the output cells and the wake detector stay outside. SM-07, SM-08, SM-10, SM-11 and SM-14 cover them. SM-14 is a duplicate with a compare of the result, not a lockstep, because the detector runs on SCL and SDA.\n\n### Start-up test by software\n\n1. Tell the SoC fault manager that a test starts, and check that no alarm is active.\n2. Turn the loopback on (`i2c_config.loop_en`), so that the pads stay released.\n3. Write the key, set one bit of `ERR_INJ`, and start a transfer that uses the checker.\n4. Read the alarm status and both alarm rails within the sum of FDTI and FRTI.\n5. Clear the status, run a good transfer, and repeat for the next checker.\n6. Lock the injection and turn the loopback off. A missing alarm means that the checker is lost.\n\nThe register names of the new injections are proposals (OI-03).",
+  "configs": "The verdict column uses the limits of the target ASIL of this file for every row.",
+  "verification": "Nothing in this plan has been run. The mechanisms SM-07 to SM-14 do not exist in the RTL yet.",
+  "fmeda": "### Sensitivity of the result\n\nLimits: 90 % for ASIL B and 99 % for ASIL D. Values are permanent / transient SPFM, rounded down.\n\n| Check | CFG-3, B | CFG-5, B | CFG-6, B | CFG-4, D |\n|---|---|---|---|---|\n| SPFM as counted by the method | **88.36 %** / 94.30 % | 92.52 % / 95.76 % | 96.55 % / 97.10 % | 99.17 % / 99.39 % |\n| Functional logic alone, without the hardware of the mechanisms | **84.60 %** / 91.80 % | **89.99 %** / 93.87 % | 95.01 % / 95.51 % | **98.62 %** / **98.93 %** |\n| Lockstep coverage 95 % in place of 99 % | not run | 92.17 % / 95.51 % | 96.22 % / 96.87 % | **98.80 %** / 99.14 % |\n| Lockstep coverage 97 % in place of 99 % | not run | not run | not run | **98.99 %** / 99.27 % |\n| Queue CRC coverage (SM-07) 97 % in place of 99 % | not run | not run | not run | **98.59 %** / **98.67 %** |\n\nBold values miss the limit. The method counts the hardware of the mechanisms as safety related, and that hardware has no single-point faults, so it raises the SPFM (OI-07).\n\n**The ASIL B set CFG-5 passes as the method counts, but not for the functional logic alone (OI-08). The ASIL D result has almost no margin.** The ASIL D result holds only when fault injection proves about 99 % for the lockstep and for the queue CRC.",
+  "summary_vi": "**Kết quả (ước tính, chưa phải bằng chứng sign-off).** Báo cáo này xét mục tiêu ASIL D, tức `PARA_ASIL_TARGET` = 2. RTL hiện tại (CFG-1) không đạt: SPFM là 40,02 % cho lỗi vĩnh viễn và 54,86 % cho lỗi tạm thời.\n\n**Bộ ASIL D (CFG-4) qua mọi ngưỡng, nhưng gần như không có biên:** SPFM là 99,17 % cho lỗi vĩnh viễn và 99,39 % cho lỗi tạm thời, cần 99 %. Nếu chỉ tính logic chức năng thì còn 98,62 % và 98,93 %, dưới ngưỡng (mục 8). Nếu lockstep chỉ bao phủ 97 % thì cũng trượt.\n\n**Phần SoC phải tự làm:** bộ giám sát clock (SM-15), bộ giám sát reset (SM-16) và LBIST khi khởi động (SM-17) **nằm ngoài IP** nhưng được tính vào điểm. Yêu cầu ở AOU-04 đến AOU-06. Cột Element alone cho kết quả khi thiếu các phần này.\n\n**Lockstep:** có hai vùng, đều chỉ trong miền `i_clk_core` và không có synchronizer bên trong. `u_sync_hold` và các synchronizer của `u_pad` phải được đưa ra ngoài trước.\n\n**Rủi ro chính:**\n\n1. Tỉ lệ lỗi là số giữ chỗ, độ bao phủ lấy từ tài liệu và lập luận. Cần dữ liệu của nhà máy và tiêm lỗi thật.\n2. Các cơ chế SM-07 đến SM-14 và tham số `PARA_ASIL_TARGET` chưa có trong RTL và spec.\n3. Với RTL hiện tại, ngõ báo lỗi an toàn tắt sau reset. Phần mềm phải bật bốn bit của `i2c_s_irq_en` (AOU-02).\n4. SM-01 chưa có đường tiêm lỗi; SM-02 đến SM-05 chỉ có một phần (REC-08)."
+ }
+}

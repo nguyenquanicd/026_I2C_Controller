@@ -27,6 +27,7 @@ This file is one part of the IP specification. The [TOP specification](../VLSIT_
 | MF-03 | Digital spike filter for two speeds | Always | REQ-FUNC-006 |
 | MF-04 | START, STOP, bus busy and low time-out | Always | REQ-ERR-001 |
 | MF-05 | Loopback | `loop_en` = 1 | REQ-SAFE-003 |
+| MF-06 | Safe state | `PARA_ASIL_TARGET` = 1 or 2 | REQ-SAFE-010, REQ-SAFE-012 |
 
 ## 3. Functions
 
@@ -38,6 +39,7 @@ This file is one part of the IP specification. The [TOP specification](../VLSIT_
 | MFN-04 | Low time-out | SCL low for `low_max` ticks | `o_low_to` | 1 | REQ-ERR-001 |
 | MFN-05 | Release in reset | `i_rst_n_core` = 0 | All enables 0 | 0 | REQ-RESET-001 |
 | MFN-06 | Loopback | `loop_en` = 1 | Requests return to the filter | 1 | REQ-SAFE-003 |
+| MFN-07 | Safe state | `i_safe_state` = 1 | All enables 0 | 1 | REQ-SAFE-010, REQ-SAFE-012 |
 
 Latency counts cycles of the clock domain of the function.
 
@@ -47,11 +49,9 @@ Latency counts cycles of the clock domain of the function.
 
 | Block | Type | Function | State elements | Inputs (from) | Outputs (to) |
 |---|---|---|---|---|---|
-| u_sync | instance (`m_vlsit_afifo_cell_sync`) | Three synchronizers for SCL, SDA and the alert line. | See 000_Common | port group PINS | `w_scl_sync`, `w_sda_sync` (Spike filter) |
-| Spike filter | function | Takes a new level only after it was stable for the programmed number of cycles (DP-008). In loopback it takes the merged requests. | Counters (2 x 6), filtered lines (2) | `w_scl_sync`, `w_sda_sync` (u_sync); `w_loop_scl`, `w_loop_sda` (Output merge) | `reg_scl_flt`, `reg_sda_flt` (Bus monitor); port group FLTO |
+| Spike filter | function | Takes a new level only after it was stable for the programmed number of cycles (DP-008). In loopback it takes the merged requests. | Counters (2 x 6), filtered lines (2) | port group PINS; `w_loop_scl`, `w_loop_sda` (Output merge) | `reg_scl_flt`, `reg_sda_flt` (Bus monitor); port group FLTO |
 | Bus monitor | function | Finds edges, START and STOP, and holds bus busy until the bus free condition. | Last levels (2), busy flag, idle counter (8) | `reg_scl_flt`, `reg_sda_flt` (Spike filter); `w_tick` (Tick and low timer) | `w_scl_low` (Tick and low timer); port group EVO; port group STS |
-| Scan clock select | function | Library clock multiplexers and the clock inverter for the two detector clocks. | None | port group SCAN | `w_scan_off_n` (Output merge); port group PCK |
-| Output merge | function | Joins the requests of both roles, selects push-pull or open drain, drive and filter, and registers all pad controls. The hold of the detector is added behind the flop by an OR cell. | Pad control flops (10) | `w_scan_off_n` (Scan clock select); port group LINE | `w_loop_scl`, `w_loop_sda` (Spike filter); port group PADO |
+| Output merge | function | Joins the requests of both roles, selects push-pull or open drain, drive and filter, and registers all pad controls. In the safe state it releases both lines and the alert line. The library cells behind the flops are in the top. | Pad control flops (10) | port group SCAN; port group LINE; port group SFTY | `w_loop_scl`, `w_loop_sda` (Spike filter); port group PADO |
 | Tick and low timer | function | Makes the 1 us tick and counts the low time of SCL (DP-001). | Prescaler (10), low timer (16), flag | `w_scl_low` (Bus monitor); port group CFG | `w_tick` (Bus monitor); port group TIM |
 
 The port groups are listed in section 5.2.
@@ -100,23 +100,10 @@ The port groups are listed in section 5.2.
     "CFG",
     "LINE",
     "PADO",
-    "PCK",
-    "SCAN"
+    "SCAN",
+    "SFTY"
   ],
   "blocks": [
-    {
-      "key": "syn",
-      "label": [
-        "u_sync",
-        "(m_vlsit_afifo_cell_sync)"
-      ],
-      "width": 260,
-      "row": 0,
-      "col": 0,
-      "row_name": "u_sync (m_vlsit_afifo_cell_sync)",
-      "function": "Three synchronizers for SCL, SDA and the alert line.",
-      "source": "Section 4.1"
-    },
     {
       "key": "flt",
       "label": [
@@ -125,7 +112,7 @@ The port groups are listed in section 5.2.
       ],
       "width": 180,
       "row": 0,
-      "col": 1,
+      "col": 0,
       "row_name": "Spike filter (function)",
       "function": "Takes a new level only after it was stable for the programmed number of cycles (DP-008). In loopback it takes the merged requests.",
       "source": "Section 4.1",
@@ -139,23 +126,9 @@ The port groups are listed in section 5.2.
       ],
       "width": 160,
       "row": 0,
-      "col": 2,
+      "col": 1,
       "row_name": "Bus monitor (function)",
       "function": "Finds edges, START and STOP, and holds bus busy until the bus free condition.",
-      "source": "Section 4.1",
-      "block_type": "function"
-    },
-    {
-      "key": "scn",
-      "label": [
-        "Scan clock select",
-        "(function)"
-      ],
-      "width": 240,
-      "row": 1,
-      "col": 0,
-      "row_name": "Scan clock select (function)",
-      "function": "Library clock multiplexers and the clock inverter for the two detector clocks.",
       "source": "Section 4.1",
       "block_type": "function"
     },
@@ -167,9 +140,9 @@ The port groups are listed in section 5.2.
       ],
       "width": 180,
       "row": 1,
-      "col": 1,
+      "col": 0,
       "row_name": "Output merge (function)",
-      "function": "Joins the requests of both roles, selects push-pull or open drain, drive and filter, and registers all pad controls. The hold of the detector is added behind the flop by an OR cell.",
+      "function": "Joins the requests of both roles, selects push-pull or open drain, drive and filter, and registers all pad controls. In the safe state it releases both lines and the alert line. The library cells behind the flops are in the top.",
       "source": "Section 4.1",
       "block_type": "function"
     },
@@ -181,7 +154,7 @@ The port groups are listed in section 5.2.
       ],
       "width": 260,
       "row": 1,
-      "col": 2,
+      "col": 1,
       "row_name": "Tick and low timer (function)",
       "function": "Makes the 1 us tick and counts the low time of SCL (DP-001).",
       "source": "Section 4.1",
@@ -189,13 +162,6 @@ The port groups are listed in section 5.2.
     }
   ],
   "connectors": [
-    {
-      "id": "SYN",
-      "src": "syn",
-      "src_side": "R",
-      "dst": "flt",
-      "dst_side": "L"
-    },
     {
       "id": "FLT",
       "src": "flt",
@@ -211,13 +177,6 @@ The port groups are listed in section 5.2.
       "dst_side": "B"
     },
     {
-      "id": "MODE",
-      "src": "scn",
-      "src_side": "R",
-      "dst": "mrg",
-      "dst_side": "L"
-    },
-    {
       "id": "LOWT",
       "src": "mon",
       "src_side": "B",
@@ -228,13 +187,13 @@ The port groups are listed in section 5.2.
   "externals": [
     {
       "id": "PINS",
-      "block": "syn",
+      "block": "flt",
       "side": "L",
       "dir": "in",
       "pos": 0,
       "text": [
         "PINS",
-        "Pins"
+        "Synchronized pins"
       ]
     },
     {
@@ -315,37 +274,30 @@ The port groups are listed in section 5.2.
       ]
     },
     {
-      "id": "PCK",
-      "block": "scn",
-      "side": "L",
-      "dir": "out",
-      "pos": 0,
-      "text": [
-        "PCK",
-        "Detector clocks"
-      ]
-    },
-    {
       "id": "SCAN",
-      "block": "scn",
-      "side": "B",
+      "block": "mrg",
+      "side": "L",
       "dir": "in",
-      "pos": 0,
+      "pos": -60,
       "text": [
         "SCAN",
         "Scan pins"
+      ]
+    },
+    {
+      "id": "SFTY",
+      "block": "mrg",
+      "side": "L",
+      "dir": "in",
+      "pos": 30,
+      "text": [
+        "SFTY",
+        "Safety signals"
       ]
     }
   ],
   "nets": [],
   "interfaces": [
-    {
-      "id": "SYN",
-      "name": "Synchronized pins",
-      "category": "Internal",
-      "active": "u_sync starts",
-      "signals": "u_sync -> Spike filter: w_scl_sync, w_sda_sync"
-    },
     {
       "id": "FLT",
       "name": "Filtered lines",
@@ -361,13 +313,6 @@ The port groups are listed in section 5.2.
       "signals": "Output merge -> Spike filter: w_loop_scl, w_loop_sda"
     },
     {
-      "id": "MODE",
-      "name": "Scan mode",
-      "category": "Internal",
-      "active": "Scan clock select starts",
-      "signals": "Scan clock select -> Output merge: w_scan_off_n"
-    },
-    {
       "id": "LOWT",
       "name": "SCL level",
       "category": "Internal",
@@ -376,10 +321,10 @@ The port groups are listed in section 5.2.
     },
     {
       "id": "PINS",
-      "name": "Pins",
+      "name": "Synchronized pins",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_pad_scl, i_pad_sda, i_pad_alert_n"
+      "signals": "in: i_scl_sync, i_sda_sync, i_alert_n_sync"
     },
     {
       "id": "FLTO",
@@ -414,35 +359,35 @@ The port groups are listed in section 5.2.
       "name": "Settings",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_cfg_*"
+      "signals": "in: i_cfg_ctrl_en, i_cfg_tgt_en, i_cfg_speed, i_cfg_loop_en, i_cfg_smb_free, i_cfg_filt_an, i_cfg_fs_flt, i_cfg_hs_flt, i_cfg_buf, i_cfg_tick, i_cfg_low_max, i_cfg_idle"
     },
     {
       "id": "LINE",
       "name": "Line requests",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_ctrl_scl, i_ctrl_sda, i_ctrl_cs_en, i_ctrl_hs, i_tgt_scl, i_tgt_sda, i_tgt_hs, i_alert_req, i_wake_scl_low"
+      "signals": "in: i_ctrl_scl, i_ctrl_sda, i_ctrl_cs_en, i_ctrl_hs, i_tgt_scl, i_tgt_sda, i_tgt_hs, i_alert_req"
     },
     {
       "id": "PADO",
       "name": "Pad controls",
       "category": "Port",
       "active": "This module",
-      "signals": "out: o_pad_scl, o_pad_scl_oe, o_pad_scl_cs_en, o_pad_sda, o_pad_sda_oe, o_pad_drv_sel, o_pad_flt_sel, o_pad_alert_oe"
-    },
-    {
-      "id": "PCK",
-      "name": "Detector clocks",
-      "category": "Port",
-      "active": "This module",
-      "signals": "out: o_clk_scl, o_clk_sda_n"
+      "signals": "out: o_pad_scl, o_scl_oe, o_pad_scl_cs_en, o_pad_sda, o_sda_oe, o_pad_drv_sel, o_pad_flt_sel, o_pad_alert_oe"
     },
     {
       "id": "SCAN",
-      "name": "Scan pins",
+      "name": "Scan mode",
       "category": "Port",
-      "active": "Peer",
-      "signals": "in: i_dft_scan_mode, i_clk_dft_scan"
+      "active": "Both",
+      "signals": "in: i_dft_scan_mode; out: o_scan_off"
+    },
+    {
+      "id": "SFTY",
+      "name": "Safety signals",
+      "category": "Port",
+      "active": "Both",
+      "signals": "in: i_safe_state, i_inj_open"
     }
   ],
   "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn.",
@@ -469,7 +414,6 @@ The port groups are listed in section 5.2.
 | `i_tgt_sda` | input | 1 | level | CLK-CORE | 1 | 0 = pull SDA low | u_tgt `o_tgt_sda` |
 | `i_tgt_hs` | input | 1 | level | CLK-CORE | 0 | The received frame is in High-speed mode | u_tgt `o_tgt_hs` |
 | `i_alert_req` | input | 1 | level | CLK-CORE | 0 | 1 = pull the alert line low | u_tgt `o_alert_req` |
-| `i_wake_scl_low` | input | 1 | level | CLK-SCL | 0 | 1 = hold SCL low | u_tgt_wake `o_wake_scl_low` |
 | `o_scl_flt` | output | 1 | level | CLK-CORE | 1 | Filtered SCL | u_ctrl_bit `i_scl_flt` |
 | `o_sda_flt` | output | 1 | level | CLK-CORE | 1 | Filtered SDA | u_ctrl_bit `i_sda_flt` |
 | `o_ev_start` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | START or repeated START seen | u_tgt `i_ev_start` |
@@ -493,40 +437,41 @@ The port groups are listed in section 5.2.
 | `i_cfg_low_max` | input | 16 | static | CLK-CORE | Workbook | Quasi-static settings and fault injection | u_csr `o_i2c_to_low_low_max`, u_ctrl_bit `i_cfg_low_max` |
 | `i_cfg_idle` | input | 8 | static | CLK-CORE | Workbook | Quasi-static settings and fault injection | u_csr `o_i2c_to_low_idle` |
 | `i_inj_scl` | input | 1 | level, until its done pulse | CLK-CORE | 0 | Quasi-static settings and fault injection | u_csr `o_i2c_inj_inj_scl` |
-| `i_pad_scl` | input | 1 | Level; also the clock of the detector | Asynchronous | 1 | SCL from the pad | Parent port |
-| `i_pad_sda` | input | 1 | Level; also the clock of the detector | Asynchronous | 1 | SDA from the pad | Parent port |
-| `i_pad_alert_n` | input | 1 | Level | Asynchronous | 1 | SMBus alert line, active low | Parent port |
 | `o_pad_scl` | output | 1 | Level | CLK-CORE | 0 | SCL output value | Parent port |
-| `o_pad_scl_oe` | output | 1 | Level | CLK-CORE, CLK-SCL | 0 | SCL output enable | Parent port |
 | `o_pad_scl_cs_en` | output | 1 | Level | CLK-CORE | 0 | Turns the High-speed current source on | Parent port |
 | `o_pad_sda` | output | 1 | Level | CLK-CORE | 0 | SDA output value | Parent port |
-| `o_pad_sda_oe` | output | 1 | Level | CLK-CORE | 0 | SDA output enable | Parent port |
 | `o_pad_drv_sel` | output | 2 | Static during a frame, except at the change to High-speed | CLK-CORE | 0x0 | Drive strength of both pads | Parent port |
 | `o_pad_flt_sel` | output | 2 | Static during a frame, except at the change to High-speed | CLK-CORE | 0x0 | Spike filter of both pads: 50 ns, 10 ns, bypass | Parent port |
 | `o_pad_alert_oe` | output | 1 | Level | CLK-CORE | 0 | 1 = pull the alert line low | Parent port |
-| `o_clk_scl` | output | 1 | clock | CLK-SCL | Pin level | SCL pin after the scan multiplexer | u_tgt_wake `i_clk_scl` |
-| `o_clk_sda_n` | output | 1 | clock | CLK-SDA | Pin level | Inverted SDA pin after the scan multiplexer | u_tgt_wake `i_clk_sda_n` |
 | `i_dft_scan_mode` | input | 1 | Static | Asynchronous | 0 | Scan mode | Parent port |
-| `i_clk_dft_scan` | input | 1 | Clock | Scan clock | 0 | Scan clock of the detector | Parent port |
+| `i_scl_sync` | input | 1 | level | CLK-CORE | 1 | Pin behind its synchronizer | u_sync_scl, u_sync_sda |
+| `i_sda_sync` | input | 1 | level | CLK-CORE | 1 | Pin behind its synchronizer | u_sync_scl, u_sync_sda |
+| `i_alert_n_sync` | input | 1 | level | CLK-CORE | 1 | Alert pin behind its synchronizer | u_sync_alert |
+| `o_scl_oe` | output | 1 | level | CLK-CORE | 0 | SCL output enable in front of the library cells | OR cell of the top, u_sfty_mon |
+| `o_sda_oe` | output | 1 | level | CLK-CORE | 0 | SDA output enable in front of the library cell | AND cell of the top, u_sfty_mon |
+| `o_scan_off` | output | 1 | static | Asynchronous | 1 | Inverted scan mode | AND cells of the top |
+| `i_safe_state` | input | 1 | level | CLK-CORE | 0 | Release all lines | u_sfty_mon `o_safe_state` |
+| `i_inj_open` | input | 1 | level | CLK-CORE | 0 | Lock for `i2c_inj` | u_sfty_mon `o_inj_open` |
 
-The table was made from the ports of the RTL file. Ports of one group have the function text of the group.
+The names, the directions and the number of the ports agree with the RTL file of 2026-12-26. Ports of one group have the function text of the group.
 
 ### 5.2 Interface groups and protocol
 
 | Group | Ports | Active side | Protocol |
 |---|---|---|---|
-| PINS, Pins | `i_pad_scl`, `i_pad_sda`, `i_pad_alert_n` | Peer | Asynchronous |
+| PINS, Synchronized pins | `i_scl_sync`, `i_sda_sync`, `i_alert_n_sync` | Peer | Level |
 | FLTO, Filtered lines | `o_scl_flt`, `o_sda_flt` | This module | Level |
 | EVO, Bus events | `o_ev_start`, `o_ev_stop`, `o_ev_rise`, `o_ev_fall`, `o_bus_busy` | This module | One-cycle pulses and one level |
 | STS, Line status | `o_sts_pad` | This module | Level |
 | TIM, Tick, time-out | `o_tick`, `o_low_to` | This module | One-cycle pulses |
 | CFG, Settings | `i_cfg_*` | Peer | Quasi-static |
-| LINE, Line requests | `i_ctrl_scl`, `i_ctrl_sda`, `i_ctrl_cs_en`, `i_ctrl_hs`, `i_tgt_scl`, `i_tgt_sda`, `i_tgt_hs`, `i_alert_req`, `i_wake_scl_low` | Peer | 0 pulls SCL or SDA low; `i_wake_scl_low` = 1 pulls SCL low |
-| PADO, Pad controls | `o_pad_scl`, `o_pad_scl_oe`, `o_pad_scl_cs_en`, `o_pad_sda`, `o_pad_sda_oe`, `o_pad_drv_sel`, `o_pad_flt_sel`, `o_pad_alert_oe` | This module | TOP section 6.5 |
-| PCK, Detector clocks | `o_clk_scl`, `o_clk_sda_n` | This module | Clock |
-| SCAN, Scan pins | `i_dft_scan_mode`, `i_clk_dft_scan` | Peer | Static in functional mode |
+| LINE, Line requests | `i_ctrl_scl`, `i_ctrl_sda`, `i_ctrl_cs_en`, `i_ctrl_hs`, `i_tgt_scl`, `i_tgt_sda`, `i_tgt_hs`, `i_alert_req` | Peer | 0 pulls SCL or SDA low |
+| PADO, Pad controls | `o_pad_scl`, `o_scl_oe`, `o_pad_scl_cs_en`, `o_pad_sda`, `o_sda_oe`, `o_pad_drv_sel`, `o_pad_flt_sel`, `o_pad_alert_oe` | This module | TOP section 6.5 |
+| SCAN, Scan mode | `i_dft_scan_mode`, `o_scan_off` | Both | Static in functional mode |
+| SFTY, Safety signals | `i_safe_state`, `i_inj_open` | Both | Levels |
 
-- **SCL enable:** `o_pad_scl_oe` = (flop OR `i_wake_scl_low`) AND not scan mode. Both cells are library cells. The two inputs of the OR overlap at the handover, so the enable has no gap.
+- **SCL enable:** the pin `o_pad_scl_oe` = (`o_scl_oe` OR hold of the detector) AND `o_scan_off`. The cells are library cells in the top. The two inputs of the OR overlap at the handover, so the enable has no gap.
+- **Clocks:** all ports belong to CLK-CORE, except the static scan mode. The synchronizers and the clock cells of the detector are in the top (TOP DEC-029).
 
 ## 6. Parameters
 
@@ -534,7 +479,7 @@ The table was made from the ports of the RTL file. Ports of one group have the f
 |---|---|---|---|
 | `PARA_EN_HS` | 1 | 0, 1 | Controller code, second timing set |
 | `PARA_EN_UFM` | 1 | 0, 1 | Push-pull output values |
-| `PARA_EN_WAKE` | 1 | 0, 1 | m_i2c_tgt_wake |
+| `PARA_ASIL_TARGET` | 0 | 0, 1, 2 | 1 and 2 use `i_safe_state`; with 0 it is ignored |
 
 The port list does not change with a parameter. Ports of a removed function are tied to 0.
 
@@ -701,6 +646,12 @@ Area and power estimate: about 80 flops, at the default parameters. Flops hold t
 - **Tick.** A value below 10 works as 10.
 - **End of a frame.** A STOP, a low time-out or `i_ctrl_rls` ends the frame of the monitor.
 
+**Safety build:**
+
+- `i_safe_state` wins over every request. The filter and the bus events go on, so that software still sees the lines.
+- The figures MWF-01 and MWF-02 show the pin and the enable of the pin. The synchronizer and the OR cell between them and this module are in the top.
+- The copy of ASIL D (M09) gets the same synchronized pins as this module.
+
 ## 12. Verification notes
 
 | Item | Method | Check |
@@ -713,7 +664,7 @@ Area and power estimate: about 80 flops, at the default parameters. Flops hold t
 | MFN-06 | Simulation: TEST-026 | `loop_en` = 1: requests return to the filter |
 | Corner cases of section 11 | Formal | Each statement holds |
 
-The test IDs are in TOP section 15.2. No test has been run.
+The test IDs are in TOP section 15.2. The results are in `verification/docs/dv_spec.md`.
 
 ## 13. Open items
 

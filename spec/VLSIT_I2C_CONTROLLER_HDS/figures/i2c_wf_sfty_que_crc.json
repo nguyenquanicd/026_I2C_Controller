@@ -1,0 +1,86 @@
+{
+ "signal": [
+  [
+   "Clock",
+   {
+    "name": "i_clk_core",
+    "wave": "p........."
+   }
+  ],
+  [
+   "Queue",
+   {
+    "name": "i_tx_valid",
+    "wave": "01....0..."
+   },
+   {
+    "name": "word",
+    "wave": "x=....x...",
+    "data": [
+     "D1"
+    ]
+   },
+   {
+    "name": "CRC",
+    "wave": "x=....x...",
+    "data": [
+     "wrong"
+    ]
+   }
+  ],
+  [
+   "Engine",
+   {
+    "name": "check",
+    "wave": "x.=.......",
+    "data": [
+     "error"
+    ]
+   },
+   {
+    "name": "command engine",
+    "wave": "=..=...==.",
+    "data": [
+     "WRITE",
+     "STOP",
+     "RESP",
+     "HALT"
+    ]
+   }
+  ],
+  [
+   "Response",
+   {
+    "name": "err",
+    "wave": "x......=x.",
+    "data": [
+     "0xB"
+    ]
+   }
+  ],
+  [
+   "Alarm",
+   {
+    "name": "alm_que_crc",
+    "wave": "0..1......"
+   },
+   {
+    "name": "o_safety_alarm_p",
+    "wave": "0....1...."
+   },
+   {
+    "name": "o_safety_alarm_n",
+    "wave": "1....0...."
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-035: a transmit word with a wrong queue CRC"
+ },
+ "foot": {
+  "text": "One cell is one core cycle at the check; the STOP takes several SCL periods. The word is not sent."
+ },
+ "config": {
+  "hscale": 2
+ }
+}

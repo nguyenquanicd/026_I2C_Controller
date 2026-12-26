@@ -33,7 +33,8 @@
     "ACT",
     "RESPO",
     "DATA",
-    "BITRQ"
+    "BITRQ",
+    "SFTY"
   ],
   "blocks": [
     {
@@ -192,6 +193,17 @@
         "BITRQ",
         "Bit requests"
       ]
+    },
+    {
+      "id": "SFTY",
+      "block": "crc",
+      "side": "B",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "SFTY",
+        "Safety signals"
+      ]
     }
   ],
   "nets": [],
@@ -236,14 +248,14 @@
       "name": "Actions and settings",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_act_*, i_inj_*, i_cfg_*"
+      "signals": "in: i_act_abort, i_act_resume, i_act_recover, i_act_rec_low, i_inj_arb, i_inj_nack, i_inj_pec, i_inj_fsm, i_cfg_run, i_cfg_speed, i_cfg_start_byte, i_cfg_hs_code, i_cfg_retry_nack, i_cfg_retry_arb, i_cfg_nack_go"
     },
     {
       "id": "RESPO",
       "name": "Responses, events",
       "category": "Port",
       "active": "This module",
-      "signals": "in: i_resp_ready; out: o_resp_valid, o_resp_data, o_ev_*, o_sts_*"
+      "signals": "in: i_resp_ready; out: o_resp_valid, o_resp_data, o_ev_resp_err, o_ev_arb_lost, o_ev_low_to, o_ev_ext_to, o_ev_rec_done, o_ev_rec_fail, o_ev_que_crc, o_ev_que_id, o_sts_state, o_sts_own"
     },
     {
       "id": "DATA",
@@ -258,6 +270,13 @@
       "category": "Port",
       "active": "This module",
       "signals": "in: i_bit_ready, i_bit_done, i_bit_rdata, i_bit_err; out: o_bit_valid, o_bit_op, o_bit_data, o_bit_hs"
+    },
+    {
+      "id": "SFTY",
+      "name": "Safety signals",
+      "category": "Port",
+      "active": "Both",
+      "signals": "in: i_cmd_code, i_tx_code, i_que_clr, i_sfty_stop, i_inj_fsm; out: o_rx_code, o_resp_code, o_ev_que_crc, o_ev_que_id, o_cmd_active, o_que_wait"
     }
   ],
   "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn.",

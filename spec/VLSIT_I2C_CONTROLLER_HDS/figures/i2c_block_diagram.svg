@@ -1,105 +1,141 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2370" height="820" viewBox="220 380 2370 820" font-family="Arial, Helvetica, sans-serif" font-size="18">
-<rect x="220" y="380" width="2370" height="820" fill="#FFFFFF"/>
-<rect x="510" y="410" width="1880" height="660" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
-<rect x="1740" y="970" width="220" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
-<text x="1850" y="996" text-anchor="middle">u_tgt_wake</text>
-<text x="1850" y="1018" text-anchor="middle">(m_i2c_tgt_wake)</text>
-<rect x="2170" y="740" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
-<text x="2240" y="766" text-anchor="middle">u_pad</text>
-<text x="2240" y="788" text-anchor="middle">(m_i2c_pad)</text>
-<rect x="1040" y="510" width="180" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
-<text x="1130" y="536" text-anchor="middle">u_tie</text>
-<text x="1130" y="558" text-anchor="middle">(m_vlsit_tie)</text>
-<rect x="620" y="740" width="160" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
-<text x="700" y="766" text-anchor="middle">u_glue</text>
-<text x="700" y="788" text-anchor="middle">(m_i2c_glue)</text>
-<rect x="550" y="510" width="300" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
-<text x="700" y="536" text-anchor="middle">u_rst_core</text>
-<text x="700" y="558" text-anchor="middle">(m_vlsit_rst_sync_scan)</text>
-<rect x="1020" y="740" width="220" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
-<text x="1130" y="766" text-anchor="middle">u_csr</text>
-<text x="1130" y="788" text-anchor="middle">(m_vlsit_csr_i2c)</text>
-<rect x="1410" y="740" width="160" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
-<text x="1490" y="766" text-anchor="middle">u_host</text>
-<text x="1490" y="788" text-anchor="middle">(m_i2c_host)</text>
-<rect x="1740" y="510" width="220" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
-<text x="1850" y="536" text-anchor="middle">u_ctrl_cmd</text>
-<text x="1850" y="558" text-anchor="middle">(m_i2c_ctrl_cmd)</text>
-<rect x="2130" y="510" width="220" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
-<text x="2240" y="536" text-anchor="middle">u_ctrl_bit</text>
-<text x="2240" y="558" text-anchor="middle">(m_i2c_ctrl_bit)</text>
-<rect x="1780" y="740" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
-<text x="1850" y="766" text-anchor="middle">u_tgt</text>
-<text x="1850" y="788" text-anchor="middle">(m_i2c_tgt)</text>
-<text x="1380" y="1116" text-anchor="middle">INT</text>
-<text x="1380" y="1138" text-anchor="middle">interrupts</text>
-<text x="1620" y="1116" text-anchor="middle">DMA</text>
-<text x="1620" y="1138" text-anchor="middle">DMA requests</text>
-<text x="2485" y="721" text-anchor="middle">BUS</text>
-<text x="2485" y="743" text-anchor="middle">SCL, SDA pads</text>
-<text x="2465" y="811" text-anchor="middle">ALERT</text>
-<text x="2465" y="833" text-anchor="middle">alert pad</text>
-<text x="460" y="721" text-anchor="middle">APB</text>
-<text x="460" y="743" text-anchor="middle">APB4</text>
-<text x="430" y="811" text-anchor="middle">APBP</text>
-<text x="430" y="833" text-anchor="middle">APB parity</text>
-<text x="380" y="536" text-anchor="middle">CRST</text>
-<text x="380" y="558" text-anchor="middle">clocks, resets</text>
-<text x="1850" y="1141" text-anchor="middle">DFT</text>
-<text x="1850" y="1163" text-anchor="middle">scan</text>
-<text x="355" y="996" text-anchor="middle">WKUP</text>
-<text x="355" y="1018" text-anchor="middle">wake-up, clock idle</text>
-<text x="2368" y="451" text-anchor="end">I2C controller and target</text>
-<text x="2368" y="473" text-anchor="end">(m_i2c_top)</text>
-<text x="733" y="602" text-anchor="middle">RST</text>
-<text x="820" y="756" text-anchor="middle">PAPB</text>
-<text x="1163" y="602" text-anchor="middle">VER</text>
-<text x="1265" y="756" text-anchor="middle">REG</text>
-<text x="1490" y="526" text-anchor="middle">CQ</text>
-<text x="1590" y="756" text-anchor="middle">TQ</text>
-<text x="2005" y="526" text-anchor="middle">BITRQ</text>
-<text x="2278" y="602" text-anchor="middle">CPAD</text>
-<text x="1960" y="756" text-anchor="middle">TPAD</text>
-<text x="1888" y="832" text-anchor="middle">WAKE</text>
-<text x="2000" y="986" text-anchor="middle">WPAD</text>
-<path d="M 1450 800 L 1450 1120" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="1450,1120 1444,1108 1456,1108" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 1540 800 L 1540 1120" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="1540,1120 1534,1108 1546,1108" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 2310 760 L 2440 760" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="2440,760 2428,766 2428,754" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 2310 780 L 2440 780" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="2440,780 2428,786 2428,774" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 460 760 L 620 760" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="620,760 608,766 608,754" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 460 780 L 620 780" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="620,780 608,786 608,774" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 460 540 L 550 540" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="550,540 538,546 538,534" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 1850 1120 L 1850 1030" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="1850,1030 1856,1042 1844,1042" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 1740 1000 L 1546 1000 A 6 6 0 0 0 1534 1000 L 1456 1000 A 6 6 0 0 0 1444 1000 L 460 1000" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="460,1000 472,994 472,1006" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 700 570 L 700 740" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="700,740 694,728 706,728" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 780 770 L 1020 770" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="1020,770 1008,776 1008,764" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 1130 570 L 1130 740" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="1130,740 1124,728 1136,728" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 1240 770 L 1410 770" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="1410,770 1398,776 1398,764" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 1570 770 L 1780 770" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="1780,770 1768,776 1768,764" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 1960 540 L 2130 540" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="2130,540 2118,546 2118,534" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 2240 570 L 2240 740" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="2240,740 2234,728 2246,728" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 1920 770 L 2170 770" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="2170,770 2158,776 2158,764" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 1850 800 L 1850 970" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="1850,970 1844,958 1856,958" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 1490 740 L 1490 540 L 1740 540" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="1740,540 1728,546 1728,534" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 1960 1000 L 2240 1000 L 2240 800" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="2240,800 2246,812 2234,812" fill="#000000" stroke="#000000" stroke-width="1"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="2730" height="1150" viewBox="270 280 2730 1150" font-family="Arial, Helvetica, sans-serif" font-size="18">
+<rect x="270" y="280" width="2730" height="1150" fill="#FFFFFF"/>
+<rect x="510" y="410" width="2290" height="890" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<rect x="2110" y="1200" width="260" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="2240" y="1226" text-anchor="middle">u_tgt_wake, u_tgt_wake_c</text>
+<text x="2240" y="1248" text-anchor="middle">(m_i2c_tgt_wake)</text>
+<rect x="2580" y="970" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="2650" y="996" text-anchor="middle">u_pad</text>
+<text x="2650" y="1018" text-anchor="middle">(m_i2c_pad)</text>
+<rect x="1020" y="970" width="200" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1120" y="996" text-anchor="middle">u_sfty_bus</text>
+<text x="1120" y="1018" text-anchor="middle">(m_i2c_sfty_bus)</text>
+<rect x="1400" y="1200" width="200" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1500" y="1226" text-anchor="middle">u_sfty_mon</text>
+<text x="1500" y="1248" text-anchor="middle">(m_i2c_sfty_mon)</text>
+<rect x="2550" y="510" width="200" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="2650" y="536" text-anchor="middle">u_sfty_dcls</text>
+<text x="2650" y="558" text-anchor="middle">(m_i2c_sfty_dcls)</text>
+<rect x="2570" y="1200" width="160" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="2650" y="1226" text-anchor="middle">Pin cells</text>
+<text x="2650" y="1248" text-anchor="middle">(000_Common)</text>
+<rect x="1410" y="740" width="180" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1500" y="766" text-anchor="middle">u_tie</text>
+<text x="1500" y="788" text-anchor="middle">(m_vlsit_tie)</text>
+<rect x="620" y="970" width="160" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="700" y="996" text-anchor="middle">u_glue</text>
+<text x="700" y="1018" text-anchor="middle">(m_i2c_glue)</text>
+<rect x="550" y="740" width="300" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="700" y="766" text-anchor="middle">u_rst_core</text>
+<text x="700" y="788" text-anchor="middle">(m_vlsit_rst_sync_scan)</text>
+<rect x="1390" y="970" width="220" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1500" y="996" text-anchor="middle">u_csr</text>
+<text x="1500" y="1018" text-anchor="middle">(m_vlsit_csr_i2c)</text>
+<rect x="1780" y="970" width="160" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1860" y="996" text-anchor="middle">u_host</text>
+<text x="1860" y="1018" text-anchor="middle">(m_i2c_host)</text>
+<rect x="2130" y="740" width="220" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="2240" y="766" text-anchor="middle">u_ctrl_cmd</text>
+<text x="2240" y="788" text-anchor="middle">(m_i2c_ctrl_cmd)</text>
+<rect x="2540" y="740" width="220" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="2650" y="766" text-anchor="middle">u_ctrl_bit</text>
+<text x="2650" y="788" text-anchor="middle">(m_i2c_ctrl_bit)</text>
+<rect x="2170" y="970" width="140" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="2240" y="996" text-anchor="middle">u_tgt</text>
+<text x="2240" y="1018" text-anchor="middle">(m_i2c_tgt)</text>
+<text x="1750" y="1346" text-anchor="middle">INT</text>
+<text x="1750" y="1368" text-anchor="middle">interrupts</text>
+<text x="1990" y="1346" text-anchor="middle">DMA</text>
+<text x="1990" y="1368" text-anchor="middle">DMA requests</text>
+<text x="460" y="951" text-anchor="middle">APB</text>
+<text x="460" y="973" text-anchor="middle">APB4</text>
+<text x="430" y="1041" text-anchor="middle">APBP</text>
+<text x="430" y="1063" text-anchor="middle">APB parity</text>
+<text x="2650" y="1371" text-anchor="middle">DFT</text>
+<text x="2650" y="1393" text-anchor="middle">scan</text>
+<text x="2895" y="1181" text-anchor="middle">BUS</text>
+<text x="2895" y="1203" text-anchor="middle">SCL, SDA pads</text>
+<text x="2875" y="1271" text-anchor="middle">ALERT</text>
+<text x="2875" y="1293" text-anchor="middle">alert pad</text>
+<text x="380" y="766" text-anchor="middle">CRST</text>
+<text x="380" y="788" text-anchor="middle">clocks, resets</text>
+<text x="700" y="331" text-anchor="middle">RMON</text>
+<text x="700" y="353" text-anchor="middle">reset monitor</text>
+<text x="1120" y="331" text-anchor="middle">APBC</text>
+<text x="1120" y="353" text-anchor="middle">APB codes</text>
+<text x="390" y="1226" text-anchor="middle">ALARM</text>
+<text x="390" y="1248" text-anchor="middle">safety alarm</text>
+<text x="2240" y="1371" text-anchor="middle">WKUP</text>
+<text x="2240" y="1393" text-anchor="middle">wake-up, clock idle</text>
+<text x="2778" y="451" text-anchor="end">I2C controller and target</text>
+<text x="2778" y="473" text-anchor="end">(m_i2c_top)</text>
+<text x="733" y="832" text-anchor="middle">RST</text>
+<text x="820" y="986" text-anchor="middle">PAPB</text>
+<text x="1533" y="832" text-anchor="middle">VER</text>
+<text x="1635" y="986" text-anchor="middle">REG</text>
+<text x="1860" y="756" text-anchor="middle">CQ</text>
+<text x="1960" y="986" text-anchor="middle">TQ</text>
+<text x="2395" y="756" text-anchor="middle">BITRQ</text>
+<text x="2688" y="832" text-anchor="middle">CPAD</text>
+<text x="2350" y="986" text-anchor="middle">TPAD</text>
+<text x="2278" y="1062" text-anchor="middle">WAKE</text>
+<text x="2410" y="1216" text-anchor="middle">WPAD</text>
+<text x="1260" y="986" text-anchor="middle">SAPB</text>
+<text x="1538" y="1062" text-anchor="middle">SREG</text>
+<text x="2678" y="602" text-anchor="middle">LS</text>
+<text x="2688" y="1062" text-anchor="middle">PCEL</text>
+<path d="M 1820 1030 L 1820 1350" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1820,1350 1814,1338 1826,1338" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1910 1030 L 1910 1350" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1910,1350 1904,1338 1916,1338" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 460 990 L 620 990" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="620,990 608,996 608,984" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 460 1010 L 620 1010" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="620,1010 608,1016 608,1004" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 2650 1350 L 2650 1260" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="2650,1260 2656,1272 2644,1272" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 2730 1220 L 2850 1220" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="2850,1220 2838,1226 2838,1214" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 2730 1240 L 2850 1240" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="2850,1240 2838,1246 2838,1234" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 460 770 L 550 770" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="550,770 538,776 538,764" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 700 740 L 700 360" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="700,360 706,372 694,372" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1120 360 L 1120 970" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1120,970 1114,958 1126,958" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1400 1230 L 460 1230" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="460,1230 472,1224 472,1236" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 2240 1260 L 2240 1350" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="2240,1350 2234,1338 2246,1338" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 700 800 L 700 970" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="700,970 694,958 706,958" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 780 1000 L 1020 1000" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1020,1000 1008,1006 1008,994" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1500 800 L 1500 970" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1500,970 1494,958 1506,958" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1610 1000 L 1780 1000" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1780,1000 1768,1006 1768,994" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1940 1000 L 2170 1000" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="2170,1000 2158,1006 2158,994" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 2350 770 L 2540 770" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="2540,770 2528,776 2528,764" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 2650 800 L 2650 970" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="2650,970 2644,958 2656,958" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 2310 1000 L 2580 1000" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="2580,1000 2568,1006 2568,994" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 2240 1030 L 2240 1200" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="2240,1200 2234,1188 2246,1188" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 2370 1230 L 2570 1230" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="2570,1230 2558,1236 2558,1224" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1220 1000 L 1390 1000" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1390,1000 1378,1006 1378,994" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1500 1030 L 1500 1200" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1500,1200 1494,1188 1506,1188" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 2650 740 L 2650 570" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="2650,570 2656,582 2644,582" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 2650 1030 L 2650 1200" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="2650,1200 2644,1188 2656,1188" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1860 970 L 1860 770 L 2130 770" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="2130,770 2118,776 2118,764" fill="#000000" stroke="#000000" stroke-width="1"/>
 </svg>

@@ -11,21 +11,21 @@ Last update: 2026-12-26 by step `rtl_generation`.
 
 | Item | Count |
 |---|---|
-| Bugs | 9 |
+| Bugs | 11 |
 | Critical | 1 |
-| High | 4 |
+| High | 5 |
 | Medium | 2 |
-| Low | 2 |
-| Pending confirmation | 0 |
+| Low | 3 |
+| Pending confirmation | 2 |
 | Engineer confirmed | 9 |
 | Closed | 8 |
-| Open | 1 |
+| Open | 3 |
 
 ## 2. Step reports
 
 | Step | Report | Last run | Bugs | Open | Pending | Closed |
 |---|---|---|---|---|---|---|
-| rtl_generation | [vlsit_i2c_controller_rtl_generation.md](../bug_report/vlsit_i2c_controller_rtl_generation.md) | 2026-12-26 | 9 | 1 | 0 | 8 |
+| rtl_generation | [vlsit_i2c_controller_rtl_generation.md](../bug_report/vlsit_i2c_controller_rtl_generation.md) | 2026-12-26 | 11 | 3 | 2 | 8 |
 
 ## 3. All bugs
 
@@ -40,12 +40,16 @@ Last update: 2026-12-26 by step `rtl_generation`.
 | [BUG-007](../bug_report/vlsit_i2c_controller_rtl_generation.md#bug-007-some-paths-have-more-than-15-gates-between-two-flops) | Some paths have more than 15 gates between two flops | Medium | RTL defect | rtl_generation | 2026-12-25 | Need more info | IP owner | 2026-12-26 | Open | The IP owner named 000_Common as the cell library. The cell levels were measured with it on 2026-12-25; it holds no timing data. Open question to the IP owner: the Liberty file of the target technology. Decision of the IP owner on 2026-12-26: deferred, to be reviewed later. No change of the RTL or of the constraints now; 600 MHz stays not proven |
 | [BUG-008](../bug_report/vlsit_i2c_controller_rtl_generation.md#bug-008-two-texts-of-the-specification-disagree-about-the-end-of-an-extend-time-out) | Two texts of the specification disagree about the end of an extend time-out | Low | Specification defect | rtl_generation | 2026-12-25 | Update document | IP owner | 2026-12-25 | Closed | `spec/VLSIT_I2C_CONTROLLER_HDS/VLSIT_I2C_CONTROLLER_HDS.md`, draft 0.1 of 2026-12-25: row ERR-006 corrected, DEC-017 decided |
 | [BUG-009](../bug_report/vlsit_i2c_controller_rtl_generation.md#bug-009-the-generated-register-block-breaks-naming-and-comment-rules) | The generated register block breaks naming and comment rules | Low | Tool or flow issue | rtl_generation | 2026-12-25 | Waive | IP owner | 2026-12-25 | Closed | Waiver WV-001 for the generated files in `rtl/csr/`. Reason: the names and comments come from APB-CSR-Generator and the files must not be edited by hand. Risk: none for the function; long names are harder to read in reports. Reopen when the generator can make shorter names, or when a finding of another rule appears in these files |
+| [BUG-010](../bug_report/vlsit_i2c_controller_rtl_generation.md#bug-010-the-lockstep-copies-leave-the-reset-at-a-time-that-is-not-fixed) | The lockstep copies leave the reset at a time that is not fixed | High | RTL defect | rtl_generation | 2026-12-26 | Pending | - | - | Open | - |
+| [BUG-011](../bug_report/vlsit_i2c_controller_rtl_generation.md#bug-011-an-injected-apb-parity-error-is-lost-when-it-arrives-in-an-access-phase) | An injected APB parity error is lost when it arrives in an access phase | Low | RTL defect | rtl_generation | 2026-12-26 | Pending | - | - | Open | - |
 
 ## 4. Open bugs by severity
 
 | Bug ID | Title | Severity | Step | Decision | Status |
 |---|---|---|---|---|---|
+| [BUG-010](../bug_report/vlsit_i2c_controller_rtl_generation.md#bug-010-the-lockstep-copies-leave-the-reset-at-a-time-that-is-not-fixed) | The lockstep copies leave the reset at a time that is not fixed | High | rtl_generation | Pending | Open |
 | [BUG-007](../bug_report/vlsit_i2c_controller_rtl_generation.md#bug-007-some-paths-have-more-than-15-gates-between-two-flops) | Some paths have more than 15 gates between two flops | Medium | rtl_generation | Need more info | Open |
+| [BUG-011](../bug_report/vlsit_i2c_controller_rtl_generation.md#bug-011-an-injected-apb-parity-error-is-lost-when-it-arrives-in-an-access-phase) | An injected APB parity error is lost when it arrives in an access phase | Low | rtl_generation | Pending | Open |
 
 ## 5. History
 
@@ -101,5 +105,9 @@ Oldest first; rows are only appended.
 | 2026-12-26 | rtl_generation | BUG-006 | Resolution | - -> Fixed in commit a886caa. Before the fix: run `--faults 22` (test 8, defect put back) fails. After the fix: test 8 passes in the configurations fast, safe, tgt, syn, regression of 2026-12-25 on the RTL of commit ae78c37 |
 | 2026-12-26 | rtl_generation | [report](../bug_report/vlsit_i2c_controller_rtl_generation.md) | Step run | 9 bug(s), 0 pending, 8 closed |
 | 2026-12-26 | rtl_generation | BUG-007 | Resolution | The IP owner named 000_Common as the cell library. The cell levels were measured with it on 2026-12-25; it holds no timing data. Open question to the IP owner: the Liberty file of the target technology -> The IP owner named 000_Common as the cell library. The cell levels were measured with it on 2026-12-25; it holds no timing data. Open question to the IP owner: the Liberty file of the target technology. Decision of the IP owner on 2026-12-26: deferred, to be reviewed later. No change of the RTL or of the constraints now; 600 MHz stays not proven |
+| 2026-12-26 | rtl_generation | [report](../bug_report/vlsit_i2c_controller_rtl_generation.md) | Step run | 11 bug(s), 2 pending, 8 closed; BUG-010 and BUG-011 found while the safety mechanisms were written |
+| 2026-12-26 | rtl_generation | BUG-010 | New | High, RTL defect, found by rtl_generation |
+| 2026-12-26 | rtl_generation | BUG-011 | New | Low, RTL defect, found by rtl_generation |
+| 2026-12-26 | rtl_generation | [report](../bug_report/vlsit_i2c_controller_rtl_generation.md) | Step run | 11 bug(s), 2 pending, 8 closed |
 
 <!-- VLSIT_BUG_SUMMARY_END -->

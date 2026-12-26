@@ -35,7 +35,8 @@
     "RSP",
     "STA",
     "REQ",
-    "STS"
+    "STS",
+    "SFTY"
   ],
   "blocks": [
     {
@@ -209,6 +210,17 @@
         "STS",
         "Status, events"
       ]
+    },
+    {
+      "id": "SFTY",
+      "block": "chk",
+      "side": "T",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "SFTY",
+        "Safety signals"
+      ]
     }
   ],
   "nets": [],
@@ -282,6 +294,13 @@
       "category": "Port",
       "active": "This module",
       "signals": "out: o_sts_halted, o_sts_busy, o_sts_alert, o_fsm_err, o_done_inj_pec, o_done_inj_scl"
+    },
+    {
+      "id": "SFTY",
+      "name": "Safety signals",
+      "category": "Port",
+      "active": "Both",
+      "signals": "in: i_inj_apb_par, i_bus_busy; out: o_frame_busy"
     }
   ],
   "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn.",

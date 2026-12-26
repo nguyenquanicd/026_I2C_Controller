@@ -1,0 +1,81 @@
+{
+ "signal": [
+  [
+   "Clock",
+   {
+    "name": "i_clk_core",
+    "wave": "p............."
+   }
+  ],
+  [
+   "Reset",
+   {
+    "name": "w_rst_n_core",
+    "wave": "1..........0.1"
+   }
+  ],
+  [
+   "Bit engine",
+   {
+    "name": "main output",
+    "wave": "==.........=..",
+    "data": [
+     "A",
+     "fault",
+     "A"
+    ]
+   },
+   {
+    "name": "main, 2 late",
+    "wave": "=..=.......=..",
+    "data": [
+     "A",
+     "fault",
+     "A"
+    ]
+   },
+   {
+    "name": "second copy",
+    "wave": "=.............",
+    "data": [
+     "A"
+    ]
+   },
+   {
+    "name": "difference",
+    "wave": "0...1......0.."
+   }
+  ],
+  [
+   "Alarm",
+   {
+    "name": "alm_dcls_eng",
+    "wave": "0.....1....0.."
+   },
+   {
+    "name": "o_safety_alarm_p",
+    "wave": "0.......1..0.."
+   },
+   {
+    "name": "o_safety_alarm_n",
+    "wave": "1.......0..1.."
+   }
+  ],
+  [
+   "Pads",
+   {
+    "name": "o_pad_sda_oe",
+    "wave": "1.......0....."
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-036: a fault in the main copy changes an output"
+ },
+ "foot": {
+  "text": "The core reset ends the difference. A write to the alarm bit alone sets it again, because the copies stay different."
+ },
+ "config": {
+  "hscale": 2
+ }
+}

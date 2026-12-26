@@ -1,0 +1,288 @@
+  // Safety tests of the builds with P_ASIL 1 and 2 (TEST-028 to TEST-036). Faults are made with changed flops and with
+  // forced nets. The expected results come from sections 6.4, 9 and 11.2.17 of the specification.
+  localparam logic [31:0] KEY = 32'h5AFEC0DE;
+  localparam int A_CRC='h001, A_EDC='h002, A_ENG='h004, A_PAD='h008, A_WDT='h010, A_SHD='h020, A_HOST='h040, A_WAKE='h080, A_APB='h100, A_REG='h200, A_QPAR='h400, A_FSM='h800;
+  bit rail_flt = 0;       // a test holds one alarm output
+  logic [31:0] st, fv; logic [11:0] fm;     // status, and the values of forced nets
+`define BUS dut.gen_sfty.u_sfty_bus
+`define DCL dut.gen_sfty.u_sfty_dcls
+`define MON dut.gen_sfty.u_sfty_mon
+`define UPSET(P, M) begin @(negedge clk); P = P ^ (M); end
+  task automatic cyc(input int n); repeat (n) @(posedge clk); #0.1; endtask
+  // Alarm bits, both alarm outputs, and the clear by software
+  task automatic alm(input int want, input string s);
+    logic [31:0] q; cyc(12); eq(ap, want != 0, {s, " alarm output p"}); eq(an, want == 0, {s, " alarm output n"});
+    rd(SFRAW, q); eq(q, want, {s, " alarm bits"}); rd(SFSTS, st); eq(st[5:4], (want != 0) ? 1 : 2, {s, " rails in the status"});
+    eq(st[3], (want & (A_ENG | A_PAD | A_WDT | A_HOST)) != 0, {s, " safe state"});
+  endtask
+  task automatic alm_clr(); wr(SFRAW, '1); cyc(12); exp_rd(SFRAW, 0, "alarm bits cleared"); eq({ap, an}, 1, "alarm outputs back"); wr(SRAW, '1); endtask
+  task automatic act_clr(); wr(ACT, 'h3F2); poll(ACT, 'h3FF, 0, 1e5, "clear and resume"); wr(RAW, '1); wr(TRAW, '1); #6000; endtask
+  // Loopback of both roles, own address 0x33
+  task automatic lb_on(); fast(); wr(TOLOW, (3 << 16) | 1000); wr(TADDR, 32'h8000_0033); wr(CFG, 32'h140); on(32'h143); endtask
+  task automatic rsp(output logic [31:0] q); realtime t0; t0 = $realtime; do rd(RESP, q); while (!q[7] && ($realtime - t0 < 6_000_000)); eq(q[7], 1, "response valid"); seq++; endtask
+  task automatic lb_drain(); logic [31:0] q; repeat (8) begin rd(RX, q); rd(TRX, q); end endtask
+  // One write and one read of four bytes through all six queues; e0 and e1 are the errors of the two responses
+  task automatic lb_xfer(input int e0, input int e1, input string s);
+    logic [31:0] q; wr(TX, 32'h44332211); for (int i = 0; i < 4; i++) wr(TTX, 'h50 + i);
+    cmd('h33, 0, 4, C_STOP); rsp(q); if (e0 >= 0) eq(q[3:0], e0, {s, " write"}); if (q[3:0] != 0) begin act_clr(); return; end
+    cmd('h33, 1, 4, C_STOP); rsp(q); if (e1 >= 0) eq(q[3:0], e1, {s, " read"}); #3000;
+    if (e1 == 0) begin rd(RX, q); eq(q, 32'h53525150, {s, " read data"}); end
+    lb_drain(); if (e1 != 0) act_clr();
+  endtask
+
+  // T20 TEST-028 REQ-SAFE-005: words of the six queues. A wrong word of the queue memory reaches both copies of the host, so
+  // the second copy gets the same change two cycles later
+`ifdef TB_ASIL_D
+`define WORD(P, M) begin @(negedge clk); dut.u_host.P = dut.u_host.P ^ (M); repeat (2) @(negedge clk); `DCL.gen_host.u_copy_host.P = `DCL.gen_host.u_copy_host.P ^ (M); end
+`else
+`define WORD(P, M) `UPSET(dut.u_host.P, M)
+`endif
+  task automatic t_sque();
+    logic [31:0] q; int w[6]; tname = "queue code"; w = '{32, 28, 32, 32, 9, 15};
+    // software side: response, receive and target receive; the word is wrong when software reads it
+    for (int k = 1; k < 6; k += 2) for (int b = 0; b < w[k] + 2; b++) begin
+      if (k == 1 && b >= 4 && b < 8) continue;
+      if (b % 16 == 0) begin reset_ip(); lb_on(); end
+      wr(TX, 32'h44332211); wr(TTX, 'h5A); cmd('h33, 0, 1, C_STOP); cmd('h33, 1, 1, C_STOP); poll(LVL, 'hFF00, 'h0200, 2e6, "two responses"); #2000;
+      if (b < w[k]) begin `WORD(reg_out_data[k], (b == w[k] - 1) ? (32'd3 << (b - 1)) : (32'd1 << b)) end   // the last one has right parity
+      else if (b == w[k]) begin `WORD(reg_out_code[k], 8'h10) end
+      else begin `WORD(gen_crc.reg_word_cnt[k], 8'h01) end                                               // lost or repeated word
+      rd((k == 1) ? RESP : (k == 3) ? RX : TRX, q); cyc(10); rd(SFRAW, q); eq(q[0], 1, $sformatf("queue %0d bit %0d alm_que_crc", k + 1, b)); rd(SFSTS, st); eq(st[14:12], k + 1, "que_id");
+      if (b == w[k] + 1) begin `WORD(gen_crc.reg_word_cnt[k], 8'h01) end
+      wr(SFRAW, '1); act_clr(); seq = 0; lb_drain(); wr(SRAW, '1); cyc(10); wr(SFRAW, '1);
+    end
+    // engine side: command, transmit and target transmit; the wrong command or transmit word never gets to the bus. A target word is sent and
+    // the message then ends with 0xFF (ERR-012)
+    for (int k = 0; k < 6; k += 2) for (int b = 0; b < w[k] + 2; b++) begin
+      reset_ip(); fast(); wr(TADDR, 32'h8000_0033); bt_rx = {}; mon = {};
+      if (k == 4) begin wr(TTX, 'h5A); bt_on = 0; end else begin wr(TX, 32'h44332211); if (k == 0) cmd('h50, 0, 4, C_STOP); bt_on = 1; end
+      cyc(10);
+      if (b < w[k]) begin `WORD(reg_out_data[k], (b == w[k] - 1) ? (32'd3 << (b - 1)) : (32'd1 << b)) end
+      else if (b == w[k]) begin `WORD(reg_out_code[k], 8'h10) end
+      else begin `WORD(gen_crc.reg_word_cnt[k], 8'h01) if (k == 4) wr(TTX, 'h5B); else begin wr(TX, 32'h55); if (k == 0) cmd('h50, 0, 4, C_STOP); end cyc(10); end
+      on((k == 4) ? 2 : 1); if (k == 2) cmd('h50, 0, 8, C_STOP);
+      if (k == 4) begin logic [7:0] g; bc_start(); bc_w(8'h67, 1, "address"); bc_rx(8'hFF, g, 1); eq(g, (b < 8) ? (8'h5A ^ (8'd1 << b)) : (b == 8) ? 8'hDA : 8'h5A, "first byte"); if (b > w[k]) begin bc_rx(8'hFF, g, 1); eq(g, 8'h5B, "second byte"); end bc_rx(8'hFF, g, 0); eq(g, 8'hFF, "no byte of the queue after a wrong word"); bc_stop(); end
+      else begin if (k == 0 && b > w[k]) begin rsp(q); eq(q[3:0], 0, "first command"); end rsp(q); eq(q[3:0], 11, $sformatf("queue %0d bit %0d error 0xB", k + 1, b)); #3000; if (b <= w[k]) eq(bt_rx.size(), 0, "no byte at the target"); if (k == 0 && b <= w[k]) eq(mon.size(), 0, "no frame"); end
+      cyc(10); rd(SFRAW, q); eq(q[0], 1, $sformatf("queue %0d bit %0d alm_que_crc", k + 1, b)); rd(SFSTS, st); eq(st[14:12], k + 1, "que_id"); eq(q & ~(A_CRC | A_QPAR), 0, "no other alarm");
+    end
+    bt_on = 1;
+  endtask
+
+  // T21 TEST-029 REQ-SAFE-006, REQ-CLK-001: codes of the APB accesses
+  task automatic t_sbus();
+    logic [31:0] m[8], q; int ad[8]; logic [31:0] mk[8]; real r6[6]; tname = "bus code"; r6 = '{0.0834, 0.3, 0.97, 1.7, 5.3, 12.0};
+    ad = '{TMSCL, TMSTA, TMSTO, TMHSC, UDID, UDID + 4, UDID + 8, UDID + 12}; mk = '{32'h3FFF3FFF, 32'h3FFF3FFF, 32'h3FFF3FFF, 32'h0FFF0FFF, '1, '1, '1, '1};
+    foreach (r6[i]) begin
+      t_core = 10.0; t_apb = 10.0 * r6[i]; reset_ip(); foreach (m[k]) begin m[k] = $urandom & mk[k]; wr(ad[k], m[k]); end
+      repeat (60) begin int k; k = $urandom_range(0, 7); if ($urandom & 1) begin m[k] = $urandom & mk[k]; wr(ad[k], m[k]); eq(apb_err_seen, 0, "write"); end else exp_rd(ad[k], m[k], "random read"); end
+      for (int b = 0; b < 61; b++) begin
+        cx = 61'd1 << b; wr(TMSCL, ~m[0] & mk[0]); cx = 0; eq(apb_err_seen, 1, $sformatf("wrong bit %0d of a write is refused", b)); cyc(8); rd(SFRAW, q); eq(q, A_EDC, "alm_bus_edc"); exp_rd(TMSCL, m[0], "register unchanged"); wr(SFRAW, '1);
+        if (b >= 36) begin cx = 61'd1 << b; rd(TMSCL, q); cx = 0; eq({apb_err_seen, q}, {1'b1, 32'd0}, $sformatf("wrong bit %0d of a read is refused", b)); cyc(8); rd(SFRAW, q); eq(q, A_EDC, "alm_bus_edc of a read"); wr(SFRAW, '1); end
+      end
+    end
+    t_apb = 8; reset_ip(); foreach (m[k]) begin m[k] = $urandom & mk[k]; wr(ad[k], m[k]); end
+    for (int a = 0; a <= 'h144; a += 4) rd(a, q);          // every register: the code is checked in the driver
+    // wrong read multiplexer output, bit by bit
+    for (int b = 0; b < 32; b++) begin fv = m[0] ^ (32'd1 << b); force dut.w_csr_prdata = fv; rc_exp = 1; rd(TMSCL, q); rc_exp = 0; release dut.w_csr_prdata; eq(rc_err, 1, $sformatf("wrong read bit %0d has a wrong code", b)); end
+    // wrong decode of a write
+    force dut.w_reg_wr_addr[2] = 1'b1; wr(TMSCL, m[0]); release dut.w_reg_wr_addr[2]; alm(A_EDC, "wrong write decode"); alm_clr();
+    exp_rd(TMSCL, m[0], "right again"); alm(0, "end");
+  endtask
+
+`ifdef TB_ASIL_D
+  // T22 TEST-030 REQ-SAFE-007: registers and their copy
+  task automatic t_sshd();
+    logic [30:0][31:0] mk; logic [31:0] q; tname = "register copy"; fast(); cyc(20); alm(0, "clean"); mk = `BUS.LPARA_PROT_MASK;
+`undef FLIP
+`define FLIP(P) begin @(negedge clk); dut.u_csr.P = dut.u_csr.P ^ 1; repeat (6) @(posedge clk); #1; dut.u_csr.P = dut.u_csr.P ^ 1; repeat (6) @(posedge clk); rd(SFRAW, v); eq(v & (A_SHD | A_REG), A_SHD | A_REG, `"flip P`"); wr(SFRAW, '1); end
+`include "tb_i2c_flips.svh"
+    wr(SRAW, '1); cyc(12); wr(SFRAW, '1);
+    for (int r = 0; r < 31; r++) for (int b = 0; b < 32; b++) if (mk[r][b]) begin
+      `UPSET(`BUS.gen_copy.reg_copy_n[r], 32'd1 << b) cyc(4); `UPSET(`BUS.gen_copy.reg_copy_n[r], 32'd1 << b) cyc(6); rd(SFRAW, q); eq(q, A_SHD, $sformatf("copy %0d bit %0d", r, b)); wr(SFRAW, '1);
+    end
+    // a wrong register is never read with a right code
+    `UPSET(dut.u_csr.reg_i2c_tm_tick_tick, 10'h010) rc_exp = 1; rd(TICK, q); rc_exp = 0; eq(rc_err, 1, "wrong register, wrong code"); reset_ip();
+    // loads by hardware next to writes of software: no alarm
+    bt_on = 0; fast(); alm_seen = 0;
+    repeat (200) begin wr(CFG, $urandom & 3); #($urandom_range(0, 60)); if ($urandom & 1) begin bc_scl = 0; #20; bc_scl = 1; end end
+    wr(CFG, 0); poll(CFG, 3, 0, 1e5, "off"); cyc(20); eq(alm_seen, 0, "no alarm from hardware loads"); bt_on = 1;
+  endtask
+`endif
+
+  // T23 TEST-031 REQ-SAFE-008, 009: lockstep. One changed output flop, in the main copy and in the second copy
+  int lk_n;
+  task automatic lk_begin(); reset_ip(); lb_on(); cyc(20); eq(dut.w_sfty_raw, 0, "no alarm before the fault"); endtask
+  task automatic lk_end(input int bitm, input int grp, input string s);
+    lk_n = 0; while (!(dut.w_sfty_raw & bitm[11:0]) && lk_n < 40) begin @(posedge clk); #0.1; lk_n++; end
+    chk(lk_n <= 5, $sformatf("%s: alarm bit after %0d cycles", s, lk_n)); cyc(8); eq(dut.w_safe_state, 1, {s, " safe state"}); rd(SFSTS, st); eq(st[18:16], grp, {s, " dcls_grp"}); eq({ap, an}, 2, {s, " alarm outputs"});
+  endtask
+`define LK(P, M, B, G) begin lk_begin(); `UPSET(P, M) lk_end(B, G, `"P`"); end
+  task automatic t_slock();
+    logic [31:0] q; tname = "lockstep";
+    `LK(dut.gen_ctrl.u_ctrl_cmd.reg_ev_ext_to, 1'b1, A_ENG, 1)
+    `LK(dut.gen_ctrl.u_ctrl_cmd.reg_done_abort, 1'b1, A_ENG, 1)
+    `LK(`DCL.gen_ctrl.u_copy_cmd.reg_ev_ext_to, 1'b1, A_ENG, 1)
+    `LK(`DCL.gen_ctrl.u_copy_cmd.reg_ev_arb_lost, 1'b1, A_ENG, 1)
+    `LK(dut.gen_ctrl.u_ctrl_bit.reg_scl, 1'b1, A_ENG, 2)
+    `LK(dut.gen_ctrl.u_ctrl_bit.reg_sda, 1'b1, A_ENG, 2)
+    `LK(`DCL.gen_ctrl.u_copy_bit.reg_sda, 1'b1, A_ENG, 2)
+    `LK(`DCL.gen_ctrl.u_copy_bit.reg_bit_done, 1'b1, A_ENG, 2)
+    `LK(dut.gen_tgt.u_tgt.reg_sda, 1'b1, A_ENG, 3)
+    `LK(dut.gen_tgt.u_tgt.reg_event, 1'b1, A_ENG, 3)
+    `LK(`DCL.gen_tgt.u_copy_tgt.reg_sda, 1'b1, A_ENG, 3)
+    `LK(`DCL.gen_tgt.u_copy_tgt.reg_hold, 1'b1, A_ENG, 3)
+`ifdef TB_ASIL_D
+    `LK(dut.u_host.reg_int_ctrl, 1'b1, A_HOST, 4)
+    `LK(dut.u_host.reg_out_data[0], 32'h100, A_HOST, 4)
+    `LK(`DCL.gen_host.u_copy_host.reg_int_tgt, 1'b1, A_HOST, 4)
+    `LK(`DCL.gen_host.u_copy_host.reg_out_data[2], 32'h1, A_HOST, 4)
+    `LK(dut.u_pad.reg_pad_flt_sel, 2'd1, A_HOST, 5)
+    `LK(dut.u_pad.reg_tick, 1'b1, A_HOST, 5)
+    `LK(`DCL.gen_host.u_copy_pad.reg_scl_flt, 1'b1, A_HOST, 5)
+    `LK(`DCL.gen_host.u_copy_pad.reg_pad_scl_oe, 1'b1, A_HOST, 5)
+`endif
+    // changed state in a transfer, and output nets of the main copy that are stuck
+    for (int f = 0; f < 8; f++) begin
+      reset_ip(); lb_on(); wr(TX, 32'h44332211); cmd('h33, 0, 4, C_STOP); #4000;
+      case (f)
+        // three bits before the changed bit is sent; a bit that was already sent changes no output
+        0: begin wait (dut.gen_ctrl.u_ctrl_cmd.reg_bit_idx == 4'd1); `UPSET(dut.gen_ctrl.u_ctrl_cmd.reg_shift, 8'h10) end 1: begin `UPSET(dut.gen_ctrl.u_ctrl_cmd.reg_bit_idx, 1) end
+        2: begin `UPSET(dut.gen_ctrl.u_ctrl_bit.reg_tmr_cnt, 2) end 3: begin `UPSET(dut.gen_tgt.u_tgt.reg_cnt, 1) end
+        4: begin `UPSET(`DCL.gen_ctrl.u_copy_cmd.reg_crc, 8'h01) end 5: force dut.w_ctrl_sda = 1'b1; 6: force dut.w_tgt_sda = 1'b1; default: force dut.w_ctrl_scl = 1'b0;
+      endcase
+      #60000; rd(SFRAW, q); if (f == 4) eq(q & ~A_ENG, 0, "checksum without use"); else eq(q[2], 1, $sformatf("fault %0d in a transfer", f)); if (f != 4) begin eq(dut.w_safe_state, 1, "safe state"); eq(soe | daoe, 0, "enables off"); end
+      release dut.w_ctrl_sda; release dut.w_tgt_sda; release dut.w_ctrl_scl;
+    end
+    reset_ip(); lb_on(); repeat (3) lb_xfer(0, 0, "after the faults"); alm(0, "no alarm without a fault");
+  endtask
+
+  // T24 TEST-032 REQ-SAFE-010: pads
+  task automatic t_spad();
+    tname = "pad monitor";
+    for (int f = 0; f < 6; f++) begin
+      reset_ip(); fast(); on(1); cyc(20); eq(dut.w_sfty_raw, 0, "clean"); wr(TX, 32'h44332211); cmd('h50, 0, 4, C_STOP); #3000;
+      case (f)
+        0: force dut.o_pad_scl_oe = 1'b0; 1: force dut.o_pad_scl_oe = 1'b1; 2: force dut.o_pad_sda_oe = 1'b0; 3: force dut.o_pad_sda_oe = 1'b1; 4: brk_scl = 1; default: brk_sda = 1;
+      endcase
+      #15000; rd(SFRAW, v); eq(v & ~(A_PAD), 0, $sformatf("pad fault %0d no other alarm", f)); eq(v[3], 1, $sformatf("pad fault %0d alm_pad", f)); eq(dut.w_safe_state, 1, "safe state"); eq(dut.w_scl_oe | dut.w_sda_oe, 0, "the pad stage releases both lines");
+      release dut.o_pad_scl_oe; release dut.o_pad_sda_oe; brk_scl = 0; brk_sda = 0; bt_st = 0; bt_sn = 1; bt_scl = 1; #5000;
+    end
+    reset_ip(); fast(); on(1); bt_st = 0; bt_rx = {}; wr(TX, 32'h44332211); cmd('h50, 0, 4, C_STOP); resp(4, 0, "good transfer"); alm(0, "end");
+  endtask
+
+`ifdef TB_ASIL_D
+  // T25 TEST-033 REQ-SAFE-011: one dead or wrong detector
+  task automatic t_swake();
+    tname = "two detectors"; bt_on = 0;
+    for (int f = 0; f < 6; f++) begin
+      reset_ip(); fast(); wr(TADDR, 32'h8000_0033); on(2); wr(TWAKE, 1); poll(TWAKE, 'h30, 'h10, 1e5, "armed"); #100; eq(cidle, 1, "clock may stop"); clk_on = 0; pclk_on = 0; #1000;
+      case (f)
+        1: begin force dut.w_wake_hold = 1'b0; force dut.w_wake_scl_low = 1'b0; force dut.w_wake_req = 1'b0; end
+        2: begin force dut.gen_wake_c.w_wake_hold_scl_c = 1'b0; force dut.gen_wake_c.w_wake_scl_low_c = 1'b0; force dut.gen_wake_c.w_wake_req_c = 1'b0; end
+        3: force dut.w_wake_byte[0] = 1'b1; 4: force dut.w_wake_byte_c[7] = 1'b1; default: ;
+      endcase
+      if (f == 3) begin       // the wrong byte is a read address: the target would wait for data, so the test ends at the alarm
+        fork begin bc_start(); bc_w(8'h66, 1, "wake address"); end join_none
+        fork wait (wreq); #60000; join_any eq(wreq, 1, "fault 3: clock request"); #3000; clk_on = 1; pclk_on = 1; #2000; rd(SFRAW, v); eq(v, A_WAKE, "fault 3 alm_wake"); disable fork;
+        release dut.w_wake_byte[0]; bc_scl = 1; bc_sda = 1; continue;
+      end
+      fork begin bc_start(); bc_w(8'h66, 1, "wake address"); bc_w(8'h4B, 1, "data"); bc_stop(); end begin fork wait (wreq); #60000; join_any eq(wreq, 1, $sformatf("fault %0d: clock request", f)); #3000; eq(scl, 0, "SCL held without a clock"); clk_on = 1; pclk_on = 1; end join
+      #2000; rd(SFRAW, v); eq(v, (f == 0 || f == 5) ? 0 : A_WAKE, $sformatf("fault %0d alm_wake", f));
+      trx(0, 1, 'h66, "w"); trx(0, 0, 'h4B, "w"); trx(0, 5, 0, "w");
+      release dut.w_wake_hold; release dut.w_wake_scl_low; release dut.w_wake_req; release dut.gen_wake_c.w_wake_hold_scl_c; release dut.gen_wake_c.w_wake_scl_low_c; release dut.gen_wake_c.w_wake_req_c; release dut.w_wake_byte[0]; release dut.w_wake_byte_c[7];
+    end
+    bt_on = 1;
+  endtask
+`endif
+
+  // T26 TEST-034 REQ-SAFE-012: watchdogs. One us of the IP is 10 clocks here, so 1 ms is 100 us of the simulation
+  // The queue waits inside a command, so with equal limits both end at the same tick and the command counts.
+  task automatic wd_run(input int src, input int lim_ms, input string s);
+    realtime t0, t1; logic [31:0] q; int e;
+    e = (lim_ms == 0 || lim_ms > 40) ? 40 : lim_ms; reset_ip(); fast(); wr(TICK, 10); wr(TOLOW, 0); wr(TOEXT, 0); wr(TADDR, 32'h8000_0033);
+    wr(SFWDT, (src == 1) ? {10'd0, 6'd40, 2'd0, 6'd40, 2'd0, lim_ms[5:0]} : (src == 2) ? {10'd0, 6'd40, 2'd0, lim_ms[5:0], 2'd0, 6'd40} : {10'd0, lim_ms[5:0], 2'd0, 6'd40, 2'd0, 6'd40});
+    case (src)
+      1: begin bt_kill_at = 1; on(1); wr(TX, 32'h030201); cmd('h50, 0, 3, C_STOP); wait (bt_scl == 0); end
+      2: begin bt_on = 0; wr(TCTL, 1); on(2); bc_start(); fork bc_w(8'h66, 0, "address of a stopped target"); join_none wait (dut.w_scl_held[1]); end
+      default: begin on(1); cmd('h50, 0, 4, C_STOP); wait (dut.w_que_wait[0]); end
+    endcase
+    t0 = $realtime; fork wait (ap); #6_000_000; join_any t1 = $realtime - t0; eq(ap, 1, {s, " alarm"});
+    chk(t1 >= ((src == 1) ? 0.9 : 1.0) * e * 100_000 && t1 <= (e + 1) * 100_000 + 5000, $sformatf("%s: %0.0f ns for %0d ms", s, t1, e));
+    alm(A_WDT, s); eq(st[10:8], (src == 3 && e == 40) ? 1 : src, {s, " wdt_src"}); eq(soe | daoe, 0, {s, " lines released"}); if (src != 2) begin rsp(q); eq(q[3:0], 12, {s, " error 0xC"}); end
+    bt_kill_at = -1; bt_scl = 1; bt_st = 0; bt_sn = 1; #10000; if (src == 2) bc_stop(); bt_on = 1; x_scl = 1; #60000; alm_clr(); act_clr(); eq(dut.w_safe_state, 0, "safe state ends");
+  endtask
+  task automatic t_swdt();
+    tname = "watchdogs"; for (int s = 1; s <= 3; s++) begin wd_run(s, 1, $sformatf("watchdog %0d, 1 ms", s)); wd_run(s, 3, $sformatf("watchdog %0d, 3 ms", s)); end
+    wd_run(1, 40, "watchdog 1, 40 ms"); wd_run(2, 0, "watchdog 2, 0 acts as 40 ms"); wd_run(3, 63, "watchdog 3, 63 acts as 40 ms");
+  endtask
+
+  // T27 TEST-035 REQ-SAFE-013, 016: alarm bits and outputs. The sources are the event nets of the monitor
+  task automatic t_salm();
+    logic [31:0] q; tname = "alarms"; fast(); alm(0, "clean");
+    for (int i = 0; i < 12; i++) for (int j = i; j < 12; j++) begin
+      logic [11:0] m; m = (12'd1 << i) | (12'd1 << j); fm = m; @(negedge clk); force dut.w_sfty_raw_set = fm; @(negedge clk); release dut.w_sfty_raw_set; alm(int'(m), $sformatf("alarm %0d with %0d", i, j)); alm_clr();
+    end
+    // a new alarm next to the clear is never lost: the event comes at each cycle around the write
+    for (int d = 0; d < 24; d++) begin
+      @(negedge clk); force dut.w_sfty_raw_set = 12'h002; @(negedge clk); release dut.w_sfty_raw_set; cyc(8);
+      fork wr(SFRAW, 2); begin repeat (d) @(negedge clk); force dut.w_sfty_raw_set = 12'h002; st = 0; @(posedge clk); #0.1; st[0] = dut.w_sfty_raw[1]; @(negedge clk); release dut.w_sfty_raw_set; end join
+      eq(st[0], 1, $sformatf("set before clear at cycle %0d", d)); cyc(12); wr(SFRAW, '1); cyc(10);
+    end
+    // stuck outputs: the pair is not opposite any more, so the SoC sees each of the four faults, idle or active
+    rail_flt = 1; force dut.o_safety_alarm_p = 1'b1; cyc(4); eq(ap === ~an, 0, "p stuck at 1"); release dut.o_safety_alarm_p; force dut.o_safety_alarm_n = 1'b0; cyc(4); eq(ap === ~an, 0, "n stuck at 0"); release dut.o_safety_alarm_n;
+    @(negedge clk); force dut.w_sfty_raw_set = 12'h001; @(negedge clk); release dut.w_sfty_raw_set; force dut.o_safety_alarm_p = 1'b0; cyc(8); eq(ap === ~an, 0, "p stuck at 0"); release dut.o_safety_alarm_p; force dut.o_safety_alarm_n = 1'b1; cyc(8); eq(ap === ~an, 0, "n stuck at 1"); release dut.o_safety_alarm_n; cyc(4); rail_flt = 0; alm_clr();
+    // reset outputs
+    eq({r_core, r_apb}, 3, "reset outputs"); rst_n = 0; #1; eq({r_core, r_apb}, 1, "core reset seen"); eq({ap, an}, 1, "alarm outputs in reset"); #50; prst_n = 0; #1; eq({r_core, r_apb}, 0, "both resets seen"); reset_ip(); eq({r_core, r_apb}, 3, "both released");
+  endtask
+
+  // T28 TEST-036 REQ-SAFE-014, 004: start-up test of section 11.2.17
+  task automatic inj(input int b, input int sel); wr(SFINJ, sel | (1 << b)); cyc(3); endtask
+  task automatic t_sinj();
+    logic [31:0] q; bit x; tname = "injection"; lb_on(); alm(0, "SS01");
+    // without the key: refused
+    for (int b = 0; b < 12; b++) begin inj(b, (1 << 20) | (1 << 16)); rd(SFSTS, st); eq(st[2:0], 4, $sformatf("injection %0d without the key", b)); rd(SFINJ, q); eq(q[11:0], 0, "request cleared"); end
+    for (int b = 0; b < 6; b++) begin wr(FINJ, 1 << b); cyc(4); rd(SFSTS, st); eq(st[2:0], 4, $sformatf("i2c_inj %0d without the key", b)); exp_rd(FINJ, 0, "request cleared"); end
+    lb_xfer(0, 0, "after refused requests"); alm(0, "refused");
+    wr(SFKEY, KEY ^ 1); rd(SFSTS, st); eq(st[0], 0, "wrong key"); wr(SFKEY, KEY); exp_rd(SFKEY, 0, "the key reads 0"); rd(SFSTS, st); eq(st[0], 1, "key_open");
+    // in a frame: refused
+    wr(TX, 32'h44332211); cmd('h33, 0, 4, C_STOP); #5000; inj(3, 0); rd(SFSTS, st); eq(st[2:0], 5, "refused in a frame"); rsp(q); eq(q[3:0], 0, "frame is good"); #3000; lb_drain(); alm(0, "refused in a frame");
+    // queues 1 to 6
+    for (int k = 1; k <= 6; k++) begin inj(0, k << 16); rd(SFSTS, st); eq(st[2:0], 3, "armed"); lb_xfer((k == 1 || k == 3) ? 11 : -1, -1, $sformatf("inj_que_crc %0d", k)); alm(A_CRC, $sformatf("inj_que_crc %0d", k)); eq(st[14:12], k, "que_id"); eq(st[1], 0, "used once"); alm_clr(); act_clr(); lb_drain(); lb_xfer(0, 0, "after the fault"); end
+    // bus stage
+    inj(1, 0); wr(TICK, 'h55); eq(apb_err_seen, 1, "inj_bus_wr PSLVERR"); alm(A_EDC, "inj_bus_wr"); alm_clr(); exp_rd(TICK, 100, "write refused");
+    inj(2, 0); rd(TICK, q); rc_exp = 1; rd(0, q); rc_exp = 0; eq(rc_err, 1, "inj_bus_rd"); rd(0, q); alm(0, "inj_bus_rd");
+    // lockstep, pads, copy
+    inj(3, 0); alm(A_ENG, "inj_dcls_eng"); chk(st[18:16] >= 1 && st[18:16] <= 3, "group"); alm_clr(); act_clr();
+    inj(7, 0); alm((P_ASIL > 1) ? A_HOST : 0, "inj_dcls_host"); alm_clr(); act_clr();
+    inj(4, 0); alm(A_PAD, "inj_pad"); alm_clr(); act_clr();
+    inj(6, 0); alm((P_ASIL > 1) ? A_SHD : 0, "inj_csr_shadow"); alm_clr();
+    lb_xfer(0, 0, "after the lockstep injections"); alm(0, "clean");
+    // watchdogs
+    inj(5, 1 << 20); wr(TX, 32'h44332211); cmd('h33, 0, 4, C_STOP); rsp(q); eq(q[3:0], 12, "inj_wdt 1"); alm(A_WDT, "inj_wdt 1"); eq(st[10:8], 1, "wdt_src"); alm_clr(); act_clr(); lb_drain();
+    wr(TCTL, 1); inj(5, 2 << 20); wr(TX, 32'h44332211); cmd('h33, 0, 4, C_STOP); rsp(q); eq(q[3:0], 12, "inj_wdt 2"); alm(A_WDT, "inj_wdt 2"); eq(st[10:8], 2, "wdt_src"); alm_clr(); wr(TCTL, 0); act_clr(); lb_drain();
+    inj(5, 3 << 20); cmd('h33, 0, 4, C_STOP); rsp(q); eq(q[3:0], 12, "inj_wdt 3"); alm(A_WDT, "inj_wdt 3"); eq(st[10:8], 3, "wdt_src"); alm_clr(); act_clr(); lb_drain();
+    // APB parity, state machine, extension
+    inj(9, 0); cyc(20); rd(TICK, q); eq(apb_err_seen, 1, "inj_apb_par PSLVERR"); rd(SRAW, q); eq(q[3:0], 1, "s_apb_par"); alm(A_APB, "inj_apb_par"); alm_clr();
+    // the request arrives in any phase of the accesses that follow: exactly one of them is refused (BUG-011)
+    for (int d = 0; d < 40; d++) begin
+      int n; n = 0; wr(SFINJ, 1 << 9); #(d * 1.0); repeat (4) begin rd(TICK, q); n += int'(apb_err_seen); end
+      eq(n, 1, $sformatf("inj_apb_par at phase %0d", d)); cyc(20); alm(A_APB, "inj_apb_par"); alm_clr();
+    end
+    inj(10, 0); rd(SRAW, q); eq(q[3:0], 8, "s_fsm"); alm(A_FSM, "inj_fsm"); alm_clr(); act_clr();
+    wr(TCTL, 1); inj(11, 0); wr(TX, 32'h44332211); cmd('h33, 0, 4, C_STOP); rsp(q); if (q[3:0] != 6) begin x = 0; repeat (8) begin rd(TRX, q); if (q[15] && q[11:8] == 7) x = 1; end eq(x, 1, "inj_ext: error 0x6 or STOP entry 0x7"); end alm(0, "inj_ext"); wr(TCTL, 0); act_clr(); lb_drain();
+    // i2c_inj with the key
+    wr(FINJ, 4); cyc(3); lb_xfer(11, 0, "inj_que"); rd(SFRAW, q); eq(q[10], 1, "alm_que_par"); eq(q & ~(A_QPAR | A_CRC), 0, "inj_que, no other alarm"); alm_clr(); act_clr(); lb_drain();
+    wr(FINJ, 2); cyc(20); rd(SFRAW, q); eq(q, A_REG, "alm_reg_par"); fast(); alm_clr();
+    // the closed lock drops an armed injection
+    inj(0, 2 << 16); inj(1, 0); wr(SFKEY, 0); eq(apb_err_seen, 1, "inj_bus_wr hits the key write"); wr(SFKEY, 0); rd(SFSTS, st); eq(st[1:0], 0, "closed and dropped"); alm(A_EDC, "end"); alm_clr(); act_clr(); lb_drain(); lb_xfer(0, 0, "SS10"); alm(0, "SS10");
+  endtask
+
+  task automatic run_sfty(input int t);
+    case (t)
+      20: t_sque(); 21: t_sbus(); 23: t_slock(); 24: t_spad(); 26: t_swdt(); 27: t_salm(); 28: t_sinj();
+`ifdef TB_ASIL_D
+      22: t_sshd(); 25: t_swake();
+`endif
+      default: chk(0, "no such test");
+    endcase
+  endtask

@@ -27,6 +27,7 @@ The two parts share no signal. They are in one module because both are small and
 | MF-01 | Parity check of the APB inputs and parity of the answer | `PARA_APB_PAR_EN` = 1 | REQ-SAFE-001 |
 | MF-02 | APB passes through without delay | `PARA_APB_PAR_EN` = 0 | REQ-SAFE-001 |
 | MF-03 | Status and joined events for registers and host | Always | REQ-RTL-001 |
+| MF-04 | Injection of a parity error | `PARA_ASIL_TARGET` = 1 or 2 | REQ-SAFE-014 |
 
 ## 3. Functions
 
@@ -36,6 +37,7 @@ The two parts share no signal. They are in one module because both are small and
 | MFN-02 | Report an error | Wrong parity in any checked cycle | `o_apb_err_pls` | 1 | REQ-SAFE-001 |
 | MFN-03 | Parity of the answer | Any answer | `o_apb_preadychk`, `o_apb_pslverrchk`, `o_apb_prdatachk` | 0 | REQ-SAFE-001 |
 | MFN-04 | Status and joined events | Any input change | Port group STS | 0 | REQ-RTL-001 |
+| MFN-05 | Injection | `i_inj_apb_par` = 1 and a setup phase | The access is refused as with a real parity error | 1 | REQ-SAFE-014 |
 
 Latency counts cycles of the clock domain of the function.
 
@@ -95,7 +97,8 @@ The port groups are listed in section 5.2. The module has no child instance.
     "RSP",
     "STA",
     "REQ",
-    "STS"
+    "STS",
+    "SFTY"
   ],
   "blocks": [
     {
@@ -269,6 +272,17 @@ The port groups are listed in section 5.2. The module has no child instance.
         "STS",
         "Status, events"
       ]
+    },
+    {
+      "id": "SFTY",
+      "block": "chk",
+      "side": "T",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "SFTY",
+        "Safety signals"
+      ]
     }
   ],
   "nets": [],
@@ -342,6 +356,13 @@ The port groups are listed in section 5.2. The module has no child instance.
       "category": "Port",
       "active": "This module",
       "signals": "out: o_sts_halted, o_sts_busy, o_sts_alert, o_fsm_err, o_done_inj_pec, o_done_inj_scl"
+    },
+    {
+      "id": "SFTY",
+      "name": "Safety signals",
+      "category": "Port",
+      "active": "Both",
+      "signals": "in: i_inj_apb_par, i_bus_busy; out: o_frame_busy"
     }
   ],
   "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn.",
@@ -399,8 +420,17 @@ The port groups are listed in section 5.2. The module has no child instance.
 | `i_inj_scl` | input | 1 | level | CLK-CORE | 0 | Request to hold SCL low | u_csr `o_i2c_inj_inj_scl` |
 | `i_low_to` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Low time-out | u_pad `o_low_to` |
 | `o_done_inj_scl` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Clears the request bit of the SCL fault | u_csr `i_hw_we_i2c_inj_inj_scl` |
+| `i_ctrl_ext_to` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Extension time-out of the controller | u_ctrl_cmd `o_ev_ext_to` |
+| `i_tgt_ext_to` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Extension time-out of the target | u_tgt `o_event` |
+| `o_done_inj_ext` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | The extension fault was used | u_sfty_mon `i_inj_done` |
+| `i_inj_done` | input | 6 | pulse, 1 cycle each | CLK-CORE | 0 | Faults of `i2c_inj` that were used | u_host, u_ctrl_cmd, u_glue |
+| `i_inj_refused` | input | 6 | pulse, 1 cycle each | CLK-CORE | 0 | Faults of `i2c_inj` that the lock refused | u_sfty_mon `o_inj_clr` |
+| `o_inj_clr` | output | 6 | pulse, 1 cycle each | CLK-CORE | 0 | Clears the request bits | u_csr `i_hw_we_i2c_inj_*` |
+| `i_inj_apb_par` | input | 1 | level | CLK-APB | 0 | Inverts one compared parity bit in the setup phase of the next access | u_sync_inj |
+| `o_frame_busy` | output | 1 | level | CLK-CORE | 0 | An engine is active or the bus is busy; no injection is accepted | u_sfty_mon `i_frame_busy` |
+| `i_bus_busy` | input | 1 | level | CLK-CORE | 1 | Bus busy | u_pad `o_bus_busy` |
 
-The table was made from the ports of the RTL file.
+The names, the directions and the number of the ports agree with the RTL file of 2026-12-26.
 
 ### 5.2 Interface groups and protocol
 
@@ -411,13 +441,15 @@ The table was made from the ports of the RTL file.
 | CSR, Register block port | `o_csr_psel`, `i_csr_pready`, `i_csr_pslverr`, `i_csr_prdata` | This module | APB4; only the select passes through this module |
 | RSP, APB answer | `o_apb_pready`, `o_apb_pslverr`, `o_apb_prdata`, `o_apb_preadychk`, `o_apb_pslverrchk`, `o_apb_prdatachk` | This module | APB4 answer with odd parity |
 | STA, Engine state | `i_cmd_state` | Peer | Level |
-| REQ, Engine events | `i_ctrl_active`, `i_alert_n`, `i_cmd_fsm_err`, `i_bit_fsm_err`, `i_tgt_fsm_err`, `i_ctrl_inj_pec`, `i_tgt_inj_pec`, `i_inj_scl`, `i_low_to` | Peer | Levels and one-cycle pulses |
-| STS, Status, events | `o_sts_halted`, `o_sts_busy`, `o_sts_alert`, `o_fsm_err`, `o_done_inj_pec`, `o_done_inj_scl` | This module | Combinational, same cycle as the inputs |
+| REQ, Engine events | `i_ctrl_active`, `i_alert_n`, `i_cmd_fsm_err`, `i_bit_fsm_err`, `i_tgt_fsm_err`, `i_ctrl_inj_pec`, `i_tgt_inj_pec`, `i_inj_scl`, `i_low_to`, `i_ctrl_ext_to`, `i_tgt_ext_to`, `i_inj_done`, `i_inj_refused` | Peer | Levels and one-cycle pulses |
+| STS, Status, events | `o_sts_halted`, `o_sts_busy`, `o_sts_alert`, `o_fsm_err`, `o_done_inj_pec`, `o_done_inj_scl`, `o_done_inj_ext`, `o_inj_clr` | This module | Combinational, same cycle as the inputs |
+| SFTY, Safety signals | `i_inj_apb_par`, `o_frame_busy`, `i_bus_busy` | Both | Levels |
 
 ## 6. Parameters
 
 | Parameter | Default | Legal values | Effect on ports, logic and latency |
 |---|---|---|---|
+| `PARA_ASIL_TARGET` | 0 | 0, 1, 2 | 1 and 2 use the injection; with 0 it is ignored |
 | `PARA_APB_PAR_EN` | 0 | 0, 1 | 1 builds the check and its two flops. 0 connects the APB directly; the parity inputs are ignored and the parity outputs are 0 |
 
 The port list does not change with a parameter.
@@ -529,6 +561,11 @@ Area: 2 flops with the check, none without it.
 - An error that stays for the setup and the access phase gives an event signal of two cycles. m_vlsit_event_sync can join them into one event; the raw bit `s_apb_par` is the same.
 - The parity of the select is checked in every cycle, also without an access. The other groups are checked only while the select is 1, and the write data only for a write.
 - Without the controller role its inputs are 0, and `i_ctrl_inj_pec` is 0, because the target role is then present and answers the request.
+
+**Safety build:**
+
+- The CSR port of this module is connected to m_i2c_sfty_bus, which gives PREADY after the access has crossed to the core clock and back.
+- `i_inj_apb_par` stays 1 until the error event has reached the core clock (TOP CDC-012). Only the first access with a setup phase in this time is refused. A request that arrives in an access phase waits for the next access, because only a setup phase can refuse one. The request needs up to 3 APB cycles to cross, so an access that starts earlier is not hit.
 
 ## 12. Verification notes
 

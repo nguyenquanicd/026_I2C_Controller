@@ -8,9 +8,9 @@
 Exit code: 0 all runs pass, 1 a run or a build fails, 2 wrong use or a tool is missing.
 Verilator (with --timing), make and a C++20 compiler must be in PATH. The build output goes only to --out.
 """
-import argparse, concurrent.futures as cf, os, re, shutil, subprocess, sys
+import argparse, concurrent.futures as cf, os, re, shutil, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
+ROOT = os.environ.get('I2C_ROOT') or os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 REPO = os.path.dirname(ROOT)
 CFG = {  # name: (build options, tests)
     'fast': ([], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19]),
@@ -19,6 +19,8 @@ CFG = {  # name: (build options, tests)
     'ctrl': (['-GP_TGT=0', '-GP_WAKE=0'], [1, 2, 3, 4, 5, 6, 11, 16, 18]),
     'tgt': (['-GP_CTRL=0', '-GP_WAKE=1', '-GP_UFM=0', '-GP_DPAR=0'], [7, 8, 9, 10, 18, 19]),
     'syn': (['-GP_APBP=1', '+define+VLSIT_SYNTHESIS'], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19]),
+    'asilb': (['-GP_ASIL=1', '-GP_APBP=1', '+define+TB_ASIL'], [t for t in range(1, 29) if t not in (22, 25)]),
+    'asild': (['-GP_ASIL=2', '-GP_APBP=1', '+define+TB_ASIL', '+define+TB_ASIL_D'], list(range(1, 29))),
 }
 FAULTS = [  # test, configuration, module, text, replacement, meaning
     (1, 'fast', 'm_i2c_ctrl_cmd', "  assign w_blk_first    = reg_blk & (reg_moved == '0);", "  assign w_blk_first    = 1'b0;", 'block count is not taken from the first byte'),
@@ -33,7 +35,7 @@ FAULTS = [  # test, configuration, module, text, replacement, meaning
     (10, 'fast', 'm_i2c_tgt', 'w_st_tx & i_ev_rise & reg_sda & ~i_sda_flt;', "1'b0;", 'lost alert response is not seen'),
     (11, 'fast', 'm_i2c_pad', 'w_low_to_nxt = reg_tick & w_scl_low & reg_low_hit & ~reg_low_done;', "w_low_to_nxt = 1'b0;", 'low time-out never ends'),
     (12, 'fast', 'm_i2c_host', 'reg_int_ctrl  <= |o_irq_sts;', 'reg_int_ctrl  <= |o_irq_sts[7:0];', 'interrupt causes 8 and above are lost'),
-    (13, 'fast', 'm_i2c_host', "{3'd0, (i_inj_que & (gq == 2))}", "4'd0", 'queue fault injection has no effect'),
+    (13, 'fast', 'm_i2c_host', "{3'd0, (w_inj_que & (gq == 2))}", "4'd0", 'queue fault injection has no effect'),
     (14, 'fast', 'm_i2c_host', '(f_word_par(reg_out_data[gq], w_par_mask[gq]) != reg_out_par[gq])', "1'b0", 'queue parity is not checked'),
     (15, 'safe', 'm_i2c_glue', '~^i_apb_paddr[7:0]}) |', 'i_apb_paddrchk[0]}) |', 'address parity bit 0 is not checked'),
     (16, 'fast', 'm_i2c_ctrl_bit', 'ENUM_ST_BIT_HIGH: w_tmr_sel = ENUM_TM_HD;', 'ENUM_ST_BIT_HIGH: w_tmr_sel = ENUM_TM_BUF;', 'wrong time after the high time'),
@@ -43,6 +45,18 @@ FAULTS = [  # test, configuration, module, text, replacement, meaning
     (3, 'fast', 'm_i2c_pad', '(w_lines_high & ~w_bus_end & reg_role_on)', '(w_lines_high & ~w_bus_end)', 'bus free timer keeps its reset value until the first frame (BUG-003)'),
     (13, 'fast', 'm_i2c_host', '|(w_out_vld & reg_out_perr & ~reg_perr_dly)', '|(w_pop & reg_out_perr)', 'parity event only for a word that is taken (BUG-004)'),
     (8, 'fast', 'm_i2c_tgt', "6'b1001?0: w_dec_set = 1'b1;", "6'b1001?0: w_dec_set = 1'b0;", 'no answer when the software option is cleared during the wait (BUG-006)'),
+    (20, 'asilb', 'm_i2c_host', 'assign w_code_bad[gc]  = (reg_out_code[gc] !=', "assign w_code_bad[gc]  = 1'b0 & (reg_out_code[gc] !=", 'queue code is not checked on the software side'),
+    (20, 'asilb', 'm_i2c_host', "reg_clr_pls[gc] ? '0 : (reg_word_cnt[gc] + {7'd0, w_step[gc]});", "'0;", 'sequence count of the queues stands still'),
+    (21, 'asilb', 'm_i2c_sfty_bus', '(w_req_code == reg_acc.code)', "1'b1", 'APB code is not checked'),
+    (22, 'asild', 'm_i2c_sfty_bus', 'reg_ev_shadow <= |reg_copy_bad;', 'reg_ev_shadow <= |reg_copy_bad[29:0];', 'last register of the register copy is not compared'),
+    (23, 'asilb', 'm_i2c_sfty_dcls', 'reg_grp_err     <= w_grp_bad & {5{reg_cmp_on}};', "reg_grp_err     <= w_grp_bad & {{2{reg_cmp_on}}, 1'b0, {2{reg_cmp_on}}};", 'target engine is not compared'),
+    (24, 'asilb', 'm_i2c_sfty_mon', 'reg_line_err <= |w_line_bad;', "reg_line_err <= 1'b0;", 'a line that never goes low is not seen'),
+    (25, 'asild', 'm_i2c_sfty_mon', 'reg_wake_err <= w_cmp_now & ((i_wake_hold != i_wake_hold_c) | w_byte_bad);', 'reg_wake_err <= w_cmp_now & w_byte_bad;', 'a silent wake-up detector is not seen'),
+    (26, 'asilb', 'm_i2c_sfty_mon', "((w_wd_cfg[gw] == '0) | (w_wd_cfg[gw] > LPARA_WD_MAX[5:0])) ?", "(w_wd_cfg[gw] > LPARA_WD_MAX[5:0]) ?", 'watchdog limit 0 is not 40 ms'),
+    (27, 'asilb', 'm_i2c_sfty_mon', 'assign o_safety_alarm_n = reg_alarm_n;', "assign o_safety_alarm_n = 1'b1;", 'second alarm output never moves'),
+    (28, 'asilb', 'm_i2c_sfty_mon', 'assign w_inj_ok   = reg_open & ~i_frame_busy;', 'assign w_inj_ok   = ~i_frame_busy;', 'injection is accepted without the key'),
+    (28, 'asilb', 'm_i2c_glue', "& ~reg_inj_used & ~i_apb_penable;", "& ~reg_inj_used;", 'parity injection is lost in an access phase (BUG-011)'),
+    (24, 'asilb', 'm_i2c_sfty_dcls', 'assign o_rst_n_dly = reg_rst_n_dly[1];', "assign o_rst_n_dly = reg_rst_n_dly[1] & (reg_wait_cnt > 3'd3);", 'lockstep copies leave the reset two cycles late (BUG-010)'),
 ]
 
 
@@ -76,6 +90,11 @@ def run(exe, test, args, tag):
     d, env, gxx = os.path.dirname(exe), dict(os.environ), shutil.which('g++')
     if gxx:     # on Windows the program needs the libraries of the compiler that built it, before all others in PATH
         env['PATH'] = os.path.dirname(gxx) + os.pathsep + env['PATH']
+    for _ in range(10):     # a virus scanner can hold a new program for some seconds
+        try:
+            open(exe, 'rb').close(); break
+        except PermissionError:
+            time.sleep(3)
     try:
         r = subprocess.run([exe, f'+TEST={test}'] + args, cwd=d, env=env, capture_output=True, text=True, errors='replace', timeout=LIMIT)
         o = r.stdout + (f'\nFAIL the program ended with code {r.returncode}\n' if r.returncode else '')

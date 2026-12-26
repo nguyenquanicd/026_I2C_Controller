@@ -1,0 +1,344 @@
+{
+  "page_name": "BLOCK_DIAGRAM",
+  "out_name": "m_i2c_sfty_bus_block_diagram.drawio",
+  "table_suffix": "M_I2C_SFTY_BUS",
+  "layout": {
+    "gap_h": 170,
+    "gap_v": 190,
+    "margin": 40,
+    "block_h": 60
+  },
+  "top": {
+    "frame_label": [
+      "u_sfty_bus",
+      "(m_i2c_sfty_bus)"
+    ],
+    "block_label": [
+      "u_sfty_bus",
+      "(m_i2c_sfty_bus)"
+    ],
+    "block_row": [
+      "m_i2c_sfty_bus",
+      "Moves each APB access to the core clock, checks its code there, and makes the code of the answer from a second read path.",
+      "Section 1"
+    ]
+  },
+  "frame_row": [
+    "m_i2c_sfty_bus frame",
+    "Moves each APB access to the core clock, checks its code there, and makes the code of the answer from a second read path.",
+    "Section 1"
+  ],
+  "frame_interfaces": [
+    "APB",
+    "RSP",
+    "CSR",
+    "EVT",
+    "INJ",
+    "VAL",
+    "LOAD"
+  ],
+  "blocks": [
+    {
+      "key": "cap",
+      "label": [
+        "APB capture",
+        "(function)"
+      ],
+      "width": 160,
+      "row": 0,
+      "col": 0,
+      "row_name": "APB capture (function)",
+      "function": "Holds one access with its code from the setup phase to the answer, gives PREADY, and holds the answer.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "syn",
+      "label": [
+        "u_sync_req, u_sync_ack",
+        "(m_vlsit_afifo_cell_sync)"
+      ],
+      "width": 260,
+      "row": 0,
+      "col": 1,
+      "row_name": "u_sync_req, u_sync_ack (m_vlsit_afifo_cell_sync)",
+      "function": "Two synchronizers: request toggle to CLK-CORE, acknowledge toggle to CLK-APB.",
+      "source": "Section 4.1"
+    },
+    {
+      "key": "cpy",
+      "label": [
+        "Register copy",
+        "(function)"
+      ],
+      "width": 160,
+      "row": 0,
+      "col": 2,
+      "row_name": "Register copy (function)",
+      "function": "Keeps the inverted value of each protected register. Software writes use the held checked access and an own decoder; hardware loads use the load ports.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "chk",
+      "label": [
+        "Code check",
+        "(function)"
+      ],
+      "width": 140,
+      "row": 1,
+      "col": 0,
+      "row_name": "Code check (function)",
+      "function": "Makes the CRC over the held address, control and data and compares it with the held code (DP-013).",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "fsm",
+      "label": [
+        "Access control",
+        "(function)"
+      ],
+      "width": 180,
+      "row": 1,
+      "col": 1,
+      "row_name": "Access control (function)",
+      "function": "State machine that makes the access at the register block (section 7) and compares the reported write address.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "rd2",
+      "label": [
+        "Second read path",
+        "(function)"
+      ],
+      "width": 180,
+      "row": 1,
+      "col": 2,
+      "row_name": "Second read path (function)",
+      "function": "Selects the word of the held address a second time and makes the read code (DP-014). For ASIL D it reads the inverted copy where one exists.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    }
+  ],
+  "connectors": [
+    {
+      "id": "TGL",
+      "src": "cap",
+      "src_side": "R",
+      "dst": "syn",
+      "dst_side": "L"
+    },
+    {
+      "id": "HELD",
+      "src": "cap",
+      "src_side": "B",
+      "dst": "chk",
+      "dst_side": "T"
+    },
+    {
+      "id": "NEW",
+      "src": "syn",
+      "src_side": "B",
+      "dst": "fsm",
+      "dst_side": "T"
+    },
+    {
+      "id": "OK",
+      "src": "chk",
+      "src_side": "R",
+      "dst": "fsm",
+      "dst_side": "L"
+    },
+    {
+      "id": "SEL",
+      "src": "fsm",
+      "src_side": "R",
+      "dst": "rd2",
+      "dst_side": "L"
+    },
+    {
+      "id": "CPY",
+      "src": "cpy",
+      "src_side": "B",
+      "dst": "rd2",
+      "dst_side": "T"
+    }
+  ],
+  "externals": [
+    {
+      "id": "APB",
+      "block": "cap",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "APB",
+        "Checked APB"
+      ]
+    },
+    {
+      "id": "RSP",
+      "block": "cap",
+      "side": "T",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "RSP",
+        "APB answer"
+      ]
+    },
+    {
+      "id": "CSR",
+      "block": "fsm",
+      "side": "B",
+      "dir": "out",
+      "pos": -60,
+      "text": [
+        "CSR",
+        "Register block access"
+      ]
+    },
+    {
+      "id": "EVT",
+      "block": "fsm",
+      "side": "B",
+      "dir": "out",
+      "pos": 60,
+      "text": [
+        "EVT",
+        "Events"
+      ]
+    },
+    {
+      "id": "INJ",
+      "block": "chk",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "INJ",
+        "Injection"
+      ]
+    },
+    {
+      "id": "VAL",
+      "block": "rd2",
+      "side": "R",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "VAL",
+        "Register values"
+      ]
+    },
+    {
+      "id": "LOAD",
+      "block": "cpy",
+      "side": "R",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "LOAD",
+        "Hardware loads"
+      ]
+    }
+  ],
+  "nets": [],
+  "interfaces": [
+    {
+      "id": "TGL",
+      "name": "Request and acknowledge",
+      "category": "Internal",
+      "active": "APB capture starts",
+      "signals": "APB capture -> u_sync_req, u_sync_ack: reg_req_tgl; u_sync_ack -> APB capture: w_ack_sync"
+    },
+    {
+      "id": "HELD",
+      "name": "Held access",
+      "category": "Internal",
+      "active": "APB capture starts",
+      "signals": "APB capture -> Code check: reg_acc"
+    },
+    {
+      "id": "NEW",
+      "name": "New request",
+      "category": "Internal",
+      "active": "u_sync_req, u_sync_ack starts",
+      "signals": "u_sync_req -> Access control: w_req_new; Access control -> u_sync_ack: reg_ack_tgl"
+    },
+    {
+      "id": "OK",
+      "name": "Check result",
+      "category": "Internal",
+      "active": "Code check starts",
+      "signals": "Code check -> Access control: w_code_ok"
+    },
+    {
+      "id": "SEL",
+      "name": "Read select",
+      "category": "Internal",
+      "active": "Access control starts",
+      "signals": "Access control -> Second read path: w_acc_addr, w_code_en"
+    },
+    {
+      "id": "CPY",
+      "name": "Copy values",
+      "category": "Internal",
+      "active": "Register copy starts",
+      "signals": "Register copy -> Second read path: reg_copy_n"
+    },
+    {
+      "id": "APB",
+      "name": "Checked APB",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_apb_psel, i_apb_penable, i_apb_pwrite, i_apb_paddr, i_apb_pwdata, i_apb_pstrb, i_apb_pprot, i_apb_pcode"
+    },
+    {
+      "id": "RSP",
+      "name": "APB answer",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_apb_pready, o_apb_pslverr, o_apb_prdata, o_apb_prcode"
+    },
+    {
+      "id": "CSR",
+      "name": "Register block access",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_csr_psel, o_csr_penable, o_csr_pwrite, o_csr_paddr, o_csr_pwdata, o_csr_pstrb, o_csr_pprot; in: i_csr_pready, i_csr_pslverr, i_csr_prdata, i_reg_wr_en, i_reg_wr_addr"
+    },
+    {
+      "id": "EVT",
+      "name": "Events",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_ev_edc, o_ev_shadow, o_fsm_err, o_inj_done"
+    },
+    {
+      "id": "INJ",
+      "name": "Injection",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_inj_bus_wr, i_inj_bus_rd, i_inj_shadow"
+    },
+    {
+      "id": "VAL",
+      "name": "Register values",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_rd2_data"
+    },
+    {
+      "id": "LOAD",
+      "name": "Hardware loads",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_prot_data, i_prot_load, i_prot_load_data"
+    }
+  ],
+  "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn. The answer from the second read path to the APB capture and the event of the register copy to the access control are not drawn.",
+  "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
+}

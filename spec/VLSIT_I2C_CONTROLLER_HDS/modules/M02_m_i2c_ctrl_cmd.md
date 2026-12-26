@@ -27,6 +27,7 @@ This file is one part of the IP specification. The [TOP specification](../VLSIT_
 | MF-03 | High-speed entry | `PARA_EN_HS` = 1 | REQ-FUNC-006 |
 | MF-04 | Checksum and block read | Chosen in each command | REQ-FUNC-011 |
 | MF-05 | Bus recovery | Always | REQ-ERR-002 |
+| MF-06 | Queue CRC and stop by the watchdog | `PARA_ASIL_TARGET` = 1 or 2 | REQ-SAFE-005, REQ-SAFE-012 |
 
 ## 3. Functions
 
@@ -38,6 +39,7 @@ This file is one part of the IP specification. The [TOP specification](../VLSIT_
 | MFN-04 | Enter High-speed | `hs` = 1 at the first command of a frame | Code, repeated START | One byte | REQ-FUNC-006 |
 | MFN-05 | Checksum | `pec` = 1 | Byte sent or compared | One byte | REQ-FUNC-011 |
 | MFN-06 | Recovery | `recover` or `rec_low` | `rec_done` or `rec_fail` | At most 9 bits | REQ-ERR-002 |
+| MFN-07 | Check a queue word | Command or transmit word at the queue head | Word is used, or error 0xB and `o_ev_que_crc` | 1 | REQ-SAFE-005 |
 
 Latency counts cycles of the clock domain of the function.
 
@@ -95,7 +97,8 @@ The port groups are listed in section 5.2.
     "ACT",
     "RESPO",
     "DATA",
-    "BITRQ"
+    "BITRQ",
+    "SFTY"
   ],
   "blocks": [
     {
@@ -254,6 +257,17 @@ The port groups are listed in section 5.2.
         "BITRQ",
         "Bit requests"
       ]
+    },
+    {
+      "id": "SFTY",
+      "block": "crc",
+      "side": "B",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "SFTY",
+        "Safety signals"
+      ]
     }
   ],
   "nets": [],
@@ -298,14 +312,14 @@ The port groups are listed in section 5.2.
       "name": "Actions and settings",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_act_*, i_inj_*, i_cfg_*"
+      "signals": "in: i_act_abort, i_act_resume, i_act_recover, i_act_rec_low, i_inj_arb, i_inj_nack, i_inj_pec, i_inj_fsm, i_cfg_run, i_cfg_speed, i_cfg_start_byte, i_cfg_hs_code, i_cfg_retry_nack, i_cfg_retry_arb, i_cfg_nack_go"
     },
     {
       "id": "RESPO",
       "name": "Responses, events",
       "category": "Port",
       "active": "This module",
-      "signals": "in: i_resp_ready; out: o_resp_valid, o_resp_data, o_ev_*, o_sts_*"
+      "signals": "in: i_resp_ready; out: o_resp_valid, o_resp_data, o_ev_resp_err, o_ev_arb_lost, o_ev_low_to, o_ev_ext_to, o_ev_rec_done, o_ev_rec_fail, o_ev_que_crc, o_ev_que_id, o_sts_state, o_sts_own"
     },
     {
       "id": "DATA",
@@ -320,6 +334,13 @@ The port groups are listed in section 5.2.
       "category": "Port",
       "active": "This module",
       "signals": "in: i_bit_ready, i_bit_done, i_bit_rdata, i_bit_err; out: o_bit_valid, o_bit_op, o_bit_data, o_bit_hs"
+    },
+    {
+      "id": "SFTY",
+      "name": "Safety signals",
+      "category": "Port",
+      "active": "Both",
+      "signals": "in: i_cmd_code, i_tx_code, i_que_clr, i_sfty_stop, i_inj_fsm; out: o_rx_code, o_resp_code, o_ev_que_crc, o_ev_que_id, o_cmd_active, o_que_wait"
     }
   ],
   "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn.",
@@ -395,8 +416,19 @@ The port groups are listed in section 5.2.
 | `i_cfg_retry_nack` | input | 8 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_ctrl_cfg_retry_nack` |
 | `i_cfg_retry_arb` | input | 3 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_ctrl_cfg_retry_arb` |
 | `i_cfg_nack_go` | input | 1 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_ctrl_cfg_nack_go` |
+| `i_cmd_code` | input | 8 | data, valid with their word | CLK-CORE | 0 | Queue CRC | u_host |
+| `i_tx_code` | input | 8 | data, valid with their word | CLK-CORE | 0 | Queue CRC | u_host |
+| `o_rx_code` | output | 8 | data, valid with their word | CLK-CORE | 0 | Queue CRC | u_host |
+| `o_resp_code` | output | 8 | data, valid with their word | CLK-CORE | 0 | Queue CRC | u_host |
+| `i_que_clr` | input | 4 | pulse, 1 cycle each | CLK-CORE | 0 | Sets the sequence count to 0 | u_host `o_que_clr` |
+| `o_ev_que_crc` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Wrong CRC of a command or transmit word | u_sfty_mon `i_ev` |
+| `o_ev_que_id` | output | 3 | data, valid with ev_que_crc | CLK-CORE | 0 | Queue number | u_sfty_mon `i_que_id` |
+| `i_sfty_stop` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Watchdog: end the running operation | u_sfty_mon `o_sfty_stop` |
+| `i_inj_fsm` | input | 1 | level | CLK-CORE | 0 | Forces an unused state code once | u_sfty_mon `o_inj` |
+| `o_cmd_active` | output | 1 | level | CLK-CORE | 0 | A command runs; the engine waits for a queue | u_sfty_mon |
+| `o_que_wait` | output | 1 | level | CLK-CORE | 0 | A command runs; the engine waits for a queue | u_sfty_mon |
 
-The table was made from the ports of the RTL file. Ports of one group have the function text of the group.
+The names, the directions and the number of the ports agree with the RTL file of 2026-12-26. Ports of one group have the function text of the group.
 
 ### 5.2 Interface groups and protocol
 
@@ -407,6 +439,7 @@ The table was made from the ports of the RTL file. Ports of one group have the f
 | RESPO, Responses, events | `o_resp_valid`, `o_resp_data`, `i_resp_ready`, `o_ev_*` | This module | Valid and ready; events are one-cycle pulses |
 | DATA, Data queues | `i_tx_valid`, `i_tx_data`, `o_tx_ready`, `o_rx_valid`, `o_rx_data`, `i_rx_ready` | This module | Valid and ready |
 | BITRQ, Bit requests | `o_bit_valid`, `o_bit_op`, `o_bit_data`, `o_bit_hs`, `i_bit_ready`, `i_bit_done`, `i_bit_rdata`, `i_bit_err` | This module | Valid and ready, one operation at a time. A missing valid holds SCL low inside a frame |
+| SFTY, Safety signals | `i_cmd_code`, `i_tx_code`, `o_rx_code`, `o_resp_code`, `i_que_clr`, `o_ev_que_crc`, `o_ev_que_id`, `i_sfty_stop`, `i_inj_fsm`, `o_cmd_active`, `o_que_wait` | Both | Codes are valid with their word; the other signals are pulses or levels |
 
 ## 6. Parameters
 
@@ -415,6 +448,7 @@ The table was made from the ports of the RTL file. Ports of one group have the f
 | `PARA_EN_CTRL` | 1 | 0, 1 | m_i2c_ctrl_cmd, m_i2c_ctrl_bit and four queues |
 | `PARA_EN_HS` | 1 | 0, 1 | Controller code, second timing set |
 | `PARA_EN_UFM` | 1 | 0, 1 | Push-pull output values |
+| `PARA_ASIL_TARGET` | 0 | 0, 1, 2 | 1 and 2 add the queue CRC, four sequence counters and one cycle before a command is taken |
 
 The port list does not change with a parameter. Ports of a removed function are tied to 0.
 
@@ -1048,6 +1082,12 @@ Area and power estimate: about 210 flops, at the default parameters. Flops hold 
 - **START byte.** It comes before the High-speed code.
 - **Command number.** It is 0 again after the controller role was off.
 
+**Safety build:**
+
+- A command or transmit word is taken only after the registered result of its CRC check. A wrong word is handled like a parity error: error 0xB, STOP, halt.
+- `i_sfty_stop` acts like a low time-out in every state except IDLE and HALT, and the response has error 0xC. A response that waits for space in its queue is dropped.
+- The injection of a state error is accepted only in IDLE. The engine returns to IDLE in the next cycle and gives `o_fsm_err`.
+
 ## 12. Verification notes
 
 | Item | Method | Check |
@@ -1060,7 +1100,7 @@ Area and power estimate: about 210 flops, at the default parameters. Flops hold 
 | MFN-06 | Simulation: TEST-016 | `recover` or `rec_low`: `rec_done` or `rec_fail` |
 | Corner cases of section 11 | Simulation, assertions | Each statement holds |
 
-The test IDs are in TOP section 15.2. No test has been run.
+The test IDs are in TOP section 15.2. The results are in `verification/docs/dv_spec.md`.
 
 ## 13. Open items
 

@@ -4,9 +4,9 @@
 |---|---|
 | Document | `bug_report/vlsit_i2c_controller_rtl_generation.md` |
 | IP | i2c_controller |
-| Top module and RTL baseline | `m_i2c_top`, RTL of version 2.0, commit a886caa |
+| Top module and RTL baseline | `m_i2c_top`, RTL of version 2.0, commit a886caa; BUG-010 and BUG-011: RTL with the safety mechanisms of 2026-12-26 |
 | Version | 1 |
-| Date | 2026-12-25 |
+| Date | 2026-12-26 |
 | Author | Claude Opus 5.6 |
 | Evidence documents | `verification/docs/dv_spec.md`, `spec/VLSIT_I2C_CONTROLLER_HDS/` |
 
@@ -31,17 +31,19 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-007 | Some paths have more than 15 gates between two flops | Medium | RTL defect | Need more info | Need more info | Open |
 | BUG-008 | Two texts of the specification disagree about the end of an extend time-out | Low | Specification defect | Update document | Update document | Closed |
 | BUG-009 | The generated register block breaks naming and comment rules | Low | Tool or flow issue | Waive | Waive | Closed |
+| BUG-010 | The lockstep copies leave the reset at a time that is not fixed | High | RTL defect | Fix RTL | Pending | Open |
+| BUG-011 | An injected APB parity error is lost when it arrives in an access phase | Low | RTL defect | Fix RTL | Pending | Open |
 
 ## 2. Summary
 
 | Item | Count |
 |---|---|
-| Bugs | 9 |
+| Bugs | 11 |
 | Critical | 1 |
-| High | 4 |
+| High | 5 |
 | Medium | 2 |
-| Low | 2 |
-| Pending confirmation | 0 |
+| Low | 3 |
+| Pending confirmation | 2 |
 | Engineer confirmed | 9 |
 | Closed | 8 |
 
@@ -307,6 +309,64 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Date | 2026-12-25 |
 | Resolution | Waiver WV-001 for the generated files in `rtl/csr/`. Reason: the names and comments come from APB-CSR-Generator and the files must not be edited by hand. Risk: none for the function; long names are harder to read in reports. Reopen when the generator can make shorter names, or when a finding of another rule appears in these files |
 | Status | Closed |
+
+### BUG-010 The lockstep copies leave the reset at a time that is not fixed
+
+| Field | Value |
+|---|---|
+| ID | BUG-010 |
+| Title | The lockstep copies leave the reset at a time that is not fixed |
+| Source ID | none |
+| Found on | 2026-12-26 |
+| Level | block |
+| Found by | Tests 20 to 25 in the configuration asild |
+| Testcase | Test 24, configuration asilb |
+| Seed | not applicable |
+| Log | `out/fault_34/test_24.log:12`, made by the command of the row Reproduction |
+| Reproduction | `python verification/env/i2c_v2/run_i2c.py --out out --faults 34` puts the defect back into a copy of the RTL and runs the test |
+| Symptom | After some resets `alm_dcls_eng` and `alm_dcls_host` are set without a fault |
+| Expected | Module specification M09 section 11: the copies leave the reset exactly 2 cycles after the main copies, and no event is given without a fault (TEST-031) |
+| Root-cause analysis | The reset of the copies came from a reset synchronizer of the library. Its simulation model adds 0 to 2 cycles at random, so the copies started 2, 3 or 4 cycles late instead of always 2. With 3 cycles the difference ends before the compare starts. With 4 cycles it is still there when the compare starts, and the alarm is set. The fix uses two plain flops in the lockstep module, `rtl/m_i2c_sfty_dcls.sv:515`, and a scan multiplexer in the top, `rtl/m_i2c_top.sv:1996` |
+| Evidence | With the defect: "FAIL pad monitor @3875000: clean got 4 want 0" (bit 2 is `alm_dcls_eng`). The first run in asild gave "clean got 44 want 0" at the same time (bits 2 and 6). With the fix test 24 passes in asilb and asild, and test 23 passes with four metastability seeds |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | High: a false alarm stops the IP in the safe state until the next reset |
+| Proposed action | Fix RTL: the change is already in the RTL of the working tree, because the defect was found while the safety logic was written |
+| Conclusion | The delay of the copies must be fixed, so a synchronizer cannot make it. The core reset is already released with this clock, so plain flops are enough |
+| Engineer Confirmation | Pending |
+| Engineer |  |
+| Date |  |
+| Resolution |  |
+| Status | Open |
+
+### BUG-011 An injected APB parity error is lost when it arrives in an access phase
+
+| Field | Value |
+|---|---|
+| ID | BUG-011 |
+| Title | An injected APB parity error is lost when it arrives in an access phase |
+| Source ID | none |
+| Found on | 2026-12-26 |
+| Level | block |
+| Found by | Test 28 in the configuration asild |
+| Testcase | Test 28, configuration asilb |
+| Seed | not applicable |
+| Log | `out/fault_33/test_28.log:12`, made by the command of the row Reproduction |
+| Reproduction | `python verification/env/i2c_v2/run_i2c.py --out out --faults 33` puts the defect back into a copy of the RTL and runs the test |
+| Symptom | "inj_apb_par PSLVERR got 0 want 1": the alarm comes, but the access is not refused |
+| Expected | Specification section 11.2.17: the next APB access is refused with PSLVERR |
+| Root-cause analysis | The request crosses from the core clock to the APB clock and can arrive while an access is in its access phase. Only a setup phase can refuse an access, but the request was used up in the access phase. The fix inverts the parity bit in a setup phase only: `rtl/m_i2c_glue.sv:137` |
+| Evidence | With the defect: "FAIL injection @1141917000: inj_apb_par PSLVERR got 0 want 1", and the injection is lost at several of the 40 tested phases. With the fix test 28 passes in asilb and asild, and in asild with four metastability seeds |
+| Classification | RTL defect |
+| Confidence | FACT |
+| Severity | Low: only the self-test of software sees it; a real parity error in an access phase is reported as specified |
+| Proposed action | Fix RTL: the change is already in the RTL of the working tree, because the defect was found while the safety logic was written |
+| Conclusion | The injection must wait for a setup phase |
+| Engineer Confirmation | Pending |
+| Engineer |  |
+| Date |  |
+| Resolution |  |
+| Status | Open |
 
 ## 4. Closing rules
 

@@ -21,8 +21,10 @@
 <text x="1520" y="808" text-anchor="middle">(function)</text>
 <text x="700" y="331" text-anchor="middle">ACT</text>
 <text x="700" y="353" text-anchor="middle">Actions</text>
-<text x="1110" y="931" text-anchor="middle">ARPL</text>
-<text x="1110" y="953" text-anchor="middle">Register load</text>
+<text x="985" y="906" text-anchor="middle">ARPL</text>
+<text x="985" y="928" text-anchor="middle">Register load</text>
+<text x="1250" y="906" text-anchor="middle">SFTY</text>
+<text x="1250" y="928" text-anchor="middle">Safety signals</text>
 <text x="1520" y="931" text-anchor="middle">TICK</text>
 <text x="1520" y="953" text-anchor="middle">Microsecond tick</text>
 <text x="1810" y="786" text-anchor="middle">EVT</text>
@@ -51,8 +53,10 @@
 <polygon points="590,540 578,546 578,534" fill="#000000" stroke="#000000" stroke-width="1"/>
 <path d="M 700 360 L 700 510" fill="none" stroke="#000000" stroke-width="2.0"/>
 <polygon points="700,510 694,498 706,498" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 1110 820 L 1110 910" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="1110,910 1104,898 1116,898" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1070 820 L 1070 910" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1070,910 1064,898 1076,898" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1160 910 L 1160 820" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1160,820 1166,832 1154,832" fill="#000000" stroke="#000000" stroke-width="1"/>
 <path d="M 1520 910 L 1520 820" fill="none" stroke="#000000" stroke-width="2.0"/>
 <polygon points="1520,820 1526,832 1514,832" fill="#000000" stroke="#000000" stroke-width="1"/>
 <path d="M 1640 790 L 1730 790" fill="none" stroke="#000000" stroke-width="2.0"/>

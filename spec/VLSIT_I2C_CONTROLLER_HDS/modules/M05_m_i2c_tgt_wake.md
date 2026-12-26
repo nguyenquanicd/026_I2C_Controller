@@ -13,7 +13,7 @@ This file is one part of the IP specification. The [TOP specification](../VLSIT_
 | Item | Value |
 |---|---|
 | Module | `m_i2c_tgt_wake` |
-| Parent and instance names | m_i2c_top / u_tgt_wake |
+| Parent and instance names | m_i2c_top / u_tgt_wake; for ASIL D also u_tgt_wake_c |
 | Purpose | Finds an own address with SCL and SDA as the only clocks and holds SCL low until the core clock runs. |
 | TOP requirements implemented | REQ-FUNC-010, REQ-RESET-001, REQ-RTL-001 |
 | Clock and reset domains | CLK-SCL, CLK-SDA; internal reset from `i_wake_arm` and `i_rst_n_core` |
@@ -306,7 +306,7 @@ The port groups are listed in section 5.2.
       "name": "Own addresses",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_cfg_*"
+      "signals": "in: i_cfg_a_en, i_cfg_a_ten, i_cfg_a_mask, i_cfg_a_addr, i_cfg_gc_en, i_cfg_host_en, i_cfg_arp_en"
     },
     {
       "id": "BYTE",
@@ -350,8 +350,8 @@ The port groups are listed in section 5.2.
 
 | Port | Direction | Width | Signal type | Clock domain | Reset value | Function | Connected to |
 |---|---|---|---|---|---|---|---|
-| `i_clk_scl` | input | 1 | clock | CLK-SCL | Pin level | SCL pin after the scan multiplexer | u_pad `o_clk_scl` |
-| `i_clk_sda_n` | input | 1 | clock | CLK-SDA | Pin level | Inverted SDA pin after the scan multiplexer | u_pad `o_clk_sda_n` |
+| `i_clk_scl` | input | 1 | clock | CLK-SCL | Pin level | SCL pin after the scan multiplexer | Scan clock multiplexer of the top |
+| `i_clk_sda_n` | input | 1 | clock | CLK-SDA | Pin level | Inverted SDA pin after the scan multiplexer | Clock inverter and scan clock multiplexer of the top |
 | `i_rst_n_core` | input | 1 | reset | Asynchronous | 0 in reset | Core reset, active low | u_rst_core |
 | `i_rst_n_dft_scan` | input | 1 | reset | Asynchronous | 1 | Scan reset, active low | Parent port |
 | `i_dft_scan_mode` | input | 1 | static | Asynchronous | 0 | Scan mode | Parent port |
@@ -360,7 +360,7 @@ The port groups are listed in section 5.2.
 | `i_wake_arm` | input | 1 | level | CLK-CORE | 0 | 1 = the detector searches | u_tgt `o_wake_arm` |
 | `o_wake_hold` | output | 1 | level | CLK-SCL | 0 | An own address was found | u_tgt `i_wake_hold` |
 | `o_wake_byte` | output | 8 | data, stable while wake_hold = 1 | CLK-SCL | Not reset | Received address byte | u_tgt `i_wake_byte` |
-| `o_wake_scl_low` | output | 1 | level | CLK-SCL | 0 | 1 = hold SCL low | u_pad `i_wake_scl_low` |
+| `o_wake_scl_low` | output | 1 | level | CLK-SCL | 0 | 1 = hold SCL low | OR cell of the SCL enable in the top |
 | `o_wake_req` | output | 1 | level | CLK-SCL | 0 | Request for the core clock | Parent port |
 | `i_cfg_a_en` | input | PARA_TGT_ADDR_NUM | static | CLK-CORE | Workbook | Own addresses, stable while the detector is armed (CDC-004) | u_csr `o_i2c_t_addr_a_en`, u_tgt `i_cfg_a_en` |
 | `i_cfg_a_ten` | input | PARA_TGT_ADDR_NUM | static | CLK-CORE | Workbook | Own addresses, stable while the detector is armed (CDC-004) | u_csr `o_i2c_t_addr_a_ten`, u_tgt `i_cfg_a_ten` |
@@ -370,13 +370,13 @@ The port groups are listed in section 5.2.
 | `i_cfg_host_en` | input | 1 | static | CLK-CORE | Workbook | Own addresses, stable while the detector is armed (CDC-004) | u_csr `o_i2c_t_ctrl_host_en`, u_tgt `i_cfg_host_en` |
 | `i_cfg_arp_en` | input | 1 | static | CLK-CORE | Workbook | Own addresses, stable while the detector is armed (CDC-004) | u_csr `o_i2c_t_ctrl_arp_en`, u_tgt `i_cfg_arp_en` |
 
-The table was made from the ports of the RTL file. Ports of one group have the function text of the group.
+The table was made from the ports of the RTL file; the pin clocks and the hold are connected as in TOP DEC-029. Ports of one group have the function text of the group.
 
 ### 5.2 Interface groups and protocol
 
 | Group | Ports | Active side | Protocol |
 |---|---|---|---|
-| PIN, Pin clocks, levels | `i_clk_scl`, `i_clk_sda_n`, `i_scl_pin`, `i_sda_pin` | Peer | Clocks after the scan multiplexers of u_pad; pin levels as data |
+| PIN, Pin clocks, levels | `i_clk_scl`, `i_clk_sda_n`, `i_scl_pin`, `i_sda_pin` | Peer | Clocks after the scan multiplexers of the top; pin levels as data |
 | CFG, Own addresses | `i_cfg_*` | Peer | Stable while armed, CDC-004 |
 | BYTE, Address byte | `o_wake_byte` | This module | Stable while `o_wake_hold` = 1 |
 | ARM, Arm | `i_wake_arm` | Peer | Level, CDC-005 |
@@ -707,6 +707,8 @@ Area and power estimate: about 20 flops, at the default parameters. Flops hold t
 - **Alert response address** does not wake the core.
 - **Address byte** is 0 after reset.
 
+**Safety build:** with `PARA_ASIL_TARGET` = 2 the module exists twice, each with its own clock inverter, scan clock multiplexers and hold synchronizer. Both get the same settings and the same `i_wake_arm`. Either one can hold SCL and request the clock. m_i2c_sfty_mon compares the results (M10). The module itself does not change.
+
 ## 12. Verification notes
 
 | Item | Method | Check |
@@ -717,7 +719,7 @@ Area and power estimate: about 20 flops, at the default parameters. Flops hold t
 | MFN-04 | Simulation: TEST-022 | `i_wake_arm` = 0: all flops in reset |
 | Corner cases of section 11 | Simulation, assertions | Each statement holds |
 
-The test IDs are in TOP section 15.2. No test has been run.
+The test IDs are in TOP section 15.2. The results are in `verification/docs/dv_spec.md`.
 
 ## 13. Open items
 

@@ -2,9 +2,9 @@
 
 ## IP overview and status
 
-I2C controller and target with an APB4 register interface: Standard-mode to Fast-mode Plus, High-speed, Ultra Fast-mode, SMBus functions, wake-up without a core clock, DMA requests and optional parity.
+I2C controller and target with an APB4 register interface: Standard-mode to Fast-mode Plus, High-speed, Ultra Fast-mode, SMBus functions, wake-up without a core clock, DMA requests and optional parity. `PARA_ASIL_TARGET` = 1 or 2 adds the safety mechanisms for ASIL B or ASIL D: queue and bus codes, lockstep, pad monitor, watchdogs, alarm outputs and injection for a start-up test. With 0 they are not built.
 
-**Status:** `rtl/` holds version 2.0, written from `spec/VLSIT_I2C_CONTROLLER_HDS/`. It is a new design with a new register map; the older RTL is in the git history. The simulation in `verification/env/i2c_v2/` passes in six configurations (2026-12-25); see `verification/docs/dv_spec.md` for the results and the gaps. No timing analysis, CDC or RDC tool run, formal proof or coverage measurement has been done. Open items are in `spec/VLSIT_I2C_CONTROLLER_BUG_REPORT.md`. The other files in `verification/` and `review/rtl_ip_report.md` belong to the older design.
+**Status:** `rtl/` holds version 2.0, written from `spec/VLSIT_I2C_CONTROLLER_HDS/`. It is a new design with a new register map; the older RTL is in the git history. The simulation in `verification/env/i2c_v2/` passes in eight configurations (2026-12-26); see `verification/docs/dv_spec.md` for the results and the gaps. No timing analysis, CDC or RDC tool run, formal proof or coverage measurement has been done. The safety analysis in `safety/` was made before the safety RTL and is an estimate; it proves no ASIL. Open items are in `spec/VLSIT_I2C_CONTROLLER_BUG_REPORT.md`. The other files in `verification/` and `review/rtl_ip_report.md` belong to the older design.
 
 ## Standard directory structure
 
@@ -38,9 +38,9 @@ I2C controller and target with an APB4 register interface: Standard-mode to Fast
 
 ## Tổng quan IP và trạng thái
 
-Bộ điều khiển và target I2C với giao tiếp thanh ghi APB4: Standard-mode đến Fast-mode Plus, High-speed, Ultra Fast-mode, chức năng SMBus, đánh thức khi không có clock lõi, yêu cầu DMA và parity tùy chọn.
+Bộ điều khiển và target I2C với giao tiếp thanh ghi APB4: Standard-mode đến Fast-mode Plus, High-speed, Ultra Fast-mode, chức năng SMBus, đánh thức khi không có clock lõi, yêu cầu DMA và parity tùy chọn. `PARA_ASIL_TARGET` = 1 hoặc 2 thêm các cơ chế an toàn cho ASIL B hoặc ASIL D: mã kiểm tra hàng đợi và bus, lockstep, giám sát pad, watchdog, ngõ ra báo động và tiêm lỗi cho phép thử khi khởi động. Với giá trị 0, các cơ chế này không được tạo ra.
 
-**Trạng thái:** `rtl/` là phiên bản 2.0, viết theo `spec/VLSIT_I2C_CONTROLLER_HDS/`. Đây là thiết kế mới với bản đồ thanh ghi mới; RTL cũ nằm trong lịch sử git. Mô phỏng trong `verification/env/i2c_v2/` đạt ở sáu cấu hình (2026-12-25); kết quả và phần còn thiếu nằm trong `verification/docs/dv_spec.md`. Chưa chạy phân tích timing, công cụ CDC/RDC, formal và chưa đo coverage. Các mục còn mở nằm trong `spec/VLSIT_I2C_CONTROLLER_BUG_REPORT.md`. Các tệp khác trong `verification/` và `review/rtl_ip_report.md` thuộc thiết kế cũ.
+**Trạng thái:** `rtl/` là phiên bản 2.0, viết theo `spec/VLSIT_I2C_CONTROLLER_HDS/`. Đây là thiết kế mới với bản đồ thanh ghi mới; RTL cũ nằm trong lịch sử git. Mô phỏng trong `verification/env/i2c_v2/` đạt ở tám cấu hình (2026-12-26); kết quả và phần còn thiếu nằm trong `verification/docs/dv_spec.md`. Chưa chạy phân tích timing, công cụ CDC/RDC, formal và chưa đo coverage. Phân tích an toàn trong `safety/` được làm trước khi có RTL an toàn và chỉ là ước tính; nó không chứng minh mức ASIL nào. Các mục còn mở nằm trong `spec/VLSIT_I2C_CONTROLLER_BUG_REPORT.md`. Các tệp khác trong `verification/` và `review/rtl_ip_report.md` thuộc thiết kế cũ.
 
 ## Cấu trúc thư mục chuẩn
 

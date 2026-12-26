@@ -3,7 +3,7 @@
 // shares no code with the design. Verification source, not for synthesis.
 `timescale 1ns/1ps
 module tb_i2c_top;
-  parameter int P_CTRL = 1, P_TGT = 1, P_HS = 1, P_UFM = 1, P_WAKE = 1, P_ARP = 0, P_APBP = 0, P_DPAR = 1, P_ADDR = 4, P_CD = 16, P_DD = 16;
+  parameter int P_CTRL = 1, P_TGT = 1, P_HS = 1, P_UFM = 1, P_WAKE = 1, P_ARP = 0, P_APBP = 0, P_DPAR = 1, P_ADDR = 4, P_CD = 16, P_DD = 16, P_ASIL = 0;
   // ---- clocks and resets
   realtime t_core = 10.0, t_apb = 8.0;
   logic clk = 0, pclk = 0, clk_on = 1, pclk_on = 1, rst_n = 0, prst_n = 0;
@@ -20,22 +20,33 @@ module tb_i2c_top;
   assign c_e = ~pen ^ pchk_x[4];
   assign c_d = {~^pwd[31:24], ~^pwd[23:16], ~^pwd[15:8], ~^pwd[7:0]} ^ pchk_x[8:5];
   assign c_st = ~^pst ^ pchk_x[9];
+  // Codes of the safety build (REQ-SAFE-006): CRC-8, polynomial x^8+x^2+x+1, start value 0xFF, most significant bit first
+  logic [7:0] pcode = 0, prcode; logic ap, an, r_core, r_apb;
+  logic [60:0] cx = 0;              // bits of {code, addr, write, strb, data} that are wrong at the pins
+  bit rc_exp = 0, rc_err = 0;       // a wrong code of the answer is expected; a wrong code was seen
+  function automatic logic [7:0] crc8(input logic [52:0] v, input int n);
+    logic [7:0] r; r = 8'hFF;
+    for (int i = n - 1; i >= 0; i--) begin r = r ^ {v[i], 7'd0}; r = r[7] ? ((r << 1) ^ 8'h07) : (r << 1); end
+    return r;
+  endfunction
   // ---- pins
   logic i_ctl, i_tgt, i_saf, d_tx, d_rx, d_ttx, d_trx; logic a_tx = 0, a_rx = 0, a_ttx = 0, a_trx = 0;
   logic wreq, cidle, so, soe, scs, dao, daoe, aoe; logic [1:0] drv, fsel;
   logic scl = 1, sda = 1; logic bc_scl = 1, bc_sda = 1, bt_scl = 1, bt_sda = 1, x_scl = 1, x_sda = 1, x_alert = 1;
   realtime t_rise = 50.0, t_fall = 5.0;
   logic ufm = 0;
-  wire scl_w = ufm ? (soe ? so : 1'b1) : (~(soe & ~so) & bc_scl & bt_scl & x_scl);
-  wire sda_w = ufm ? (daoe ? dao : 1'b1) : (~(daoe & ~dao) & bc_sda & bt_sda & x_sda);
+  logic brk_scl = 0, brk_sda = 0;    // the line between pad and bus is broken
+  wire scl_w = ufm ? (soe ? so : 1'b1) : (~(soe & ~so & ~brk_scl) & bc_scl & bt_scl & x_scl);
+  wire sda_w = ufm ? (daoe ? dao : 1'b1) : (~(daoe & ~dao & ~brk_sda) & bc_sda & bt_sda & x_sda);
   wire alert_n = ~aoe & x_alert;
   always begin wait (scl !== scl_w); if (scl_w) #(scs ? t_rise/4 : t_rise); else #(t_fall); scl = scl_w; end
   always begin wait (sda !== sda_w); if (sda_w) #(t_rise); else #(t_fall); sda = sda_w; end
   m_i2c_top #(.PARA_EN_CTRL(P_CTRL), .PARA_EN_TGT(P_TGT), .PARA_EN_HS(P_HS), .PARA_EN_UFM(P_UFM), .PARA_EN_WAKE(P_WAKE), .PARA_ARP_HW(P_ARP),
-    .PARA_APB_PAR_EN(P_APBP), .PARA_DATA_PAR_EN(P_DPAR), .PARA_TGT_ADDR_NUM(P_ADDR), .PARA_CMD_DEPTH(P_CD), .PARA_DATA_DEPTH(P_DD)) dut (
+    .PARA_APB_PAR_EN(P_APBP), .PARA_DATA_PAR_EN(P_DPAR), .PARA_TGT_ADDR_NUM(P_ADDR), .PARA_CMD_DEPTH(P_CD), .PARA_DATA_DEPTH(P_DD), .PARA_ASIL_TARGET(P_ASIL)) dut (
     .i_clk_core(clk), .i_rst_n_core(rst_n), .i_clk_apb(pclk), .i_rst_n_apb(prst_n), .i_apb_psel(psel), .i_apb_penable(pen), .i_apb_pwrite(pwr),
     .i_apb_paddr(pa), .i_apb_pwdata(pwd), .i_apb_pstrb(pst), .i_apb_pprot(ppr), .o_apb_pready(prdy), .o_apb_prdata(prd), .o_apb_pslverr(perr),
     .i_apb_paddrchk(c_a), .i_apb_pctrlchk(c_c), .i_apb_pselchk(c_s), .i_apb_penablechk(c_e), .i_apb_pwdatachk(c_d), .i_apb_pstrbchk(c_st),
+    .i_apb_pcode(pcode), .o_apb_prcode(prcode), .o_safety_alarm_p(ap), .o_safety_alarm_n(an), .o_rst_n_core_mon(r_core), .o_rst_n_apb_mon(r_apb),
     .o_apb_preadychk(q_r), .o_apb_prdatachk(q_d), .o_apb_pslverrchk(q_e), .o_int_ctrl(i_ctl), .o_int_tgt(i_tgt), .o_int_safe(i_saf),
     .o_dma_tx_req(d_tx), .i_dma_tx_ack(a_tx), .o_dma_rx_req(d_rx), .i_dma_rx_ack(a_rx), .o_dma_tgt_tx_req(d_ttx), .i_dma_tgt_tx_ack(a_ttx),
     .o_dma_tgt_rx_req(d_trx), .i_dma_tgt_rx_ack(a_trx), .o_wake_req(wreq), .o_clk_core_idle(cidle), .i_pad_scl(scl), .o_pad_scl(so), .o_pad_scl_oe(soe),
@@ -62,14 +73,17 @@ module tb_i2c_top;
   localparam int CFG='h10, CCFG='h14, ACT='h18, STS='h1C, LVL='h20, TLVL='h24, THR='h28, TTHR='h2C, DMA='h30, PADR='h34, RAW='h40, IEN='h44, INJ='h48, IST='h4C,
     TRAW='h50, TIEN='h54, TINJ='h58, TIST='h5C, SRAW='h60, SIEN='h64, SINJ='h68, SIST='h6C, TMSCL='h80, TMSTA='h84, TMSTO='h88, TMSDA='h8C, TMHSC='h90, TMHSD='h94,
     TICK='h98, TOLOW='h9C, TOEXT='hA0, CMD='hB0, RESP='hB4, TX='hB8, RX='hBC, TTX='hC0, TRX='hC4, TCTL='hC8, TACK='hCC, TPEC='hD0, TWAKE='hD4, TALERT='hD8, TSTS='hDC,
-    TADDR='hE0, ARP='h100, UDID='h110, FINJ='h120;
+    TADDR='hE0, ARP='h100, UDID='h110, FINJ='h120,
+    SFRAW='h130, SFSTS='h134, SFKEY='h138, SFINJ='h13C, SFWDT='h140;
   localparam logic [31:0] C_HS=1<<14, C_PEC=1<<13, C_STOP=1<<12, C_10=1<<11, C_BLK=1<<15;
   bit apb_err_seen; semaphore apb_key = new(1);
   task automatic apb(input bit w, input int a, input logic [31:0] d, output logic [31:0] q);
     apb_key.get(1); @(posedge pclk); #0.5; psel = 1; pen = 0; pwr = w; pa = a[15:0]; pwd = d; pst = w ? wst : 4'h0;
+    begin logic [52:0] rq; rq = {pa, pwr, pst, pwd} ^ cx[52:0]; if (!rq[36]) rq[35:0] = 0; pcode = (P_ASIL != 0) ? (crc8(rq, 53) ^ cx[60:53]) : 8'h00; end
     @(posedge pclk); #0.5; pen = 1;
     do @(negedge pclk); while (!prdy);
-    q = prd; apb_err_seen = perr;
+    q = prd; apb_err_seen = perr; rc_err = prcode !== ((P_ASIL != 0) ? crc8({5'd0, pa, prd}, 48) : 8'h00);
+    if (!rc_exp) chk(!rc_err, $sformatf("code of the answer, address %0h", a));
     @(posedge pclk); #0.5; psel = 0; pen = 0; apb_key.put(1);
   endtask
   task automatic wr(input int a, input logic [31:0] d); logic [31:0] q; apb(1, a, d, q); endtask
@@ -215,9 +229,14 @@ module tb_i2c_top;
     set_tm(40, 30, 20, 20, 20, 40, 8, 6); wr(TICK, 100); wr(PADR, {18'd0, 6'd2, 2'd0, 6'd3});
     set_hs(12, 16, 3, 3, 16);
   endtask
+  // ---- alarms of the safety build that were seen; a test without a fault has none
+  logic [11:0] alm_seen = 0;
 `include "tb_i2c_regs.svh"
   task automatic setbits(input int a, input logic [31:0] m, input logic [31:0] v); logic [31:0] q; rd(a, q); wr(a, (q & ~m) | v); endtask
 `include "tb_i2c_tests.svh"
+`ifdef TB_ASIL
+`include "tb_i2c_sfty.svh"
+`endif
 `ifdef TB_DBG
 `include "tb_dbg.svh"
 `endif
@@ -232,8 +251,18 @@ module tb_i2c_top;
 `ifdef TB_VCD
     $dumpfile($sformatf("t%0d.vcd", tid)); $dumpvars(0, tb_i2c_top);
 `endif
-    reset_ip(); run_test(tid);
+    reset_ip();
+`ifdef TB_ASIL
+    if (tid >= 20) run_sfty(tid); else
+`endif
+    run_test(tid);
     eq(n_hv, 0, "no high value driven outside Ultra Fast-mode");
+`ifdef TB_ASIL
+    case (tid)      // causes that a test makes itself
+      13: alm_seen &= ~12'h601; 14: alm_seen &= (P_ASIL > 1) ? ~12'h661 : ~12'h601; 15: alm_seen &= ~12'h100; default: if (tid >= 20) alm_seen = 0;
+    endcase
+    eq(alm_seen, 0, "no safety alarm without a fault");
+`endif
     a_report();
     $display("%s test %0d %s: %0d checks, %0d errors", n_err ? "FAILED" : "PASSED", tid, tname, n_chk, n_err); $finish;
   end

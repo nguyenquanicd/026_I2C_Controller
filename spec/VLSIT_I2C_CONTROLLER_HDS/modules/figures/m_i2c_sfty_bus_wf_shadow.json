@@ -1,0 +1,52 @@
+{
+ "signal": [
+  [
+   "Clock",
+   {
+    "name": "i_clk_core",
+    "wave": "p....."
+   }
+  ],
+  [
+   "Register block",
+   {
+    "name": "register",
+    "wave": "=.=...",
+    "data": [
+     "0x05",
+     "0x04"
+    ]
+   }
+  ],
+  [
+   "Copy",
+   {
+    "name": "copy, inverted",
+    "wave": "=.....",
+    "data": [
+     "0xFA"
+    ]
+   }
+  ],
+  [
+   "Compare",
+   {
+    "name": "register flop",
+    "wave": "0..1.."
+   },
+   {
+    "name": "o_ev_shadow",
+    "wave": "0...1."
+   }
+  ]
+ ],
+ "head": {
+  "text": "MWF-01: a flipped register bit differs from its inverted copy"
+ },
+ "foot": {
+  "text": "The compare is split into two steps, DP-016."
+ },
+ "config": {
+  "hscale": 2
+ }
+}

@@ -27,6 +27,7 @@ This file is one part of the IP specification. The [TOP specification](../VLSIT_
 | MF-03 | Fixed SCL without sampling | `PARA_EN_UFM` = 1 and `speed` = 0x2 | REQ-FUNC-007 |
 | MF-04 | Loss detection in each released bit | Not in Ultra Fast-mode | REQ-FUNC-004 |
 | MF-05 | Extend time-out | `ext_ctrl` not 0 | REQ-ERR-001 |
+| MF-06 | Stop by the watchdog | `PARA_ASIL_TARGET` = 1 or 2 | REQ-SAFE-012 |
 
 ## 3. Functions
 
@@ -38,6 +39,7 @@ This file is one part of the IP specification. The [TOP specification](../VLSIT_
 | MFN-04 | Extend time-out | Sum above the limit | Both lines released, `o_bit_err` | 1 | REQ-ERR-001 |
 | MFN-05 | Recovery pulse | Pulse operation | One SCL pulse without a START | One SCL period | REQ-ERR-002 |
 | MFN-06 | Ultra Fast-mode bit | `speed` = 0x2 | SCL period from the two counters only | One SCL period | REQ-FUNC-007 |
+| MFN-07 | Stop | `i_sfty_stop` | Both lines released | 1 | REQ-SAFE-012 |
 
 Latency counts cycles of the clock domain of the function.
 
@@ -97,7 +99,8 @@ The port groups are listed in section 5.2.
     "LINE",
     "FLT",
     "CFG",
-    "TICK"
+    "TICK",
+    "SFTY"
   ],
   "blocks": [
     {
@@ -278,6 +281,17 @@ The port groups are listed in section 5.2.
         "TICK",
         "Microsecond tick"
       ]
+    },
+    {
+      "id": "SFTY",
+      "block": "tmr",
+      "side": "R",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "SFTY",
+        "Safety signals"
+      ]
     }
   ],
   "nets": [],
@@ -350,7 +364,7 @@ The port groups are listed in section 5.2.
       "name": "Times",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_cfg_*"
+      "signals": "in: i_cfg_speed, i_cfg_high, i_cfg_low, i_cfg_sta_su, i_cfg_sta_hd, i_cfg_buf, i_cfg_sto_su, i_cfg_dat_su, i_cfg_dat_hd, i_cfg_hs_high, i_cfg_hs_low, i_cfg_hs_dat_su, i_cfg_hs_dat_hd, i_cfg_hs_cond, i_cfg_ext_ctrl, i_cfg_low_max"
     },
     {
       "id": "TICK",
@@ -358,6 +372,13 @@ The port groups are listed in section 5.2.
       "category": "Port",
       "active": "Peer",
       "signals": "in: i_tick"
+    },
+    {
+      "id": "SFTY",
+      "name": "Safety signals",
+      "category": "Port",
+      "active": "Both",
+      "signals": "in: i_sfty_stop; out: o_scl_held"
     }
   ],
   "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn.",
@@ -412,8 +433,11 @@ The port groups are listed in section 5.2.
 | `i_cfg_hs_cond` | input | 10 | static | CLK-CORE | Workbook | Quasi-static settings | u_csr `o_i2c_tm_hs_sda_hs_cond` |
 | `i_cfg_ext_ctrl` | input | 16 | static | CLK-CORE | Workbook | Quasi-static settings | u_csr `o_i2c_to_ext_ext_ctrl` |
 | `i_cfg_low_max` | input | 16 | static | CLK-CORE | Workbook | Quasi-static settings | u_csr `o_i2c_to_low_low_max`, u_pad `i_cfg_low_max` |
+| `i_inj_ext` | input | 1 | level, until its done pulse | CLK-CORE | 0 | Injection: the next clock extension counts as too long | u_sfty_mon `o_inj` |
+| `i_sfty_stop` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Watchdog: end the running operation | u_sfty_mon `o_sfty_stop` |
+| `o_scl_held` | output | 1 | level | CLK-CORE | 0 | This engine holds SCL low and waits | u_sfty_mon `i_scl_held` |
 
-The table was made from the ports of the RTL file. Ports of one group have the function text of the group.
+The names, the directions and the number of the ports agree with the RTL file of 2026-12-26. Ports of one group have the function text of the group.
 
 ### 5.2 Interface groups and protocol
 
@@ -426,6 +450,7 @@ The table was made from the ports of the RTL file. Ports of one group have the f
 | FLT, Filtered lines | `i_scl_flt`, `i_sda_flt` | Peer | Level |
 | CFG, Times | `i_cfg_*` | Peer | Quasi-static |
 | TICK, Microsecond tick | `i_tick` | Peer | One-cycle pulse |
+| SFTY, Safety signals | `i_inj_ext`, `i_sfty_stop`, `o_scl_held` | Both | One-cycle pulse and two levels |
 
 - **Order of requests:** the next request may come while the last bit is still on the bus. If it is there before the low time ends, SCL has no gap.
 
@@ -930,6 +955,10 @@ Area and power estimate: about 70 flops, at the default parameters. Flops hold t
 - **Long low** ends at once when `low_max` = 0.
 - **SCL falls during a START hold time.** The engine goes on with the low phase.
 
+**Safety build:**
+
+- `i_sfty_stop` has the effect of `i_low_to`: both lines are released in the next cycle and no STOP is sent. It has no `o_bit_err` of its own, because the command engine gets the same pulse.
+
 ## 12. Verification notes
 
 | Item | Method | Check |
@@ -942,7 +971,7 @@ Area and power estimate: about 70 flops, at the default parameters. Flops hold t
 | MFN-06 | Simulation: TEST-007 | `speed` = 0x2: SCL period from the two counters only |
 | Corner cases of section 11 | Simulation, assertions | Each statement holds |
 
-The test IDs are in TOP section 15.2. No test has been run.
+The test IDs are in TOP section 15.2. The results are in `verification/docs/dv_spec.md`.
 
 ## 13. Open items
 

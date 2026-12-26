@@ -28,6 +28,7 @@ This file is one part of the IP specification. The [TOP specification](../VLSIT_
 | MF-04 | Checksum of received and sent messages | `t_pec` = 1 | REQ-FUNC-011 |
 | MF-05 | Address resolution by hardware | `PARA_ARP_HW` = 1 | REQ-FUNC-014 |
 | MF-06 | Handover from and to the detector | `PARA_EN_WAKE` = 1 | REQ-FUNC-010 |
+| MF-07 | Queue CRC and stop by the watchdog | `PARA_ASIL_TARGET` = 1 or 2 | REQ-SAFE-005, REQ-SAFE-012 |
 
 ## 3. Functions
 
@@ -41,6 +42,7 @@ This file is one part of the IP specification. The [TOP specification](../VLSIT_
 | MFN-06 | Address resolution by hardware | Address 0x61 | Flags and address updated | No added wait | REQ-FUNC-014 |
 | MFN-07 | Alert answer | Address 0x0C while `req` = 1 | Own address sent; line released after a win | One byte | REQ-FUNC-012 |
 | MFN-08 | Handover | `arm` = 1, or the detector holds SCL | Search moves between the two engines | 8 to arm, 6 to take over | REQ-FUNC-010 |
+| MFN-09 | Check a queue entry | Target transmit entry at the queue head | `o_ev_que_crc` for a wrong entry, which ends the read as the last byte | 1 | REQ-SAFE-005 |
 
 Latency counts cycles of the clock domain of the function.
 
@@ -53,7 +55,7 @@ Latency counts cycles of the clock domain of the function.
 | Address compare | function | Compares the address byte with all entries and special addresses and registers the match vector (DP-003). | Match vector (9), source (3) | `w_cmp_en` (Target engine); `w_wake_load`, `w_wake_data` (Wake-up handover); port group CFG; port group ACT | `w_match`, `w_ten_more` (Target engine) |
 | Target engine | function | State machine for address, data and acknowledge (section 7). | State (4), bit count (4) | `w_match`, `w_ten_more` (Address compare); `w_sda_lost`, `w_byte_end` (Byte data path); `w_arp_ack`, `w_arp_byte` (Address resolution); port group BUSE | `w_cmp_en` (Address compare); `w_shift`, `w_load_byte`, `w_sda_sel` (Byte data path); `w_arp_hit`, `w_byte_end` (Address resolution) |
 | Byte data path | function | Shift register for both directions, compare of sent bits, queue access, line requests, and the byte for the alert answer. | Shift register (8), line flops (3), alert flag | `w_shift`, `w_load_byte`, `w_sda_sel` (Target engine); `reg_crc` (Checksum and timer); port group TQ | `w_sda_lost`, `w_byte_end` (Target engine); `w_crc_bit`, `w_scl_hold` (Checksum and timer); port group LINE; port group TQ |
-| Wake-up handover | function | State machine that arms the detector and takes the frame over (section 7). It synchronizes the hold of the detector. | State (3), quiet counter (3), synchronizer (2) | port group WAKE | `w_wake_load`, `w_wake_data` (Address compare); port group WAKE; port group IDLE |
+| Wake-up handover | function | State machine that arms the detector and takes the frame over (section 7). The hold of the detector comes from its synchronizer in the top. | State (3), quiet counter (3) | port group WAKE | `w_wake_load`, `w_wake_data` (Address compare); port group WAKE; port group IDLE |
 | Address resolution | function | State machine that runs the ARP commands (section 7). It is absent with `PARA_ARP_HW` = 0. | State (3), byte index (5), new address (7) | `w_arp_hit`, `w_byte_end` (Target engine); `w_crc_ok` (Checksum and timer) | `w_arp_ack`, `w_arp_byte` (Target engine); port group ARPL |
 | Checksum and timer | function | CRC-8 over the message, byte count, extend sum and events. | CRC (8), byte count (9), sum (16), event flops (14) | `w_crc_bit`, `w_scl_hold` (Byte data path); port group TICK | `reg_crc` (Byte data path); `w_crc_ok` (Address resolution); port group EVT |
 
@@ -104,7 +106,8 @@ The port groups are listed in section 5.2.
     "TICK",
     "WAKE",
     "IDLE",
-    "ARPL"
+    "ARPL",
+    "SFTY"
   ],
   "blocks": [
     {
@@ -159,7 +162,7 @@ The port groups are listed in section 5.2.
       "row": 1,
       "col": 0,
       "row_name": "Wake-up handover (function)",
-      "function": "State machine that arms the detector and takes the frame over (section 7). It synchronizes the hold of the detector.",
+      "function": "State machine that arms the detector and takes the frame over (section 7). The hold of the detector comes from its synchronizer in the top.",
       "source": "Section 4.1",
       "block_type": "function"
     },
@@ -341,10 +344,21 @@ The port groups are listed in section 5.2.
       "block": "arp",
       "side": "B",
       "dir": "out",
-      "pos": 0,
+      "pos": -60,
       "text": [
         "ARPL",
         "Register load"
+      ]
+    },
+    {
+      "id": "SFTY",
+      "block": "arp",
+      "side": "B",
+      "dir": "in",
+      "pos": 60,
+      "text": [
+        "SFTY",
+        "Safety signals"
       ]
     }
   ],
@@ -404,7 +418,7 @@ The port groups are listed in section 5.2.
       "name": "Actions",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_act_*, i_inj_pec"
+      "signals": "in: i_act_go, i_act_ack_val, i_act_arm, i_act_alert, i_inj_pec"
     },
     {
       "id": "BUSE",
@@ -461,6 +475,13 @@ The port groups are listed in section 5.2.
       "category": "Port",
       "active": "This module",
       "signals": "out: o_arp_load"
+    },
+    {
+      "id": "SFTY",
+      "name": "Safety signals",
+      "category": "Port",
+      "active": "Both",
+      "signals": "in: i_t_tx_code, i_que_clr, i_sfty_stop; out: o_t_rx_code, o_ev_que_crc, o_scl_held, o_que_wait"
     }
   ],
   "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn.",
@@ -490,6 +511,7 @@ The port groups are listed in section 5.2.
 | `i_act_ack_val` | input | 1 | level, until its done pulse | CLK-CORE | 1 | Requests of software. Each level stays 1 until its done pulse | u_csr `o_i2c_t_ack_ack_val` |
 | `i_act_arm` | input | 1 | level, until its done pulse | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `o_i2c_t_wake_arm` |
 | `i_act_alert` | input | 1 | level, until its done pulse | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `o_i2c_t_alert_req` |
+| `i_inj_ext` | input | 1 | level, until its done pulse | CLK-CORE | 0 | Injection: the next clock extension counts as too long | u_sfty_mon `o_inj` |
 | `i_inj_pec` | input | 1 | level, until its done pulse | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `o_i2c_inj_inj_pec`, u_ctrl_cmd `i_inj_pec` |
 | `o_done_go` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `i_hw_we_i2c_t_ack_go` |
 | `o_done_arm` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `i_hw_we_i2c_t_wake_arm` |
@@ -525,8 +547,8 @@ The port groups are listed in section 5.2.
 | `i_low_to` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | SCL was low for longer than the limit | u_pad `o_low_to` |
 | `i_tick` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | One microsecond has passed | u_pad `o_tick` |
 | `o_wake_arm` | output | 1 | level | CLK-CORE | 0 | 1 = the detector searches | u_tgt_wake `i_wake_arm` |
-| `i_wake_hold` | input | 1 | level | CLK-SCL | 0 | An own address was found | u_tgt_wake `o_wake_hold` |
-| `i_wake_byte` | input | 8 | data, stable while wake_hold = 1 | CLK-SCL | Not reset | Received address byte | u_tgt_wake `o_wake_byte` |
+| `i_wake_hold` | input | 1 | level | CLK-CORE | 0 | An own address was found | u_sync_hold; in a safety build u_sfty_mon `o_wake_hold` |
+| `i_wake_byte` | input | 8 | data, stable while wake_hold = 1 | CLK-SCL; in a safety build CLK-CORE | Not reset | Received address byte | u_tgt_wake `o_wake_byte`; in a safety build u_sfty_mon `o_wake_byte` |
 | `i_ctrl_active` | input | 1 | level | CLK-CORE | 0 | Wake-up detector | u_host `i_ctrl_active`, u_ctrl_cmd `o_ctrl_active` |
 | `o_clk_core_idle` | output | 1 | level | CLK-CORE | 0 | 1 = the core clock may stop | Parent port |
 | `i_cfg_run` | input | 1 | level | CLK-CORE | 0 | Settings | u_host `o_tgt_run` |
@@ -557,8 +579,15 @@ The port groups are listed in section 5.2.
 | `i_cfg_av` | input | 1 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_arp_av` |
 | `i_cfg_ar` | input | 1 | static | CLK-CORE | Workbook | Settings | u_csr `o_i2c_arp_ar` |
 | `i_cfg_udid` | input | 128 | static | CLK-CORE | Workbook | Settings | `w_udid` in the top |
+| `i_t_tx_code` | input | 8 | data, valid with t_tx_valid | CLK-CORE | 0 | Queue CRC | u_host `o_t_tx_code` |
+| `o_t_rx_code` | output | 8 | data, valid with t_rx_valid | CLK-CORE | 0 | Queue CRC | u_host `i_t_rx_code` |
+| `i_que_clr` | input | 2 | pulse, 1 cycle each | CLK-CORE | 0 | Sets the sequence count to 0 | u_host `o_que_clr` |
+| `o_ev_que_crc` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Wrong CRC of a target transmit entry | u_sfty_mon `i_ev` |
+| `i_sfty_stop` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Watchdog: end the running operation | u_sfty_mon `o_sfty_stop` |
+| `o_scl_held` | output | 1 | level | CLK-CORE | 0 | This engine holds SCL low; it waits for a queue | u_sfty_mon |
+| `o_que_wait` | output | 1 | level | CLK-CORE | 0 | This engine holds SCL low; it waits for a queue | u_sfty_mon |
 
-The table was made from the ports of the RTL file. Ports of one group have the function text of the group.
+The names, the directions and the number of the ports agree with the RTL file of 2026-12-26. Ports of one group have the function text of the group.
 
 ### 5.2 Interface groups and protocol
 
@@ -574,6 +603,7 @@ The table was made from the ports of the RTL file. Ports of one group have the f
 | WAKE, Detector | `o_wake_arm`, `i_wake_hold`, `i_wake_byte` | This module | Level; the byte is stable while the hold is 1 |
 | IDLE, Clock idle | `o_clk_core_idle` | This module | Level, TOP section 7.4 |
 | ARPL, Register load | `o_arp_load` | This module | One-cycle load, repeated once if software writes at the same time |
+| SFTY, Safety signals | `i_t_tx_code`, `o_t_rx_code`, `i_que_clr`, `o_ev_que_crc`, `i_sfty_stop`, `i_inj_ext`, `o_scl_held`, `o_que_wait` | Both | Codes are valid with their word; the other signals are pulses or levels |
 
 - **Bus events while armed:** in the state ENUM_ST_HND_ON the target engine ignores `i_ev_start`, because the detector owns the search.
 
@@ -1220,9 +1250,9 @@ Moves the address search between the core clock and the wake-up detector without
 |---|---|---|---|
 | ENUM_ST_HND_OFF | The core clock engine searches for addresses | `o_wake_arm` = 0 | ARM: `w_arm_req && !i_bus_busy` |
 | ENUM_ST_HND_ARM | Arms the detector and checks that no START came at the same time | `o_wake_arm` = 1 | OFF: `i_bus_busy \|\| !w_arm_req`<br>ON: `w_quiet_done` |
-| ENUM_ST_HND_ON | The detector searches; the core clock may stop | `o_clk_core_idle` = 1; the target engine ignores the bus | TAKE: `w_wake_hold_sync`<br>OFF: `!w_arm_req && !w_wake_hold_sync` |
+| ENUM_ST_HND_ON | The detector searches; the core clock may stop | `o_clk_core_idle` = 1; the target engine ignores the bus | TAKE: `i_wake_hold`<br>OFF: `!w_arm_req && !i_wake_hold` |
 | ENUM_ST_HND_TAKE | Loads the address byte into the target engine | Target engine holds SCL low; event `t_wake` | REL: `w_tgt_hold` |
-| ENUM_ST_HND_REL | Disarms the detector, which releases its own hold | `o_wake_arm` = 0 | OFF: `!w_wake_hold_sync` |
+| ENUM_ST_HND_REL | Disarms the detector, which releases its own hold | `o_wake_arm` = 0 | OFF: `!i_wake_hold` |
 
 ![FSM state diagram: Wake-up handover](figures/i2c_fsm_hnd.svg)
 
@@ -1352,11 +1382,11 @@ Moves the address search between the core clock and the wake-up detector without
     },
     {
       "label": "address found",
-      "expression": "w_wake_hold_sync"
+      "expression": "i_wake_hold"
     },
     {
       "label": "disarm",
-      "expression": "!w_arm_req && !w_wake_hold_sync"
+      "expression": "!w_arm_req && !i_wake_hold"
     },
     {
       "label": "hold taken over",
@@ -1364,7 +1394,7 @@ Moves the address search between the core clock and the wake-up detector without
     },
     {
       "label": "detector off",
-      "expression": "!w_wake_hold_sync"
+      "expression": "!i_wake_hold"
     }
   ],
   "layout": {
@@ -1627,6 +1657,12 @@ Area and power estimate: about 170 flops, and about 60 flops and 400 gates more 
 - **Address types.** With `PARA_ARP_HW` = 1, types 0 and 1 keep the address over a reset command and types 2 and 3 lose it. Type 0 refuses another address while `av` = 1.
 - **Collision at address 0x61** empties the target transmit queue.
 
+**Safety build:**
+
+- A target transmit entry with a wrong CRC is handled like a parity error (TOP ERR-012), and the event is given.
+- `i_sfty_stop` acts like `i_low_to`: the lines are released and the receive queue gets the STOP entry 0x7.
+- In a safety build the wake-up byte comes from flops of CLK-CORE, so that both copies of the lockstep see the same value (TOP DEC-029).
+
 ## 12. Verification notes
 
 | Item | Method | Check |
@@ -1641,7 +1677,7 @@ Area and power estimate: about 170 flops, and about 60 flops and 400 gates more 
 | MFN-08 | Simulation: TEST-010 | `arm` = 1, or the detector holds SCL: search moves between the two engines |
 | Corner cases of section 11 | Simulation, assertions | Each statement holds |
 
-The test IDs are in TOP section 15.2. No test has been run.
+The test IDs are in TOP section 15.2. The results are in `verification/docs/dv_spec.md`.
 
 ## 13. Open items
 

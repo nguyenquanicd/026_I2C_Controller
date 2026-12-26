@@ -4,11 +4,12 @@
  * AI Flow      : VLSIT RTL Generator AI Automation Flow
  * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_RTL_Generator_AI_Model
  * Date         : 2026-12-24
- * Description  : I2C 2.0 pad stage (spec M06): input synchronizers, digital spike filter, START and
- *                STOP detection, bus busy, 1 us tick, SCL low time-out, merge of the line requests
- *                of both roles and all pad control flops. Library cells are instantiated only
- *                behind the flops of the two output enables and in the detector clocks.
- *                Specification: VLSIT_I2C_CONTROLLER_HDS, sections 6.5, 7.2 and 10.3.
+ * Description  : I2C 2.0 pad stage (spec M06): digital spike filter of the synchronized pins, START
+ *                and STOP detection, bus busy, 1 us tick, SCL low time-out, merge of the line
+ *                requests of both roles and all pad control flops. The synchronizers, the cells
+ *                behind the two output enables and the detector clocks are in the top. In a safety
+ *                build the safe state releases all lines. Specification: VLSIT_I2C_CONTROLLER_HDS,
+ *                sections 6.5, 7.2 and 10.3.
  */
 `timescale 1ns/1ps
 
@@ -21,10 +22,10 @@ module m_i2c_pad #(
   // Parameter values: 0 or 1; default is 1.
   // Parameter unit: none
   parameter logic [31:0] PARA_EN_UFM = 1,
-  // Parameter Description: wake-up detector present; 0 removes its clock cells.
-  // Parameter values: 0 or 1; default is 1.
+  // Parameter Description: safety build; 1 and 2 use the safe state and the injection lock.
+  // Parameter values: 0 (none), 1 (ASIL B) or 2 (ASIL D); default is 0.
   // Parameter unit: none
-  parameter logic [31:0] PARA_EN_WAKE = 1,
+  parameter logic [31:0] PARA_ASIL_TARGET = 0,
   localparam logic [31:0] LPARA_TICK_LOAD = 32'd9
 ) (
   // Core clock and reset
@@ -44,8 +45,6 @@ module m_i2c_pad #(
   input  wire         i_tgt_hs,
   input  wire         i_alert_req,
 
-  // Hold of the wake-up detector: 1 pulls SCL low
-  input  wire         i_wake_scl_low,
 
   // Filtered lines, bus events and time events
   output logic        o_scl_flt,
@@ -76,26 +75,28 @@ module m_i2c_pad #(
   input  wire  [7:0]  i_cfg_idle,
   input  wire         i_inj_scl,
 
-  // Pads
-  input  wire         i_pad_scl,
-  input  wire         i_pad_sda,
-  input  wire         i_pad_alert_n,
+  // Safety build: release of all lines, and the lock of the injections of i2c_inj
+  input  wire         i_safe_state,
+  input  wire         i_inj_open,
+
+  // Pins behind their synchronizers, which are in the top
+  input  wire         i_scl_sync,
+  input  wire         i_sda_sync,
+  input  wire         i_alert_n_sync,
+
+  // Pads. The two output enables go through library cells in the top
   output logic        o_pad_scl,
-  output logic        o_pad_scl_oe,
+  output logic        o_scl_oe,
   output logic        o_pad_scl_cs_en,
   output logic        o_pad_sda,
-  output logic        o_pad_sda_oe,
+  output logic        o_sda_oe,
   output logic [1:0]  o_pad_drv_sel,
   output logic [1:0]  o_pad_flt_sel,
   output logic        o_pad_alert_oe,
 
-  // Clocks of the wake-up detector
-  output logic        o_clk_scl,
-  output logic        o_clk_sda_n,
-
-  // Scan
+  // Scan: the enables of the pads are off in scan mode
   input  wire         i_dft_scan_mode,
-  input  wire         i_clk_dft_scan
+  output logic        o_scan_off
 );
 
   // Bus modes of i2c_config.speed. The value 3 acts as SM.
@@ -106,10 +107,9 @@ module m_i2c_pad #(
   } speed_type_def;
 
   // Internal signal declarations
-  logic w_scl_sync;
-  logic w_sda_sync;
-  logic w_alert_n_sync;
   speed_type_def w_speed;
+  logic w_inj_scl;
+  logic w_release;
   logic w_role_on;
   logic reg_role_on;
   logic w_ufm_on;
@@ -169,20 +169,22 @@ module m_i2c_pad #(
   logic [1:0] w_drv_sel;
   logic [1:0] w_flt_sel;
   logic reg_pad_alert_oe;
-  logic w_scan_off;
-  logic w_scl_oe_or;
 
   // Mode decode. The pads are driven only while a role is on and the loopback is off. In Ultra
   // Fast-mode only the controller drives the lines.
   assign w_speed   = speed_type_def'(i_cfg_speed);
   assign w_role_on = i_cfg_ctrl_en | i_cfg_tgt_en;
-  assign w_drv_on  = w_role_on & ~i_cfg_loop_en;
+  assign w_drv_on  = w_role_on & ~i_cfg_loop_en & ~w_release;
   assign w_ufm_on  = (PARA_EN_UFM != '0) & (w_speed == ENUM_SPEED_UFM) & i_cfg_ctrl_en;
   assign w_hs_on   = (PARA_EN_HS != '0) & (i_ctrl_hs | i_tgt_hs);
 
+  // Safety build: the safe state wins over every request, and the injection needs the open lock.
+  assign w_release = (PARA_ASIL_TARGET != '0) & i_safe_state;
+  assign w_inj_scl = i_inj_scl & ((PARA_ASIL_TARGET == '0) | i_inj_open);
+
   // Filter input: the synchronized pins, or the merged requests in loopback.
-  assign w_scl_in  = i_cfg_loop_en ? reg_loop_scl : w_scl_sync;
-  assign w_sda_in  = i_cfg_loop_en ? reg_loop_sda : w_sda_sync;
+  assign w_scl_in  = i_cfg_loop_en ? reg_loop_scl : i_scl_sync;
+  assign w_sda_in  = i_cfg_loop_en ? reg_loop_sda : i_sda_sync;
   assign w_flt_len = w_hs_on ? i_cfg_hs_flt : i_cfg_fs_flt;
 
   // A filter that is off passes the synchronized line without a flop, so it adds no cycle.
@@ -197,7 +199,7 @@ module m_i2c_pad #(
 
   // Low time-out: the tick after low_max complete ticks, so the error is always on the long side.
   // The injected fault makes the timer run as if SCL stayed low.
-  assign w_scl_low    = (~w_scl_flt | i_inj_scl) & ~w_ufm_on;
+  assign w_scl_low    = (~w_scl_flt | w_inj_scl) & ~w_ufm_on;
   assign w_low_to_nxt = reg_tick & w_scl_low & reg_low_hit & ~reg_low_done;
 
   // Wired-AND of the requests of both roles.
@@ -436,58 +438,6 @@ module m_i2c_pad #(
     end
   end
 
-  // Synchronizers of the asynchronous pins, reset to the idle level 1 (CDC-002).
-  m_vlsit_afifo_cell_sync #(
-    .PARA_AFIFO_CELL_RST_VAL (1)
-  ) u_sync_scl (
-    .i_clk_dst   (i_clk_core),
-    .i_rst_n_dst (i_rst_n_core),
-    .i_d         (i_pad_scl),
-    .o_q         (w_scl_sync)
-  );
-
-  m_vlsit_afifo_cell_sync #(
-    .PARA_AFIFO_CELL_RST_VAL (1)
-  ) u_sync_sda (
-    .i_clk_dst   (i_clk_core),
-    .i_rst_n_dst (i_rst_n_core),
-    .i_d         (i_pad_sda),
-    .o_q         (w_sda_sync)
-  );
-
-  m_vlsit_afifo_cell_sync #(
-    .PARA_AFIFO_CELL_RST_VAL (1)
-  ) u_sync_alert (
-    .i_clk_dst   (i_clk_core),
-    .i_rst_n_dst (i_rst_n_core),
-    .i_d         (i_pad_alert_n),
-    .o_q         (w_alert_n_sync)
-  );
-
-  // Output enables: library cells keep the path from the flop, or from the hold of the wake-up
-  // detector, free of glitches. Scan mode turns both enables off.
-  assign w_scan_off = ~i_dft_scan_mode;
-
-  VLSIT_CELL_OR2  u_dont_touch_scl_hold (.A (reg_pad_scl_oe), .B (i_wake_scl_low), .Z (w_scl_oe_or));
-  VLSIT_CELL_AND2 u_dont_touch_scl_oe (.A (w_scl_oe_or), .B (w_scan_off), .Z (o_pad_scl_oe));
-  VLSIT_CELL_AND2 u_dont_touch_sda_oe (.A (reg_pad_sda_oe), .B (w_scan_off), .Z (o_pad_sda_oe));
-
-  // Clocks of the wake-up detector: the pins, or the scan clock in scan mode.
-  if (PARA_EN_WAKE != '0) begin : gen_wake_clk
-    logic w_clk_sda_inv;
-    m_vlsit_clk_inv u_clk_inv_sda (.i_clk_in (i_pad_sda), .o_clk_n (w_clk_sda_inv));
-    VLSIT_CELL_CKMUX2 u_dont_touch_clk_scl (
-      .I0 (i_pad_scl), .I1 (i_clk_dft_scan), .S (i_dft_scan_mode), .Z (o_clk_scl)
-    );
-    VLSIT_CELL_CKMUX2 u_dont_touch_clk_sda (
-      .I0 (w_clk_sda_inv), .I1 (i_clk_dft_scan), .S (i_dft_scan_mode), .Z (o_clk_sda_n)
-    );
-  end else begin : gen_no_wake_clk
-    // Without the detector its clocks do not exist.
-    assign o_clk_scl   = 1'b0;
-    assign o_clk_sda_n = 1'b0;
-  end
-
   // Output mapping.
   assign o_scl_flt       = w_scl_flt;
   assign o_sda_flt       = w_sda_flt;
@@ -498,7 +448,10 @@ module m_i2c_pad #(
   assign o_bus_busy      = reg_bus_busy | reg_free_wait;
   assign o_low_to        = reg_low_to;
   assign o_tick          = reg_tick;
-  assign o_sts_pad       = {w_scl_flt, w_sda_flt, w_alert_n_sync, reg_bus_busy};
+  assign o_sts_pad       = {w_scl_flt, w_sda_flt, i_alert_n_sync, reg_bus_busy};
+  assign o_scl_oe        = reg_pad_scl_oe;
+  assign o_sda_oe        = reg_pad_sda_oe;
+  assign o_scan_off      = ~i_dft_scan_mode;
   assign o_pad_scl       = reg_pad_scl;
   assign o_pad_sda       = reg_pad_sda;
   assign o_pad_scl_cs_en = reg_pad_cs_en;

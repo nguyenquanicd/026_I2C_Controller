@@ -1,0 +1,81 @@
+{
+ "signal": [
+  [
+   "Engine",
+   {
+    "name": "command engine",
+    "wave": "=...==.....",
+    "data": [
+     "WRITE",
+     "RESP",
+     "HALT"
+    ]
+   }
+  ],
+  [
+   "Watchdog",
+   {
+    "name": "time",
+    "wave": "===.....=..",
+    "data": [
+     "1 ms",
+     "...",
+     "limit",
+     "0 ms"
+    ]
+   },
+   {
+    "name": "w_sfty_stop",
+    "wave": "0..10......"
+   }
+  ],
+  [
+   "Response",
+   {
+    "name": "err",
+    "wave": "x...=x.....",
+    "data": [
+     "0xC"
+    ]
+   }
+  ],
+  [
+   "Alarm",
+   {
+    "name": "alm_wdt",
+    "wave": "0...1...0.."
+   },
+   {
+    "name": "o_safety_alarm_p",
+    "wave": "0.....1..0."
+   },
+   {
+    "name": "o_safety_alarm_n",
+    "wave": "1.....0..1."
+   }
+  ],
+  [
+   "Pads",
+   {
+    "name": "o_pad_scl_oe",
+    "wave": "1....0....."
+   }
+  ],
+  [
+   "Status",
+   {
+    "name": "safe_state",
+    "wave": "0....1...0."
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-037: the command watchdog ends a command that does not finish"
+ },
+ "foot": {
+  "text": "Cells are not to scale: the wait is up to 40 ms, the reaction a few core cycles."
+ },
+ "config": {
+  "hscale": 2
+ }
+}

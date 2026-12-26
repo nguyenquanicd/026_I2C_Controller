@@ -1,0 +1,59 @@
+{
+ "signal": [
+  [
+   "Clock",
+   {
+    "name": "i_clk_core",
+    "wave": "p........."
+   }
+  ],
+  [
+   "Request",
+   {
+    "name": "i_req_sda_low",
+    "wave": "01....0..."
+   }
+  ],
+  [
+   "Cell",
+   {
+    "name": "i_pad_sda_oe",
+    "wave": "01....0..."
+   }
+  ],
+  [
+   "Line",
+   {
+    "name": "i_sda_flt",
+    "wave": "1........."
+   }
+  ],
+  [
+   "Monitor",
+   {
+    "name": "seen low",
+    "wave": "0........."
+   },
+   {
+    "name": "pad event",
+    "wave": "0......10."
+   }
+  ],
+  [
+   "Alarm",
+   {
+    "name": "alm_pad",
+    "wave": "0.......1."
+   }
+  ]
+ ],
+ "head": {
+  "text": "MWF-01: a line that is driven low is never read low"
+ },
+ "foot": {
+  "text": "SDA is driven low for a whole bit, but the filtered line stays 1. The event comes when the drive ends."
+ },
+ "config": {
+  "hscale": 2
+ }
+}

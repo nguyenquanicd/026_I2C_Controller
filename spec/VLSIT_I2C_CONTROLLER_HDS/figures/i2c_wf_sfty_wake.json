@@ -1,0 +1,79 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "frame",
+    "wave": "===......",
+    "data": [
+     "free",
+     "address",
+     "wait"
+    ]
+   },
+   {
+    "name": "SCL held low",
+    "wave": "0.1......"
+   }
+  ],
+  [
+   "Detectors",
+   {
+    "name": "hold, first",
+    "wave": "0........"
+   },
+   {
+    "name": "hold, second",
+    "wave": "0.1......"
+   }
+  ],
+  [
+   "Core",
+   {
+    "name": "o_wake_req",
+    "wave": "0.1......"
+   },
+   {
+    "name": "core clock",
+    "wave": "=...=....",
+    "data": [
+     "off",
+     "on"
+    ]
+   },
+   {
+    "name": "compare",
+    "wave": "=....==..",
+    "data": [
+     "none",
+     "differ",
+     "none"
+    ]
+   }
+  ],
+  [
+   "Alarm",
+   {
+    "name": "alm_wake",
+    "wave": "0.....1.."
+   },
+   {
+    "name": "o_safety_alarm_p",
+    "wave": "0.......1"
+   },
+   {
+    "name": "o_safety_alarm_n",
+    "wave": "1.......0"
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-043: corner: only one detector finds the address"
+ },
+ "foot": {
+  "text": "Either detector holds SCL and asks for the clock, so the wake-up is not lost. The compare starts when the clock runs."
+ },
+ "config": {
+  "hscale": 2
+ }
+}

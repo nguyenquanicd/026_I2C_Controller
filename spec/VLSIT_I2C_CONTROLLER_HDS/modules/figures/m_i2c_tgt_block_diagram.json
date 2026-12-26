@@ -38,7 +38,8 @@
     "TICK",
     "WAKE",
     "IDLE",
-    "ARPL"
+    "ARPL",
+    "SFTY"
   ],
   "blocks": [
     {
@@ -93,7 +94,7 @@
       "row": 1,
       "col": 0,
       "row_name": "Wake-up handover (function)",
-      "function": "State machine that arms the detector and takes the frame over (section 7). It synchronizes the hold of the detector.",
+      "function": "State machine that arms the detector and takes the frame over (section 7). The hold of the detector comes from its synchronizer in the top.",
       "source": "Section 4.1",
       "block_type": "function"
     },
@@ -275,10 +276,21 @@
       "block": "arp",
       "side": "B",
       "dir": "out",
-      "pos": 0,
+      "pos": -60,
       "text": [
         "ARPL",
         "Register load"
+      ]
+    },
+    {
+      "id": "SFTY",
+      "block": "arp",
+      "side": "B",
+      "dir": "in",
+      "pos": 60,
+      "text": [
+        "SFTY",
+        "Safety signals"
       ]
     }
   ],
@@ -338,7 +350,7 @@
       "name": "Actions",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_act_*, i_inj_pec"
+      "signals": "in: i_act_go, i_act_ack_val, i_act_arm, i_act_alert, i_inj_pec"
     },
     {
       "id": "BUSE",
@@ -395,6 +407,13 @@
       "category": "Port",
       "active": "This module",
       "signals": "out: o_arp_load"
+    },
+    {
+      "id": "SFTY",
+      "name": "Safety signals",
+      "category": "Port",
+      "active": "Both",
+      "signals": "in: i_t_tx_code, i_que_clr, i_sfty_stop; out: o_t_rx_code, o_ev_que_crc, o_scl_held, o_que_wait"
     }
   ],
   "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn.",

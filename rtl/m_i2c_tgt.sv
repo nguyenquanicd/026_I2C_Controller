@@ -4,11 +4,11 @@
  * AI Flow      : VLSIT RTL Generator AI Automation Flow
  * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_RTL_Generator_AI_Model
  * Date         : 2026-12-24
- * Description  : I2C 2.0 pad stage (spec M06): input synchronizers, digital spike filter, START and
  * Description  : I2C 2.0 target engine (spec M04): finds own addresses, receives and sends bytes,
  *                holds SCL low while software or a queue is not ready, runs the checksum, the alert
  *                answer, the handover with the wake-up detector and, with PARA_ARP_HW = 1, the
- *                SMBus address resolution.
+ *                SMBus address resolution. A safety build checks the CRC of the bytes to send,
+ *                makes the CRC of the received entries, and lets the watchdog end a frame (MF-07).
  *                Specification: VLSIT_I2C_CONTROLLER_HDS, section 10.1, FSM Target engine, Address
  *                resolution engine and Wake-up handover.
  */
@@ -31,6 +31,16 @@ module m_i2c_tgt #(
   // Parameter values: 1 to 4; default is 4.
   // Parameter unit: entry
   parameter logic [31:0] PARA_TGT_ADDR_NUM = 4,
+  // Parameter Description: safety build; 1 and 2 add the queue CRC and the stop by the watchdog.
+  // Parameter values: 0 (none), 1 (ASIL B) or 2 (ASIL D); default is 0.
+  // Parameter unit: none
+  parameter logic [31:0] PARA_ASIL_TARGET = 0,
+  // Queue CRC as XOR trees: x^8 + x^2 + x + 1, start 0xFF, over 43 bits, most significant first.
+  localparam logic [7:0][42:0] LPARA_QCRC_MASK = {43'h4C66856A8E0, 43'h263342B5470,
+                                                  43'h5319A15AA38, 43'h298CD0AD51C,
+                                                  43'h14C66856A8E, 43'h4A63342B547,
+                                                  43'h29571F7F243, 43'h18CD0AD51C1},
+  localparam logic [7:0] LPARA_QCRC_INIT = 8'hCF,
   localparam logic [31:0] LPARA_CRC_POLY = 32'h07,
   localparam logic [31:0] LPARA_UDID_LEN = 32'h11,
   localparam logic [31:0] LPARA_HOST_NTF_LEN = 32'd3,
@@ -51,6 +61,19 @@ module m_i2c_tgt #(
   output logic                              o_t_rx_valid,
   output logic [14:0]                       o_t_rx_data,
   input  wire                               i_t_rx_ready,
+
+  // Safety build: CRC of each queue entry, valid with the entry, and the clears of the entry
+  // counts in the order transmit and receive queue
+  input  wire  [7:0]                        i_t_tx_code,
+  output logic [7:0]                        o_t_rx_code,
+  input  wire  [1:0]                        i_que_clr,
+  output logic                              o_ev_que_crc,
+
+  // Safety build: stop by the watchdog, and levels for the watchdog
+  input  wire                               i_sfty_stop,
+  output logic                              o_scl_held,
+  input  wire                               i_inj_ext,
+  output logic                              o_que_wait,
 
   // Requests of software. Each level stays 1 until its done pulse
   input  wire                               i_act_go,
@@ -102,7 +125,7 @@ module m_i2c_tgt #(
   input  wire                               i_low_to,
   input  wire                               i_tick,
 
-  // Wake-up detector
+  // Wake-up detector. The hold is synchronous to the core clock, and the byte is stable with it.
   output logic                              o_wake_arm,
   input  wire                               i_wake_hold,
   input  wire  [7:0]                        i_wake_byte,
@@ -283,6 +306,10 @@ module m_i2c_tgt #(
 
   logic reg_send_crc;
   logic reg_tx_end;
+  logic w_t_tx_vld;
+  logic w_t_tx_err;
+  logic w_sfty_stop;
+  logic w_inj_ext;
   logic w_tx_que;
   logic w_tx_avail;
   logic w_tx_load;
@@ -340,6 +367,77 @@ module m_i2c_tgt #(
     f_crc_step = {i_crc[6:0], 1'b0} ^ ({8{i_crc[7] ^ i_bit}} & LPARA_CRC_POLY[7:0]);
   endfunction
 
+  // CRC of a queue entry: queue number, sequence count and the entry, extended with zeros.
+  function automatic logic [7:0] f_que_crc(
+    input logic [2:0]  i_id,
+    input logic [7:0]  i_cnt,
+    input logic [31:0] i_word
+  );
+    for (int unsigned i = 0; i < 8; i++)
+      f_que_crc[i] = (^({i_id, i_cnt, i_word} & LPARA_QCRC_MASK[i])) ^ LPARA_QCRC_INIT[i];
+  endfunction
+
+  // Queue entries of a safety build. A byte to send is seen by the engine only after the registered
+  // result of its CRC check; a wrong entry is handled like an entry with a parity error.
+  if (PARA_ASIL_TARGET != '0) begin : gen_crc
+    logic [7:0] reg_tx_cnt;
+    logic [7:0] reg_rx_cnt;
+    logic reg_ent_chk;
+    logic reg_ent_bad;
+    logic w_bad_ev;
+    logic reg_bad_dly;
+    logic reg_ev_crc;
+
+    // Entry with a finished check, and one event for each wrong entry.
+    assign w_t_tx_vld = i_t_tx_valid & reg_ent_chk;
+    assign w_t_tx_err = i_t_tx_perr | reg_ent_bad;
+    assign w_bad_ev   = w_t_tx_vld & reg_ent_bad;
+
+    // Check of the entry at the queue output, the sequence counts of the engine side, and the
+    // event. A clear of a queue sets its count to 0.
+    always_ff @(posedge i_clk_core, negedge i_rst_n_core) begin : p_ff_code_chk
+      if (!i_rst_n_core) begin
+        reg_tx_cnt  <= '0;
+        reg_rx_cnt  <= '0;
+        reg_ent_chk <= 1'b0;
+        reg_ent_bad <= 1'b0;
+        reg_bad_dly <= 1'b0;
+        reg_ev_crc  <= 1'b0;
+      end else begin
+        reg_tx_cnt  <= i_que_clr[0] ? '0 :
+                                      ((i_t_tx_valid & o_t_tx_ready) ? (reg_tx_cnt + 1'b1) : reg_tx_cnt);
+        reg_rx_cnt  <= i_que_clr[1] ? '0 :
+                                      ((o_t_rx_valid & i_t_rx_ready) ? (reg_rx_cnt + 1'b1) : reg_rx_cnt);
+        reg_ent_chk <= i_t_tx_valid;
+        reg_ent_bad <= (i_t_tx_code != f_que_crc(3'd4, reg_tx_cnt, {23'd0, i_t_tx_data}));
+        reg_bad_dly <= w_bad_ev;
+        reg_ev_crc  <= w_bad_ev & ~reg_bad_dly;
+      end
+    end
+
+    // Code of a received entry, event, stop, and the levels for the watchdog. The engine waits for
+    // software only while it holds SCL.
+    assign o_t_rx_code  = f_que_crc(3'd5, reg_rx_cnt, {17'd0, o_t_rx_data});
+    assign o_ev_que_crc = reg_ev_crc;
+    assign w_sfty_stop  = i_sfty_stop;
+    assign w_inj_ext    = i_inj_ext;
+    assign o_scl_held   = reg_hold;
+    assign o_que_wait   = reg_hold & (w_tx_wait | w_full | w_hs_wait);
+  end else begin : gen_no_crc
+    logic w_unused_crc;
+
+    // Without the safety build the entries are used as they come and the ports have no use.
+    assign w_unused_crc = ^{i_t_tx_code, i_que_clr, i_sfty_stop, i_inj_ext};
+    assign w_t_tx_vld   = i_t_tx_valid;
+    assign w_t_tx_err   = i_t_tx_perr;
+    assign o_t_rx_code  = '0;
+    assign o_ev_que_crc = 1'b0;
+    assign w_sfty_stop  = 1'b0;
+    assign w_inj_ext    = 1'b0;
+    assign o_scl_held   = 1'b0;
+    assign o_que_wait   = 1'b0;
+  end
+
   // State decodes that are used more than once. The decision about a data byte and the load of a
   // byte start in the second cycle of their state, when their terms are registered. A decision is
   // registered too, so ADEC and RDEC last one more cycle in which nothing else happens.
@@ -352,7 +450,7 @@ module m_i2c_tgt #(
   // being turned off, a START ends the frame like a STOP.
   assign w_start = i_ev_start & ~w_hnd_on & i_cfg_run & ~reg_hs_skip;
   assign w_stop  = (i_ev_stop | (i_ev_start & ~i_cfg_run)) & ~w_hnd_on;
-  assign w_kill  = i_low_to | w_ext_to;
+  assign w_kill  = i_low_to | w_ext_to | w_sfty_stop;
   assign w_end   = w_stop | w_kill;
 
   // Bit count decode: a byte ends with the falling edge after its eighth rising edge, the
@@ -469,7 +567,7 @@ module m_i2c_tgt #(
   always_comb begin : p_com_tx
     w_tx_byte  = 8'hFF;
     w_tx_avail = 1'b1;
-    casez ({reg_silent, reg_tx_end, reg_send_crc, (reg_src == ENUM_SRC_ALERT), i_t_tx_valid})
+    casez ({reg_silent, reg_tx_end, reg_send_crc, (reg_src == ENUM_SRC_ALERT), w_t_tx_vld})
       5'b1????: w_tx_byte = w_arp_byte;
       5'b01???: w_tx_byte = 8'hFF;
       5'b001??: w_tx_byte = reg_crc ^ {7'd0, i_inj_pec};
@@ -690,7 +788,7 @@ module m_i2c_tgt #(
     end else begin
       reg_rx_rdy       <= i_t_rx_ready;
       reg_tx_avail     <= w_tx_avail;
-      reg_tx_que       <= w_tx_que & i_t_tx_valid;
+      reg_tx_que       <= w_tx_que & w_t_tx_vld;
       reg_load_dly     <= (reg_fsm_tgt_current_state == ENUM_ST_TGT_LOAD);
       reg_dec_set      <= w_dec_set;
       reg_dec_act      <= w_dec_act;
@@ -905,8 +1003,8 @@ module m_i2c_tgt #(
           reg_tx_end   <= 1'b0;
         end
         4'b01??: begin
-          reg_send_crc <= i_cfg_t_pec & i_t_tx_data[8] & ~i_t_tx_perr;
-          reg_tx_end   <= i_t_tx_perr;
+          reg_send_crc <= i_cfg_t_pec & i_t_tx_data[8] & ~w_t_tx_err;
+          reg_tx_end   <= w_t_tx_err;
         end
         4'b001?: begin
           reg_send_crc <= 1'b0;
@@ -1018,7 +1116,7 @@ module m_i2c_tgt #(
       reg_ext_hit <= 1'b0;
     end else begin
       reg_ext_cry <= (&reg_ext_sum[7:0]) & ~w_end & reg_frame;
-      reg_ext_hit <= (reg_ext_sum == i_cfg_ext_tgt) & (i_cfg_ext_tgt != '0);
+      reg_ext_hit <= ((reg_ext_sum == i_cfg_ext_tgt) & (i_cfg_ext_tgt != '0)) | w_inj_ext;
       casez ({(w_end | ~reg_frame), (i_tick & reg_hold & ~(&reg_ext_sum))})
         2'b1?:   reg_ext_sum <= '0;
         2'b01:   reg_ext_sum <= {(reg_ext_sum[15:8] + {7'd0, reg_ext_cry}), (reg_ext_sum[7:0] + 1'b1)};
@@ -1050,7 +1148,6 @@ module m_i2c_tgt #(
   if (PARA_EN_WAKE != '0) begin : gen_wake
     hnd_state_type_def reg_fsm_hnd_current_state;
     hnd_state_type_def w_fsm_hnd_nxt_state;
-    logic w_wake_hold_sync;
     logic w_arm_req;
     logic [3:0] reg_step_cnt;
     logic reg_wake_arm;
@@ -1065,7 +1162,7 @@ module m_i2c_tgt #(
       w_fsm_hnd_nxt_state = reg_fsm_hnd_current_state;
       case (reg_fsm_hnd_current_state)
         ENUM_ST_HND_OFF: begin
-          if (w_arm_req && !i_bus_busy && !w_wake_hold_sync)
+          if (w_arm_req && !i_bus_busy && !i_wake_hold)
             w_fsm_hnd_nxt_state = ENUM_ST_HND_ARM;
         end
         ENUM_ST_HND_ARM: begin
@@ -1076,7 +1173,7 @@ module m_i2c_tgt #(
           endcase
         end
         ENUM_ST_HND_ON: begin
-          casez ({w_wake_hold_sync, w_arm_req})
+          casez ({i_wake_hold, w_arm_req})
             2'b1?:   w_fsm_hnd_nxt_state = ENUM_ST_HND_TAKE;
             2'b00:   w_fsm_hnd_nxt_state = ENUM_ST_HND_OFF;
             default: w_fsm_hnd_nxt_state = ENUM_ST_HND_ON;
@@ -1087,7 +1184,7 @@ module m_i2c_tgt #(
             w_fsm_hnd_nxt_state = ENUM_ST_HND_REL;
         end
         ENUM_ST_HND_REL: begin
-          if (!w_wake_hold_sync)
+          if (!i_wake_hold)
             w_fsm_hnd_nxt_state = ENUM_ST_HND_OFF;
         end
         default: w_fsm_hnd_nxt_state = ENUM_ST_HND_OFF;
@@ -1131,14 +1228,6 @@ module m_i2c_tgt #(
                            (w_fsm_hnd_nxt_state == ENUM_ST_HND_OFF)) | w_take_end);
       end
     end
-
-    // Hold of the detector in the core clock (CDC-006).
-    m_vlsit_afifo_cell_sync u_sync_hold (
-      .i_clk_dst   (i_clk_core),
-      .i_rst_n_dst (i_rst_n_core),
-      .i_d         (i_wake_hold),
-      .o_q         (w_wake_hold_sync)
-    );
 
     // Byte transfer: eight bits, two cycles for the address compare, then the engine starts in
     // ADEC.

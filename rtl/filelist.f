@@ -24,4 +24,7 @@ m_i2c_tgt_wake.sv
 ../../000_Common/rtl_cells/VLSIT_CELL_CKMUX2.sv
 m_i2c_pad.sv
 m_i2c_glue.sv
+m_i2c_sfty_bus.sv
+m_i2c_sfty_dcls.sv
+m_i2c_sfty_mon.sv
 m_i2c_top.sv

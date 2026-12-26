@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1850" height="610" viewBox="200 380 1850 610" font-family="Arial, Helvetica, sans-serif" font-size="18">
+<rect x="200" y="380" width="1850" height="610" fill="#FFFFFF"/>
+<rect x="550" y="410" width="1260" height="450" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<rect x="590" y="510" width="220" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="700" y="536" text-anchor="middle">Input delay and reset</text>
+<text x="700" y="558" text-anchor="middle">(function)</text>
+<rect x="980" y="510" width="420" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="1190" y="536" text-anchor="middle">u_copy_cmd, u_copy_bit, u_copy_tgt</text>
+<text x="1190" y="558" text-anchor="middle">(m_i2c_ctrl_cmd, m_i2c_ctrl_bit, m_i2c_tgt)</text>
+<rect x="1570" y="510" width="200" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1670" y="536" text-anchor="middle">Compare engines</text>
+<text x="1670" y="558" text-anchor="middle">(function)</text>
+<rect x="590" y="760" width="220" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+<text x="700" y="786" text-anchor="middle">u_copy_host, u_copy_pad</text>
+<text x="700" y="808" text-anchor="middle">(m_i2c_host, m_i2c_pad)</text>
+<rect x="1080" y="760" width="220" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1190" y="786" text-anchor="middle">Compare host and pad</text>
+<text x="1190" y="808" text-anchor="middle">(function)</text>
+<rect x="1570" y="760" width="200" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
+<text x="1670" y="786" text-anchor="middle">Group and injection</text>
+<text x="1670" y="808" text-anchor="middle">(function)</text>
+<text x="1190" y="931" text-anchor="middle">MOH</text>
+<text x="1190" y="953" text-anchor="middle">Outputs of host and pad</text>
+<text x="365" y="536" text-anchor="middle">MIN</text>
+<text x="365" y="558" text-anchor="middle">Inputs of the main copies</text>
+<text x="1670" y="931" text-anchor="middle">INJ</text>
+<text x="1670" y="953" text-anchor="middle">Injection</text>
+<text x="1900" y="786" text-anchor="middle">EVT</text>
+<text x="1900" y="808" text-anchor="middle">Events</text>
+<text x="1788" y="451" text-anchor="end">u_sfty_dcls</text>
+<text x="1788" y="473" text-anchor="end">(m_i2c_sfty_dcls)</text>
+<text x="835" y="526" text-anchor="middle">DIN</text>
+<text x="733" y="602" text-anchor="middle">DIH</text>
+<text x="1420" y="526" text-anchor="middle">OE</text>
+<text x="830" y="776" text-anchor="middle">OH</text>
+<text x="1703" y="602" text-anchor="middle">ERE</text>
+<text x="1325" y="776" text-anchor="middle">ERH</text>
+<text x="1940" y="536" text-anchor="middle">MOE</text>
+<text x="1940" y="558" text-anchor="middle">Engine outputs</text>
+<path d="M 1860 540 L 1770 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1770,540 1782,534 1782,546" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1190 910 L 1190 820" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1190,820 1196,832 1184,832" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 500 540 L 590 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="590,540 578,546 578,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1670 910 L 1670 820" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1670,820 1676,832 1664,832" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1770 790 L 1860 790" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1860,790 1848,796 1848,784" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 810 540 L 980 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="980,540 968,546 968,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 700 570 L 700 760" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="700,760 694,748 706,748" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1400 540 L 1570 540" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1570,540 1558,546 1558,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 810 790 L 1080 790" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1080,790 1068,796 1068,784" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1670 570 L 1670 760" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1670,760 1664,748 1676,748" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1300 790 L 1570 790" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1570,790 1558,796 1558,784" fill="#000000" stroke="#000000" stroke-width="1"/>
+</svg>

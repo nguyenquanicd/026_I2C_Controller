@@ -35,7 +35,8 @@
     "LINE",
     "FLT",
     "CFG",
-    "TICK"
+    "TICK",
+    "SFTY"
   ],
   "blocks": [
     {
@@ -216,6 +217,17 @@
         "TICK",
         "Microsecond tick"
       ]
+    },
+    {
+      "id": "SFTY",
+      "block": "tmr",
+      "side": "R",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "SFTY",
+        "Safety signals"
+      ]
     }
   ],
   "nets": [],
@@ -288,7 +300,7 @@
       "name": "Times",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_cfg_*"
+      "signals": "in: i_cfg_speed, i_cfg_high, i_cfg_low, i_cfg_sta_su, i_cfg_sta_hd, i_cfg_buf, i_cfg_sto_su, i_cfg_dat_su, i_cfg_dat_hd, i_cfg_hs_high, i_cfg_hs_low, i_cfg_hs_dat_su, i_cfg_hs_dat_hd, i_cfg_hs_cond, i_cfg_ext_ctrl, i_cfg_low_max"
     },
     {
       "id": "TICK",
@@ -296,6 +308,13 @@
       "category": "Port",
       "active": "Peer",
       "signals": "in: i_tick"
+    },
+    {
+      "id": "SFTY",
+      "name": "Safety signals",
+      "category": "Port",
+      "active": "Both",
+      "signals": "in: i_sfty_stop; out: o_scl_held"
     }
   ],
   "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn.",

@@ -1,0 +1,149 @@
+{
+  "page_name": "FSM_SBUS",
+  "out_name": "i2c_fsm_sbus.drawio",
+  "function": "Safety bus access",
+  "initial": "ENUM_ST_SBUS_IDLE",
+  "reset": {
+    "signal": "i_rst_n_core",
+    "active_level": "low"
+  },
+  "states": [
+    {
+      "name": "ENUM_ST_SBUS_IDLE",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_SBUS_CHECK",
+      "conditional_exit": false,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_SBUS_SETUP",
+      "conditional_exit": false,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_SBUS_ACCESS",
+      "conditional_exit": true,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_SBUS_CODE",
+      "conditional_exit": false,
+      "hold_conditions": []
+    },
+    {
+      "name": "ENUM_ST_SBUS_RESP",
+      "conditional_exit": false,
+      "hold_conditions": []
+    }
+  ],
+  "transitions": [
+    {
+      "src": "ENUM_ST_SBUS_IDLE",
+      "dst": "ENUM_ST_SBUS_IDLE",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_SBUS_ACCESS",
+      "dst": "ENUM_ST_SBUS_ACCESS",
+      "label": "",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_SBUS_IDLE",
+      "dst": "ENUM_ST_SBUS_CHECK",
+      "label": "request",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_SBUS_CHECK",
+      "dst": "ENUM_ST_SBUS_SETUP",
+      "label": "right code",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_SBUS_CHECK",
+      "dst": "ENUM_ST_SBUS_RESP",
+      "label": "wrong code",
+      "route_type": "curved"
+    },
+    {
+      "src": "ENUM_ST_SBUS_SETUP",
+      "dst": "ENUM_ST_SBUS_ACCESS",
+      "label": "next clock",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_SBUS_ACCESS",
+      "dst": "ENUM_ST_SBUS_CODE",
+      "label": "ready",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_SBUS_CODE",
+      "dst": "ENUM_ST_SBUS_RESP",
+      "label": "next clock",
+      "route_type": "straight"
+    },
+    {
+      "src": "ENUM_ST_SBUS_RESP",
+      "dst": "ENUM_ST_SBUS_IDLE",
+      "label": "next clock",
+      "route_type": "straight"
+    }
+  ],
+  "condition_aliases": [
+    {
+      "label": "request",
+      "expression": "w_req_new"
+    },
+    {
+      "label": "right code",
+      "expression": "w_code_ok"
+    },
+    {
+      "label": "wrong code",
+      "expression": "!w_code_ok"
+    },
+    {
+      "label": "next clock",
+      "expression": "1'b1"
+    },
+    {
+      "label": "ready",
+      "expression": "i_csr_pready"
+    }
+  ],
+  "layout": {
+    "margin": 160,
+    "positions": {
+      "ENUM_ST_SBUS_IDLE": [
+        900,
+        300
+      ],
+      "ENUM_ST_SBUS_CHECK": [
+        1728,
+        300
+      ],
+      "ENUM_ST_SBUS_SETUP": [
+        2556,
+        300
+      ],
+      "ENUM_ST_SBUS_ACCESS": [
+        2556,
+        762
+      ],
+      "ENUM_ST_SBUS_CODE": [
+        1728,
+        762
+      ],
+      "ENUM_ST_SBUS_RESP": [
+        900,
+        762
+      ]
+    }
+  }
+}

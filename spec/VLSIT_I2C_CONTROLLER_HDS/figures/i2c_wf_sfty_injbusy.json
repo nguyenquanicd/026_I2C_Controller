@@ -1,0 +1,75 @@
+{
+ "signal": [
+  [
+   "Bus",
+   {
+    "name": "frame",
+    "wave": "=...==......",
+    "data": [
+     "D3",
+     "P",
+     "free"
+    ]
+   },
+   {
+    "name": "bus busy",
+    "wave": "1.....0....."
+   }
+  ],
+  [
+   "Lock",
+   {
+    "name": "key_open",
+    "wave": "1..........."
+   }
+  ],
+  [
+   "APB write",
+   {
+    "name": "access",
+    "wave": "===....==...",
+    "data": [
+     "none",
+     "inj_pad",
+     "none",
+     "inj_pad",
+     "none"
+    ]
+   }
+  ],
+  [
+   "Injection",
+   {
+    "name": "inj_pad",
+    "wave": "0.10....10.."
+   },
+   {
+    "name": "inj_armed",
+    "wave": "0.......10.."
+   }
+  ],
+  [
+   "Status",
+   {
+    "name": "inj_ref",
+    "wave": "0..1....0..."
+   }
+  ],
+  [
+   "Alarm",
+   {
+    "name": "alm_pad",
+    "wave": "0.........1."
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-042: corner: an injection while a frame runs"
+ },
+ "foot": {
+  "text": "The request is dropped and no error is made. A new request after the STOP is taken."
+ },
+ "config": {
+  "hscale": 2
+ }
+}

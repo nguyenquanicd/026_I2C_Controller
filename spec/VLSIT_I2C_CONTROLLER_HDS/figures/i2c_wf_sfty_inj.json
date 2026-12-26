@@ -1,0 +1,76 @@
+{
+ "signal": [
+  [
+   "APB write",
+   {
+    "name": "access",
+    "wave": "=====....==",
+    "data": [
+     "none",
+     "key",
+     "none",
+     "inj_pad",
+     "none",
+     "key 0",
+     "none"
+    ]
+   }
+  ],
+  [
+   "Lock",
+   {
+    "name": "key_open",
+    "wave": "0.1.......0"
+   }
+  ],
+  [
+   "Injection",
+   {
+    "name": "inj_pad",
+    "wave": "0...10....."
+   },
+   {
+    "name": "inj_armed",
+    "wave": "0...10....."
+   }
+  ],
+  [
+   "Checker",
+   {
+    "name": "error made",
+    "wave": "0....10...."
+   }
+  ],
+  [
+   "Alarm",
+   {
+    "name": "alm_pad",
+    "wave": "0.....1...."
+   },
+   {
+    "name": "o_safety_alarm_p",
+    "wave": "0.......1.."
+   },
+   {
+    "name": "o_safety_alarm_n",
+    "wave": "1.......0.."
+   }
+  ],
+  [
+   "Status",
+   {
+    "name": "inj_ref",
+    "wave": "0.........."
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-038: unlock and one injection"
+ },
+ "foot": {
+  "text": "The bit reads 0 again after one use; the lock stays open until it is closed."
+ },
+ "config": {
+  "hscale": 2
+ }
+}

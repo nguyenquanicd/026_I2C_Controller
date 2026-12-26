@@ -1,0 +1,305 @@
+{
+  "page_name": "BLOCK_DIAGRAM",
+  "out_name": "m_i2c_sfty_dcls_block_diagram.drawio",
+  "table_suffix": "M_I2C_SFTY_DCLS",
+  "layout": {
+    "gap_h": 170,
+    "gap_v": 190,
+    "margin": 40,
+    "block_h": 60
+  },
+  "top": {
+    "frame_label": [
+      "u_sfty_dcls",
+      "(m_i2c_sfty_dcls)"
+    ],
+    "block_label": [
+      "u_sfty_dcls",
+      "(m_i2c_sfty_dcls)"
+    ],
+    "block_row": [
+      "m_i2c_sfty_dcls",
+      "Runs second copies of the engines, and for ASIL D of the host and pad logic, and compares them with the main copies.",
+      "Section 1"
+    ]
+  },
+  "frame_row": [
+    "m_i2c_sfty_dcls frame",
+    "Runs second copies of the engines, and for ASIL D of the host and pad logic, and compares them with the main copies.",
+    "Section 1"
+  ],
+  "frame_interfaces": [
+    "MIN",
+    "MOE",
+    "MOH",
+    "INJ",
+    "EVT"
+  ],
+  "blocks": [
+    {
+      "key": "dly",
+      "label": [
+        "Input delay and reset",
+        "(function)"
+      ],
+      "width": 220,
+      "row": 0,
+      "col": 0,
+      "row_name": "Input delay and reset (function)",
+      "function": "Delays all inputs of the main copies by 2 cycles, releases the reset of the copies 2 cycles later and masks the compare for 4 cycles.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "eng",
+      "label": [
+        "u_copy_cmd, u_copy_bit, u_copy_tgt",
+        "(m_i2c_ctrl_cmd, m_i2c_ctrl_bit, m_i2c_tgt)"
+      ],
+      "width": 420,
+      "row": 0,
+      "col": 1,
+      "row_name": "u_copy_cmd, u_copy_bit, u_copy_tgt (m_i2c_ctrl_cmd, m_i2c_ctrl_bit, m_i2c_tgt)",
+      "function": "Second copies of the three engines with the parameters of the main copies.",
+      "source": "Section 4.1"
+    },
+    {
+      "key": "cpe",
+      "label": [
+        "Compare engines",
+        "(function)"
+      ],
+      "width": 200,
+      "row": 0,
+      "col": 2,
+      "row_name": "Compare engines (function)",
+      "function": "Delays the outputs of the main engines by 2 cycles and compares each group with its copy (DP-015).",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "hp",
+      "label": [
+        "u_copy_host, u_copy_pad",
+        "(m_i2c_host, m_i2c_pad)"
+      ],
+      "width": 220,
+      "row": 1,
+      "col": 0,
+      "row_name": "u_copy_host, u_copy_pad (m_i2c_host, m_i2c_pad)",
+      "function": "Second copies of the host logic with `PARA_COPY` = 1 and of the pad logic. Built for ASIL D only.",
+      "source": "Section 4.1"
+    },
+    {
+      "key": "cph",
+      "label": [
+        "Compare host and pad",
+        "(function)"
+      ],
+      "width": 220,
+      "row": 1,
+      "col": 1,
+      "row_name": "Compare host and pad (function)",
+      "function": "As the compare of the engines, for the two copies of ASIL D.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "grp",
+      "label": [
+        "Group and injection",
+        "(function)"
+      ],
+      "width": 200,
+      "row": 1,
+      "col": 2,
+      "row_name": "Group and injection (function)",
+      "function": "Joins the error flops, gives the number of the first group and inverts one compared bit for an injection.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    }
+  ],
+  "connectors": [
+    {
+      "id": "DIN",
+      "src": "dly",
+      "src_side": "R",
+      "dst": "eng",
+      "dst_side": "L"
+    },
+    {
+      "id": "DIH",
+      "src": "dly",
+      "src_side": "B",
+      "dst": "hp",
+      "dst_side": "T"
+    },
+    {
+      "id": "OE",
+      "src": "eng",
+      "src_side": "R",
+      "dst": "cpe",
+      "dst_side": "L"
+    },
+    {
+      "id": "OH",
+      "src": "hp",
+      "src_side": "R",
+      "dst": "cph",
+      "dst_side": "L"
+    },
+    {
+      "id": "ERE",
+      "src": "cpe",
+      "src_side": "B",
+      "dst": "grp",
+      "dst_side": "T"
+    },
+    {
+      "id": "ERH",
+      "src": "cph",
+      "src_side": "R",
+      "dst": "grp",
+      "dst_side": "L"
+    }
+  ],
+  "externals": [
+    {
+      "id": "MIN",
+      "block": "dly",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "MIN",
+        "Inputs of the main copies"
+      ]
+    },
+    {
+      "id": "MOE",
+      "block": "cpe",
+      "side": "R",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "MOE",
+        "Engine outputs"
+      ]
+    },
+    {
+      "id": "MOH",
+      "block": "cph",
+      "side": "B",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "MOH",
+        "Outputs of host and pad"
+      ]
+    },
+    {
+      "id": "INJ",
+      "block": "grp",
+      "side": "B",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "INJ",
+        "Injection"
+      ]
+    },
+    {
+      "id": "EVT",
+      "block": "grp",
+      "side": "R",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "EVT",
+        "Events"
+      ]
+    }
+  ],
+  "nets": [],
+  "interfaces": [
+    {
+      "id": "DIN",
+      "name": "Delayed inputs of the engines",
+      "category": "Internal",
+      "active": "Input delay and reset starts",
+      "signals": "Input delay and reset -> u_copy_cmd, u_copy_bit, u_copy_tgt: reg_in_eng_d2, w_rst_n_copy"
+    },
+    {
+      "id": "DIH",
+      "name": "Delayed inputs of host and pad",
+      "category": "Internal",
+      "active": "Input delay and reset starts",
+      "signals": "Input delay and reset -> u_copy_host, u_copy_pad: reg_in_hp_d2, w_rst_n_copy"
+    },
+    {
+      "id": "OE",
+      "name": "Outputs of the engine copies",
+      "category": "Internal",
+      "active": "u_copy_cmd, u_copy_bit, u_copy_tgt starts",
+      "signals": "u_copy_cmd, u_copy_bit, u_copy_tgt -> Compare engines: w_out_eng_copy"
+    },
+    {
+      "id": "OH",
+      "name": "Outputs of host and pad copies",
+      "category": "Internal",
+      "active": "u_copy_host, u_copy_pad starts",
+      "signals": "u_copy_host, u_copy_pad -> Compare host and pad: w_out_hp_copy"
+    },
+    {
+      "id": "ERE",
+      "name": "Error flops of the engines",
+      "category": "Internal",
+      "active": "Compare engines starts",
+      "signals": "Compare engines -> Group and injection: reg_err_eng"
+    },
+    {
+      "id": "ERH",
+      "name": "Error flops of host and pad",
+      "category": "Internal",
+      "active": "Compare host and pad starts",
+      "signals": "Compare host and pad -> Group and injection: reg_err_hp"
+    },
+    {
+      "id": "MIN",
+      "name": "Inputs of the main copies",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_in_cmd, i_in_bit, i_in_tgt, i_in_host, i_in_pad"
+    },
+    {
+      "id": "MOE",
+      "name": "Engine outputs",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_out_cmd, i_out_bit, i_out_tgt"
+    },
+    {
+      "id": "MOH",
+      "name": "Outputs of host and pad",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_out_host, i_out_pad"
+    },
+    {
+      "id": "INJ",
+      "name": "Injection",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_inj_dcls_eng, i_inj_dcls_host"
+    },
+    {
+      "id": "EVT",
+      "name": "Events",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_ev_dcls_eng, o_ev_dcls_host, o_dcls_grp, o_inj_done"
+    }
+  ],
+  "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn.",
+  "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
+}

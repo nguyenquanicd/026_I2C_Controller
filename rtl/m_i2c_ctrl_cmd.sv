@@ -7,7 +7,9 @@
  * Description  : I2C 2.0 command engine of the controller (spec M02): runs the commands of the
  *                queue as frames, moves the data bytes, repeats a refused or lost frame, runs the
  *                checksum, the block read, the High-speed code, the abort and the bus recovery, and
- *                writes one response for each command.
+ *                writes one response for each command. A safety build checks the CRC of the
+ *                command and transmit words, makes the CRC of the received words and of the
+ *                responses, and ends a command on request of the watchdog (MF-06).
  *                Specification: VLSIT_I2C_CONTROLLER_HDS, section 10.1, FSM Command engine.
  */
 `timescale 1ns/1ps
@@ -21,10 +23,21 @@ module m_i2c_ctrl_cmd #(
   // Parameter values: 0 or 1; default is 1.
   // Parameter unit: none
   parameter logic [31:0] PARA_EN_UFM = 1,
+  // Parameter Description: safety build; 1 and 2 add the queue CRC and the stop by the watchdog.
+  // Parameter values: 0 (none), 1 (ASIL B) or 2 (ASIL D); default is 0.
+  // Parameter unit: none
+  parameter logic [31:0] PARA_ASIL_TARGET = 0,
+  // Queue CRC as XOR trees: x^8 + x^2 + x + 1, start 0xFF, over 43 bits, most significant first.
+  localparam logic [7:0][42:0] LPARA_QCRC_MASK = {43'h4C66856A8E0, 43'h263342B5470,
+                                                  43'h5319A15AA38, 43'h298CD0AD51C,
+                                                  43'h14C66856A8E, 43'h4A63342B547,
+                                                  43'h29571F7F243, 43'h18CD0AD51C1},
+  localparam logic [7:0] LPARA_QCRC_INIT = 8'hCF,
   localparam logic [31:0] LPARA_ACK_BIT = 32'd8,
   localparam logic [31:0] LPARA_REC_PULSES = 32'd9,
   localparam logic [31:0] LPARA_START_BYTE = 32'h01,
-  localparam logic [31:0] LPARA_CRC_POLY = 32'h07
+  localparam logic [31:0] LPARA_CRC_POLY = 32'h07,
+  localparam logic [31:0] LPARA_BAD_STATE = 32'd15
 ) (
   // Core clock and reset
   input  wire         i_clk_core,
@@ -51,6 +64,22 @@ module m_i2c_ctrl_cmd #(
   output logic        o_resp_valid,
   output logic [27:0] o_resp_data,
   input  wire         i_resp_ready,
+
+  // Safety build: CRC of each queue word, valid with the word, and the clears of the word counts
+  // in the order command, response, transmit and receive queue
+  input  wire  [7:0]  i_cmd_code,
+  input  wire  [7:0]  i_tx_code,
+  output logic [7:0]  o_rx_code,
+  output logic [7:0]  o_resp_code,
+  input  wire  [3:0]  i_que_clr,
+  output logic        o_ev_que_crc,
+  output logic [2:0]  o_ev_que_id,
+
+  // Safety build: stop by the watchdog, injected state error, and levels for the watchdog
+  input  wire         i_sfty_stop,
+  input  wire         i_inj_fsm,
+  output logic        o_cmd_active,
+  output logic        o_que_wait,
 
   // Requests of software. Each level stays 1 until its done pulse
   input  wire         i_act_abort,
@@ -149,7 +178,8 @@ module m_i2c_ctrl_cmd #(
     ENUM_ERR_CMD   = 4'h8,
     ENUM_ERR_ABORT = 4'h9,
     ENUM_ERR_STUCK = 4'hA,
-    ENUM_ERR_PAR   = 4'hB
+    ENUM_ERR_PAR   = 4'hB,
+    ENUM_ERR_SFTY  = 4'hC
   } err_type_def;
 
   // Steps of the address phase: first byte, second byte and the read byte of a 10-bit address.
@@ -178,6 +208,14 @@ module m_i2c_ctrl_cmd #(
   cmd_state_type_def w_fsm_cmd_nxt_state;
   speed_type_def w_speed;
   logic w_ufm;
+
+  logic w_cmd_vld;
+  logic w_cmd_err;
+  logic w_tx_vld;
+  logic w_tx_err;
+  logic w_sfty_stop;
+  logic w_resp_drop;
+  logic w_inj_fsm;
 
   logic reg_cmd_act;
   logic reg_rnw;
@@ -316,6 +354,122 @@ module m_i2c_ctrl_cmd #(
     f_crc_step = {i_crc[6:0], 1'b0} ^ ({8{i_crc[7] ^ i_bit}} & LPARA_CRC_POLY[7:0]);
   endfunction
 
+  // CRC of a queue word: queue number, sequence count and the word, extended with zeros.
+  function automatic logic [7:0] f_que_crc(
+    input logic [2:0]  i_id,
+    input logic [7:0]  i_cnt,
+    input logic [31:0] i_word
+  );
+    for (int unsigned i = 0; i < 8; i++)
+      f_que_crc[i] = (^({i_id, i_cnt, i_word} & LPARA_QCRC_MASK[i])) ^ LPARA_QCRC_INIT[i];
+  endfunction
+
+  // Queue words of a safety build. A word is seen by the engine only after the registered result
+  // of its CRC check; a wrong word is handled like a word with a parity error.
+  if (PARA_ASIL_TARGET != '0) begin : gen_crc
+    logic [3:0][7:0] reg_word_cnt;
+    logic [3:0] w_step;
+    logic reg_cmd_chk;
+    logic reg_cmd_bad;
+    logic reg_tx_chk;
+    logic reg_word_bad;
+    logic w_cmd_ev;
+    logic w_tx_ev;
+    logic reg_cmd_dly;
+    logic reg_tx_dly;
+    logic reg_ev_crc;
+    logic reg_ev_tx;
+    logic reg_inj_used;
+
+    // Words with a finished check.
+    assign w_cmd_vld = i_cmd_valid & reg_cmd_chk;
+    assign w_cmd_err = i_cmd_perr | reg_cmd_bad;
+    assign w_tx_vld  = i_tx_valid & reg_tx_chk;
+    assign w_tx_err  = i_tx_perr | reg_word_bad;
+    // One event for each wrong word.
+    assign w_cmd_ev  = w_cmd_vld & reg_cmd_bad;
+    assign w_tx_ev   = w_tx_vld & reg_word_bad;
+    // Words that move: received, transmitted, response, command.
+    assign w_step    = {(o_rx_valid & i_rx_ready), (w_tx_vld & o_tx_ready),
+                        (o_resp_valid & i_resp_ready), o_cmd_ready};
+
+    // Sequence count of the engine side of each queue. A clear of the queue sets it to 0.
+    for (genvar gc = 0; gc < 4; gc++) begin : gen_cnt
+      always_ff @(posedge i_clk_core, negedge i_rst_n_core) begin : p_ff_word_cnt
+        if (!i_rst_n_core)
+          reg_word_cnt[gc] <= '0;
+        else
+          reg_word_cnt[gc] <= i_que_clr[gc] ? '0 :
+                              (w_step[gc] ? (reg_word_cnt[gc] + 1'b1) : reg_word_cnt[gc]);
+      end
+    end
+
+    // Check of the two words at the queue outputs, and the event with the number of the queue.
+    always_ff @(posedge i_clk_core, negedge i_rst_n_core) begin : p_ff_code_chk
+      if (!i_rst_n_core) begin
+        reg_cmd_chk  <= 1'b0;
+        reg_cmd_bad  <= 1'b0;
+        reg_tx_chk   <= 1'b0;
+        reg_word_bad <= 1'b0;
+        reg_cmd_dly  <= 1'b0;
+        reg_tx_dly   <= 1'b0;
+        reg_ev_crc   <= 1'b0;
+        reg_ev_tx    <= 1'b0;
+        reg_inj_used <= 1'b0;
+      end else begin
+        reg_cmd_chk  <= i_cmd_valid;
+        reg_cmd_bad  <= (i_cmd_code != f_que_crc(3'd0, reg_word_cnt[0], i_cmd_data));
+        reg_tx_chk   <= i_tx_valid;
+        reg_word_bad <= (i_tx_code != f_que_crc(3'd2, reg_word_cnt[2], i_tx_data));
+        reg_cmd_dly  <= w_cmd_ev;
+        reg_tx_dly   <= w_tx_ev;
+        reg_ev_crc   <= (w_cmd_ev & ~reg_cmd_dly) | (w_tx_ev & ~reg_tx_dly);
+        reg_ev_tx    <= ~(w_cmd_ev & ~reg_cmd_dly);
+        reg_inj_used <= i_inj_fsm & (reg_inj_used | w_inj_fsm);
+      end
+    end
+
+    // Codes of the words that the engine writes.
+    assign o_rx_code    = f_que_crc(3'd3, reg_word_cnt[3], o_rx_data);
+    assign o_resp_code  = f_que_crc(3'd1, reg_word_cnt[1], {4'd0, o_resp_data});
+    // Event and queue number: 0 for a command, 2 for a transmit word.
+    assign o_ev_que_crc = reg_ev_crc;
+    assign o_ev_que_id  = {1'b0, reg_ev_tx, 1'b0};
+
+    // Stop by the watchdog. A response that waits for space in its queue is given up, because the
+    // space may never come.
+    assign w_sfty_stop  = i_sfty_stop & o_cmd_active;
+    assign w_resp_drop  = w_sfty_stop & (reg_fsm_cmd_current_state == ENUM_ST_CMD_RESP);
+    // Injected state error, once for each injection and only while no command runs.
+    assign w_inj_fsm    = i_inj_fsm & ~reg_inj_used &
+                          (reg_fsm_cmd_current_state == ENUM_ST_CMD_IDLE);
+    // Levels for the watchdog: a command or a recovery runs; the engine waits for software.
+    assign o_cmd_active = (reg_fsm_cmd_current_state != ENUM_ST_CMD_IDLE) &
+                          (reg_fsm_cmd_current_state != ENUM_ST_CMD_HALT);
+    // The engine waits for a transmit word, for receive space or for response space.
+    assign o_que_wait   = ((reg_fsm_cmd_current_state == ENUM_ST_CMD_WRITE) & ~reg_byte_act &
+                           ~w_tx_vld) | (reg_rx_pend & ~i_rx_ready) |
+                          ((reg_fsm_cmd_current_state == ENUM_ST_CMD_RESP) & ~i_resp_ready);
+  end else begin : gen_no_crc
+    logic w_unused_crc;
+
+    // Without the safety build the words are used as they come and the ports have no use.
+    assign w_unused_crc = ^{i_cmd_code, i_tx_code, i_que_clr, i_sfty_stop, i_inj_fsm};
+    assign w_cmd_vld    = i_cmd_valid;
+    assign w_cmd_err    = i_cmd_perr;
+    assign w_tx_vld     = i_tx_valid;
+    assign w_tx_err     = i_tx_perr;
+    assign o_rx_code    = '0;
+    assign o_resp_code  = '0;
+    assign o_ev_que_crc = 1'b0;
+    assign o_ev_que_id  = '0;
+    assign w_sfty_stop  = 1'b0;
+    assign w_resp_drop  = 1'b0;
+    assign w_inj_fsm    = 1'b0;
+    assign o_cmd_active = 1'b0;
+    assign o_que_wait   = 1'b0;
+  end
+
   // Mode decode. Requests of software are masked in the cycle of their done pulse, because the
   // register bit falls one cycle later.
   assign w_speed       = speed_type_def'(i_cfg_speed);
@@ -334,7 +488,7 @@ module m_i2c_ctrl_cmd #(
                        ~(i_cmd_data[14] & (PARA_EN_HS == '0)) & ~(i_cmd_data[15] & ~i_cmd_data[0]) &
                        ~(reg_frame & (i_cmd_data[14] != reg_hs_on));
   // A command is taken only when it is also free of parity errors.
-  assign w_cmd_good  = reg_cmd_legal & ~i_cmd_perr;
+  assign w_cmd_good  = reg_cmd_legal & ~w_cmd_err;
 
   // Frame control: a new frame may need the START byte and the High-speed code first.
   assign w_frame_new = (reg_fsm_cmd_current_state == ENUM_ST_CMD_START) & ~reg_frame & ~reg_bit_sent;
@@ -401,7 +555,7 @@ module m_i2c_ctrl_cmd #(
       end
       ENUM_ST_CMD_WRITE: begin
         w_byte_nxt   = w_tx_byte;
-        w_byte_avail = i_tx_valid & ~i_tx_perr & ~w_abort;
+        w_byte_avail = w_tx_vld & ~w_tx_err & ~w_abort;
       end
       ENUM_ST_CMD_READ: w_byte_avail = 1'b1;
       ENUM_ST_CMD_PEC: begin
@@ -417,7 +571,7 @@ module m_i2c_ctrl_cmd #(
   assign w_last      = reg_last;
   // A transmit word with a wrong parity is not sent.
   assign w_tx_bad    = (reg_fsm_cmd_current_state == ENUM_ST_CMD_WRITE) & ~reg_byte_act &
-                       i_tx_valid & i_tx_perr;
+                       w_tx_vld & w_tx_err;
   // A write ends early after an abort or a wrong word.
   assign w_wr_quit   = (reg_fsm_cmd_current_state == ENUM_ST_CMD_WRITE) & ~reg_byte_act &
                        (w_abort | reg_tx_bad);
@@ -452,9 +606,9 @@ module m_i2c_ctrl_cmd #(
 
   // Repeats: only the first command of a frame, only without a moved data byte.
   assign w_err_any    = reg_err_any;
-  assign w_bus_err    = (i_bit_err != '0);
+  assign w_bus_err    = (i_bit_err != '0) | w_sfty_stop;
   assign w_retry_nack = (reg_err == ENUM_ERR_ADDR) & reg_first & (reg_rty_nack != '0) & ~w_abort;
-  assign w_retry_arb  = i_bit_err[0] & ~(|i_bit_err[3:1]) & reg_retry_ok & ~w_abort;
+  assign w_retry_arb  = i_bit_err[0] & ~(|i_bit_err[3:1]) & reg_retry_ok & ~w_abort & ~w_sfty_stop;
   // A command without an acknowledge may be passed over when software allows it.
   assign w_nack_go    = (reg_err == ENUM_ERR_ADDR) & i_cfg_nack_go & (reg_rnw | (reg_len == '0));
 
@@ -473,7 +627,7 @@ module m_i2c_ctrl_cmd #(
   always_comb begin : p_com_err_own
     w_own_nxt = ENUM_ERR_NONE;
     w_own_set = 1'b0;
-    casez ({(w_st_load & i_cmd_perr), (w_st_load & ~reg_cmd_legal), w_wr_quit,
+    casez ({(w_st_load & w_cmd_err), (w_st_load & ~reg_cmd_legal), w_wr_quit,
             (w_byte_done & w_abort & (reg_fsm_cmd_current_state != ENUM_ST_CMD_CODE)),
             (w_byte_done & reg_state_tx), (w_byte_done & reg_state_rx),
             (w_bit_step & reg_bit_last & reg_state_rx)})
@@ -512,20 +666,24 @@ module m_i2c_ctrl_cmd #(
   always_comb begin : p_com_err
     w_err_nxt = w_own_nxt;
     w_err_set = w_own_set;
-    casez ({i_bit_err[1], i_bit_err[2], i_bit_err[0], i_bit_err[3]})
-      4'b1???: begin
+    casez ({w_sfty_stop, i_bit_err[1], i_bit_err[2], i_bit_err[0], i_bit_err[3]})
+      5'b1????: begin
+        w_err_nxt = ENUM_ERR_SFTY;
+        w_err_set = 1'b1;
+      end
+      5'b01???: begin
         w_err_nxt = ENUM_ERR_LOW;
         w_err_set = 1'b1;
       end
-      4'b01??: begin
+      5'b001??: begin
         w_err_nxt = ENUM_ERR_EXT;
         w_err_set = 1'b1;
       end
-      4'b001?: begin
+      5'b0001?: begin
         w_err_nxt = ENUM_ERR_ARB;
         w_err_set = ~w_retry_arb;
       end
-      4'b0001: begin
+      5'b00001: begin
         w_err_nxt = w_abort ? ENUM_ERR_ABORT : ENUM_ERR_STUCK;
         w_err_set = 1'b1;
       end
@@ -540,7 +698,8 @@ module m_i2c_ctrl_cmd #(
   always_comb begin : p_com_fsm_nxt
     w_fsm_cmd_nxt_state = reg_fsm_cmd_current_state;
     if (w_bus_err) begin
-      casez ({(reg_fsm_cmd_current_state == ENUM_ST_CMD_RECOV), reg_cmd_act, w_retry_arb})
+      casez ({((reg_fsm_cmd_current_state == ENUM_ST_CMD_RECOV) | w_resp_drop), reg_cmd_act,
+              w_retry_arb})
         3'b1??:  w_fsm_cmd_nxt_state = ENUM_ST_CMD_HALT;
         3'b011:  w_fsm_cmd_nxt_state = ENUM_ST_CMD_START;
         3'b010:  w_fsm_cmd_nxt_state = ENUM_ST_CMD_RESP;
@@ -549,10 +708,11 @@ module m_i2c_ctrl_cmd #(
     end else begin
       case (reg_fsm_cmd_current_state)
         ENUM_ST_CMD_IDLE: begin
-          casez ({w_close, w_recover_req, (i_cmd_valid & i_cfg_run & ~w_abort)})
-            3'b1??:  w_fsm_cmd_nxt_state = ENUM_ST_CMD_STOP;
-            3'b01?:  w_fsm_cmd_nxt_state = ENUM_ST_CMD_RECOV;
-            3'b001:  w_fsm_cmd_nxt_state = ENUM_ST_CMD_LOAD;
+          casez ({w_inj_fsm, w_close, w_recover_req, (w_cmd_vld & i_cfg_run & ~w_abort)})
+            4'b1???: w_fsm_cmd_nxt_state = cmd_state_type_def'(LPARA_BAD_STATE[3:0]);
+            4'b01??: w_fsm_cmd_nxt_state = ENUM_ST_CMD_STOP;
+            4'b001?: w_fsm_cmd_nxt_state = ENUM_ST_CMD_RECOV;
+            4'b0001: w_fsm_cmd_nxt_state = ENUM_ST_CMD_LOAD;
             default: w_fsm_cmd_nxt_state = ENUM_ST_CMD_IDLE;
           endcase
         end
@@ -735,7 +895,7 @@ module m_i2c_ctrl_cmd #(
       reg_cmd_hs  <= 1'b0;
       reg_blk     <= 1'b0;
     end else begin
-      casez ({w_load, (o_resp_valid & i_resp_ready)})
+      casez ({w_load, ((o_resp_valid & i_resp_ready) | w_resp_drop)})
         2'b1?: begin
           reg_cmd_act <= 1'b1;
           reg_rnw     <= i_cmd_data[0];

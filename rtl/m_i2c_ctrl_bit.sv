@@ -6,7 +6,8 @@
  * Date         : 2026-12-24
  * Description  : I2C 2.0 bit engine of the controller (spec M03): makes SCL and the SDA edges of a
  *                START, a bit, a STOP, a recovery pulse and the long low. It finds the loss of the
- *                arbitration, the extend time-out and a START that is not possible.
+ *                arbitration, the extend time-out and a START that is not possible. In a safety
+ *                build the watchdog can end the operation (MF-06).
  *                Specification: VLSIT_I2C_CONTROLLER_HDS, section 10.1, FSM Bit engine.
  */
 `timescale 1ns/1ps
@@ -19,7 +20,11 @@ module m_i2c_ctrl_bit #(
   // Parameter Description: Ultra Fast-mode present (the lines are not sampled).
   // Parameter values: 0 or 1; default is 1.
   // Parameter unit: none
-  parameter logic [31:0] PARA_EN_UFM = 1
+  parameter logic [31:0] PARA_EN_UFM = 1,
+  // Parameter Description: safety build; 1 and 2 add the stop by the watchdog.
+  // Parameter values: 0 (none), 1 (ASIL B) or 2 (ASIL D); default is 0.
+  // Parameter unit: none
+  parameter logic [31:0] PARA_ASIL_TARGET = 0
 ) (
   // Core clock and reset
   input  wire         i_clk_core,
@@ -46,6 +51,11 @@ module m_i2c_ctrl_bit #(
   output logic        o_ctrl_cs_en,
   output logic        o_ctrl_hs,
   output logic        o_ctrl_rls,
+
+  // Safety build: stop by the watchdog, and the engine holds SCL low and waits for a request
+  input  wire         i_sfty_stop,
+  output logic        o_scl_held,
+  input  wire         i_inj_ext,
 
   // Filtered lines and bus state
   input  wire         i_scl_flt,
@@ -197,6 +207,8 @@ module m_i2c_ctrl_bit #(
   logic w_ext_to;
   logic w_start_bad;
   logic w_kill;
+  logic w_sfty_stop;
+  logic w_inj_ext;
   logic [15:0] w_ext_lim;
   logic [15:0] reg_ext_sum;
   logic reg_ext_hit;
@@ -292,8 +304,12 @@ module m_i2c_ctrl_bit #(
   // START on a free bus. The recovery operations have priority because they exclude a START.
   assign w_start_go = w_op_start & ~w_start_bad & (~i_bus_busy | w_ufm);
 
+  // Stop by the watchdog. The command engine gets the same pulse, so no error is reported to it.
+  assign w_sfty_stop = (PARA_ASIL_TARGET != '0) & i_sfty_stop;
+  // Injection: the next hold of SCL by software reaches its limit at the next tick.
+  assign w_inj_ext   = (PARA_ASIL_TARGET != '0) & i_inj_ext & ~w_state_idle;
   // Global control: these errors release both lines in the same clock.
-  assign w_kill = w_arb_lost | w_low_err | w_ext_to;
+  assign w_kill      = w_arb_lost | w_low_err | w_ext_to | w_sfty_stop;
 
   // Operation handshake: one operation at a time.
   assign w_ninth_end = w_high_end & (reg_bit_cnt == 4'd8);
@@ -613,7 +629,7 @@ module m_i2c_ctrl_bit #(
     end else begin
       reg_stuck_to <= w_ext_hit & w_stuck;
       reg_ext_cry <= (&reg_ext_sum[7:0]) & ~w_ext_clr;
-      reg_ext_hit <= (reg_ext_sum == w_ext_lim) & (w_ext_lim != '0);
+      reg_ext_hit <= ((reg_ext_sum == w_ext_lim) & (w_ext_lim != '0)) | w_inj_ext;
       casez ({w_ext_clr,
               (i_tick & w_ext_run & ~reg_ext_hit)})
         2'b1?:   reg_ext_sum <= '0;
@@ -645,10 +661,10 @@ module m_i2c_ctrl_bit #(
     end else begin
       reg_bit_done   <= w_op_end;
       reg_bit_rdata  <= reg_smp;
-      reg_bit_err[0] <= w_arb_lost;
-      reg_bit_err[1] <= w_low_err & (reg_op_vld | ~w_state_idle);
-      reg_bit_err[2] <= w_ext_to;
-      reg_bit_err[3] <= w_start_bad;
+      reg_bit_err[0] <= w_arb_lost & ~w_sfty_stop;
+      reg_bit_err[1] <= w_low_err & (reg_op_vld | ~w_state_idle) & ~w_sfty_stop;
+      reg_bit_err[2] <= w_ext_to & ~w_sfty_stop;
+      reg_bit_err[3] <= w_start_bad & ~w_sfty_stop;
       reg_fsm_err    <= w_state_bad;
       reg_rls        <= w_ext_to;
     end
@@ -695,5 +711,6 @@ module m_i2c_ctrl_bit #(
   assign o_ctrl_cs_en = reg_cs_en;
   assign o_ctrl_hs    = reg_hs;
   assign o_ctrl_rls   = reg_rls;
+  assign o_scl_held   = (PARA_ASIL_TARGET != '0) & w_wait_req;
 
 endmodule

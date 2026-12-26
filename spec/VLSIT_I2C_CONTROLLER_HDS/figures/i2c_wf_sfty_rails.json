@@ -1,0 +1,61 @@
+{
+ "signal": [
+  [
+   "Clock",
+   {
+    "name": "i_clk_core",
+    "wave": "p.........."
+   }
+  ],
+  [
+   "Checker",
+   {
+    "name": "event",
+    "wave": "010........"
+   }
+  ],
+  [
+   "Register",
+   {
+    "name": "write 1",
+    "wave": "0.....10..."
+   },
+   {
+    "name": "i2c_sfty_raw bit",
+    "wave": "0.1....0..."
+   }
+  ],
+  [
+   "Outputs",
+   {
+    "name": "o_safety_alarm_p",
+    "wave": "0...1....0."
+   },
+   {
+    "name": "o_safety_alarm_n",
+    "wave": "1...0....1."
+   }
+  ],
+  [
+   "Status",
+   {
+    "name": "rail_p, rail_n",
+    "wave": "=...=....=.",
+    "data": [
+     "0, 1",
+     "1, 0",
+     "0, 1"
+    ]
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-039: both rails are set and cleared"
+ },
+ "foot": {
+  "text": "The time from the clear to the rails is two core cycles."
+ },
+ "config": {
+  "hscale": 2
+ }
+}

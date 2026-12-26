@@ -37,7 +37,8 @@
     "CFG",
     "EVT",
     "INT",
-    "DMA"
+    "DMA",
+    "SFTY"
   ],
   "blocks": [
     {
@@ -267,6 +268,17 @@
         "DMA",
         "DMA handshake"
       ]
+    },
+    {
+      "id": "SFTY",
+      "block": "thr",
+      "side": "B",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "SFTY",
+        "Safety signals"
+      ]
     }
   ],
   "nets": [],
@@ -353,14 +365,14 @@
       "name": "Fields",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_cfg_*, i_prot_data"
+      "signals": "in: i_cfg_ctrl_en, i_cfg_tgt_en, i_cfg_resp_thr, i_cfg_tx_thr, i_cfg_rx_thr, i_cfg_t_tx_thr, i_cfg_t_rx_thr, i_cfg_dma_en, i_prot_data"
     },
     {
       "id": "EVT",
       "name": "Events",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_ev_*, i_tgt_event, i_arp_load, i_alert_n"
+      "signals": "in: i_ev_resp_err, i_ev_arb_lost, i_ev_low_to, i_ev_ext_to, i_ev_rec_done, i_ev_rec_fail, i_ev_abort_done, i_ev_apb_par, i_tgt_event, i_arp_load, i_alert_n"
     },
     {
       "id": "INT",
@@ -375,6 +387,13 @@
       "category": "Port",
       "active": "This module",
       "signals": "in: i_dma_tx_ack, i_dma_rx_ack, i_dma_tgt_tx_ack, i_dma_tgt_rx_ack; out: o_dma_tx_req, o_dma_rx_req, o_dma_tgt_tx_req, o_dma_tgt_rx_req"
+    },
+    {
+      "id": "SFTY",
+      "name": "Safety signals",
+      "category": "Port",
+      "active": "Both",
+      "signals": "in: i_resp_code, i_rx_code, i_t_rx_code, i_inj_que_crc, i_inj_que_sel, i_inj_open, i_qmem_rd; out: o_cmd_code, o_tx_code, o_t_tx_code, o_que_clr, o_ev_que_crc, o_ev_que_id, o_inj_que_done, o_qmem_rd, o_qmem_wr"
     }
   ],
   "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn.",

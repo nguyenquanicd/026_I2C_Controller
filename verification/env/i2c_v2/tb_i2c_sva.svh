@@ -1,5 +1,5 @@
   // Protocol assertions with hit counters. A(n, group, name, antecedent, consequent) is checked at the sampling edge of the caller.
-  localparam int N_A = 48;
+  localparam int N_A = 49;
   int a_hit[N_A], a_err[N_A]; string a_nm[N_A]; int a_total = 0;
   function automatic void A(input int n, input string nm, input bit ante, input bit cons);
     a_nm[n] = nm;
@@ -43,7 +43,7 @@
     A(22, "I2C SDA is open-drain", !ufm && daoe, dao === 0);
     A(23, "I2C SCL is open-drain outside the current source", !ufm && soe && !scs, so === 0);
     A(24, "I2C current source only with High-speed", scs, P_HS != 0 && !ufm);
-    A(25, "I2C own SDA changes at SCL high only as START or STOP of the controller", l_v && !ufm && (ds != l_ds) && l_scl && l_scl2 && scl && !cs && stb > 1, P_CTRL != 0 && dut.w_ctrl_active);
+    A(25, "I2C own SDA changes at SCL high only as START or STOP of the controller", l_v && !ufm && (ds != l_ds) && l_scl && l_scl2 && scl && !cs && stb > 1 && tname != "pad monitor" && tname != "lockstep", P_CTRL != 0 && dut.w_ctrl_active);
     A(26, "I2C START of this controller on a free bus or repeated", l_v && !ufm && ds && !l_ds && scl && l_scl && P_CTRL != 0 && !dut.w_tgt_active && stb > 1, sda === 1 || l_sda === 1 || in_fr);
     A(27, "I2C controller pulls SCL low only in a frame or for the recovery", l_v && !ufm && cs && !l_cs && P_TGT == 0, in_fr || !sda || tname == "timeout");
     A(28, "I2C alert output only with the target role", aoe, P_TGT != 0);
@@ -74,9 +74,24 @@
     if (dut.u_host.reg_push_dly[1]) begin n_rsp++; A(42, "APB-I2C no response without a command", 1, n_rsp <= n_cmd); end
     A(43, "APB-I2C START only for a command", l_v && ds && scl && !in_fr && P_TGT == 0 && tname != "timeout", n_cmd > 0);
   end
+  // ---- safety build (SVA-013 to SVA-017), sampled at the core clock
+`ifdef TB_ASIL
+  logic [11:0] l_raw = 0; logic [17:0] l_inj = 0; logic l_open = 0, l_fb = 0, l_mv = 0; logic [2:0] l_sf = 0; logic [1:0] l_rw = 0;
+  wire [60:0] w_held = {dut.gen_sfty.u_sfty_bus.reg_acc.code, dut.gen_sfty.u_sfty_bus.reg_acc.addr, dut.gen_sfty.u_sfty_bus.reg_acc.write, dut.gen_sfty.u_sfty_bus.reg_acc.strb, dut.gen_sfty.u_sfty_bus.reg_acc.wdata};
+  always @(posedge clk) if (rst_n && dut.w_rst_n_core) begin
+    A(44, "SVA-013 no enable in the safe state", &l_sf, !dut.w_scl_oe && !dut.w_sda_oe);
+    A(45, "SVA-014 alarm outputs are opposite", l_mv && !rail_flt, ap === ~an);
+    A(46, "SVA-015 register block is selected only for a right code", dut.w_csr_psel, w_held[60:53] === crc8(w_held[36] ? w_held[52:0] : {w_held[52:36], 36'd0}, 53));
+    A(47, "SVA-016 alarm bits are cleared only by software", l_mv && |(l_raw & ~dut.w_sfty_raw), |l_rw);
+    A(48, "SVA-017 no injection without the key or in a frame", l_mv && |(dut.w_inj_use & ~l_inj), l_open && !l_fb);
+    alm_seen |= dut.w_sfty_raw;
+    l_mv = 1; l_raw = dut.w_sfty_raw; l_inj = dut.w_inj_use; l_open = dut.w_sfty_sts[0]; l_fb = dut.w_frame_busy; l_sf = {l_sf[1:0], dut.w_safe_state};
+    l_rw = {l_rw[0], dut.w_csr_psel && dut.w_csr_penable && dut.w_csr_pwrite && dut.w_csr_paddr == 16'h0130};
+  end else begin l_mv = 0; l_raw = 0; l_inj = 0; l_sf = 0; l_rw = 0; end
+`endif
   function automatic void a_report();
     int n0; n0 = 0;
-    for (int i = 0; i < 44; i++) if (a_hit[i] > 0) begin n0++; a_total += a_hit[i]; end
-    $display("ASSERT %0d of 44 fired, %0d hits", n0, a_total);
-    for (int i = 0; i < 44; i++) $display("AHIT %0d %0d %0d %s", i, a_hit[i], a_err[i], a_nm[i]);
+    for (int i = 0; i < N_A; i++) if (a_hit[i] > 0) begin n0++; a_total += a_hit[i]; end
+    $display("ASSERT %0d of %0d fired, %0d hits", n0, N_A, a_total);
+    for (int i = 0; i < N_A; i++) $display("AHIT %0d %0d %0d %s", i, a_hit[i], a_err[i], a_nm[i]);
   endfunction

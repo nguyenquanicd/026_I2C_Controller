@@ -1,0 +1,369 @@
+{
+  "page_name": "BLOCK_DIAGRAM",
+  "out_name": "m_i2c_sfty_mon_block_diagram.drawio",
+  "table_suffix": "M_I2C_SFTY_MON",
+  "layout": {
+    "gap_h": 170,
+    "gap_v": 190,
+    "margin": 40,
+    "block_h": 60
+  },
+  "top": {
+    "frame_label": [
+      "u_sfty_mon",
+      "(m_i2c_sfty_mon)"
+    ],
+    "block_label": [
+      "u_sfty_mon",
+      "(m_i2c_sfty_mon)"
+    ],
+    "block_row": [
+      "m_i2c_sfty_mon",
+      "Collects all alarms, drives the alarm outputs and the safe state, guards the injections, and holds the watchdogs, the pad monitor and the compare of the detectors.",
+      "Section 1"
+    ]
+  },
+  "frame_row": [
+    "m_i2c_sfty_mon frame",
+    "Collects all alarms, drives the alarm outputs and the safe state, guards the injections, and holds the watchdogs, the pad monitor and the compare of the detectors.",
+    "Section 1"
+  ],
+  "frame_interfaces": [
+    "DET",
+    "HND",
+    "LOCK",
+    "INJO",
+    "LINE",
+    "EVI",
+    "ALO",
+    "WCFG",
+    "STOP"
+  ],
+  "blocks": [
+    {
+      "key": "wak",
+      "label": [
+        "Detector compare",
+        "(function)"
+      ],
+      "width": 200,
+      "row": 1,
+      "col": 2,
+      "row_name": "Detector compare (function)",
+      "function": "Takes the hold and the byte of the detectors into CLK-CORE, gives them to the target engine and compares the two detectors.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "inj",
+      "label": [
+        "Lock and injection",
+        "(function)"
+      ],
+      "width": 200,
+      "row": 0,
+      "col": 0,
+      "row_name": "Lock and injection (function)",
+      "function": "Compares the key, accepts an injection only with the lock open and no frame, keeps it until it is used and counts refused requests as one flag.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "pad",
+      "label": [
+        "Pad monitor",
+        "(function)"
+      ],
+      "width": 160,
+      "row": 1,
+      "col": 0,
+      "row_name": "Pad monitor (function)",
+      "function": "Compares both enables behind their last cell with the request, and checks that a driven line was read low at least once.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "alm",
+      "label": [
+        "Alarm collector and outputs",
+        "(function)"
+      ],
+      "width": 280,
+      "row": 1,
+      "col": 1,
+      "row_name": "Alarm collector and outputs (function)",
+      "function": "Joins the twelve events with the stored bits, keeps the first cause of each kind, and drives the two rails from two separate flops, and the safe state.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "tik",
+      "label": [
+        "Tick",
+        "(function)"
+      ],
+      "width": 120,
+      "row": 2,
+      "col": 0,
+      "row_name": "Tick (function)",
+      "function": "Own prescaler for 1 us and 1 ms.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    },
+    {
+      "key": "wdt",
+      "label": [
+        "Watchdogs",
+        "(function)"
+      ],
+      "width": 140,
+      "row": 2,
+      "col": 1,
+      "row_name": "Watchdogs (function)",
+      "function": "Three counters for command, SCL hold and queue wait, with the limits of the registers.",
+      "source": "Section 4.1",
+      "block_type": "function"
+    }
+  ],
+  "connectors": [
+    {
+      "id": "WEV",
+      "src": "wak",
+      "src_side": "L",
+      "dst": "alm",
+      "dst_side": "R"
+    },
+    {
+      "id": "PINJ",
+      "src": "inj",
+      "src_side": "B",
+      "dst": "pad",
+      "dst_side": "T"
+    },
+    {
+      "id": "PEV",
+      "src": "pad",
+      "src_side": "R",
+      "dst": "alm",
+      "dst_side": "L"
+    },
+    {
+      "id": "TCK",
+      "src": "tik",
+      "src_side": "R",
+      "dst": "wdt",
+      "dst_side": "L"
+    },
+    {
+      "id": "WDE",
+      "src": "wdt",
+      "src_side": "T",
+      "dst": "alm",
+      "dst_side": "B"
+    }
+  ],
+  "externals": [
+    {
+      "id": "DET",
+      "block": "wak",
+      "side": "B",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "DET",
+        "Detector results"
+      ]
+    },
+    {
+      "id": "HND",
+      "block": "wak",
+      "side": "R",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "HND",
+        "Handover"
+      ]
+    },
+    {
+      "id": "LOCK",
+      "block": "inj",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "LOCK",
+        "Key and requests"
+      ]
+    },
+    {
+      "id": "INJO",
+      "block": "inj",
+      "side": "T",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "INJO",
+        "Injections"
+      ]
+    },
+    {
+      "id": "LINE",
+      "block": "pad",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "LINE",
+        "Lines"
+      ]
+    },
+    {
+      "id": "EVI",
+      "block": "alm",
+      "side": "T",
+      "dir": "in",
+      "pos": -60,
+      "text": [
+        "EVI",
+        "Events of the checkers"
+      ]
+    },
+    {
+      "id": "ALO",
+      "block": "alm",
+      "side": "T",
+      "dir": "out",
+      "pos": 60,
+      "text": [
+        "ALO",
+        "Alarm and status"
+      ]
+    },
+    {
+      "id": "WCFG",
+      "block": "tik",
+      "side": "L",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "WCFG",
+        "Limits and activity"
+      ]
+    },
+    {
+      "id": "STOP",
+      "block": "wdt",
+      "side": "B",
+      "dir": "out",
+      "pos": 0,
+      "text": [
+        "STOP",
+        "Stop"
+      ]
+    }
+  ],
+  "nets": [],
+  "interfaces": [
+    {
+      "id": "WEV",
+      "name": "Detector event",
+      "category": "Internal",
+      "active": "Detector compare starts",
+      "signals": "Detector compare -> Alarm collector and outputs: reg_wake_err"
+    },
+    {
+      "id": "PINJ",
+      "name": "Pad injection",
+      "category": "Internal",
+      "active": "Lock and injection starts",
+      "signals": "Lock and injection -> Pad monitor: w_inj_pad"
+    },
+    {
+      "id": "PEV",
+      "name": "Pad event",
+      "category": "Internal",
+      "active": "Pad monitor starts",
+      "signals": "Pad monitor -> Alarm collector and outputs: reg_pad_err"
+    },
+    {
+      "id": "TCK",
+      "name": "Time steps",
+      "category": "Internal",
+      "active": "Tick starts",
+      "signals": "Tick -> Watchdogs: w_tick_us, w_tick_ms"
+    },
+    {
+      "id": "WDE",
+      "name": "Watchdog event",
+      "category": "Internal",
+      "active": "Watchdogs starts",
+      "signals": "Watchdogs -> Alarm collector and outputs: reg_wdt_err"
+    },
+    {
+      "id": "DET",
+      "name": "Detector results",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_wake_hold, i_wake_byte, i_wake_hold_c, i_wake_byte_c, i_wake_arm"
+    },
+    {
+      "id": "HND",
+      "name": "Handover",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_wake_hold, o_wake_byte"
+    },
+    {
+      "id": "LOCK",
+      "name": "Key and requests",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_reg_wr_en, i_reg_wr_addr, i_key, i_inj_req, i_frame_busy, i_inj_done"
+    },
+    {
+      "id": "INJO",
+      "name": "Injections",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_inj, o_inj_clr, o_inj_open"
+    },
+    {
+      "id": "LINE",
+      "name": "Lines",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_req_scl_low, i_req_sda_low, i_pad_scl_oe, i_pad_sda_oe, i_scl_flt, i_sda_flt, i_pad_mode"
+    },
+    {
+      "id": "EVI",
+      "name": "Events of the checkers",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_ev, i_que_id, i_dcls_grp, i_raw"
+    },
+    {
+      "id": "ALO",
+      "name": "Alarm and status",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_safety_alarm_p, o_safety_alarm_n, o_safe_state, o_raw_set, o_sts"
+    },
+    {
+      "id": "WCFG",
+      "name": "Limits and activity",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_cfg_tick, i_cfg_wd_cmd, i_cfg_wd_hold, i_cfg_wd_que, i_cmd_active, i_scl_held, i_que_wait"
+    },
+    {
+      "id": "STOP",
+      "name": "Stop",
+      "category": "Port",
+      "active": "This module",
+      "signals": "out: o_sfty_stop, o_inj_done_wdt"
+    }
+  ],
+  "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn.",
+  "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
+}

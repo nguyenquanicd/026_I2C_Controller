@@ -4,10 +4,10 @@
  * AI Flow      : VLSIT RTL Generator AI Automation Flow
  * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_RTL_Generator_AI_Model
  * Date         : 2026-12-24
- * Description  : I2C 2.0 pad stage (spec M06): input synchronizers, digital spike filter, START and
  * Description  : I2C 2.0 host logic (spec M01): six queues with an output stage and parity, the
  *                register parity, the interrupt causes and outputs, the thresholds, the four DMA
- *                requests, and the switch-off of the two roles at the end of a frame.
+ *                requests, and the switch-off of the two roles at the end of a frame. A safety
+ *                build adds a CRC with a sequence count to each queue word (MF-06).
  *                Specification: VLSIT_I2C_CONTROLLER_HDS, sections 10.4, 10.5, 11.3 and 12;
  *                decisions DP-004 and DP-006.
  */
@@ -42,10 +42,26 @@ module m_i2c_host #(
   // Parameter values: 8 to 128, power of two; default is 64.
   // Parameter unit: entry
   parameter logic [31:0] PARA_T_RX_DEPTH = 64,
+  // Parameter Description: safety build; 1 and 2 add the CRC and the sequence count of the queues.
+  // Parameter values: 0 (none), 1 (ASIL B) or 2 (ASIL D); default is 0.
+  // Parameter unit: none
+  parameter logic [31:0] PARA_ASIL_TARGET = 0,
+  // Parameter Description: lockstep copy without queue memories; the read data come from a port.
+  // Parameter values: 0 or 1; default is 0.
+  // Parameter unit: none
+  parameter logic [31:0] PARA_COPY = 0,
   localparam logic [31:0] LPARA_PAR_ON = (PARA_DATA_PAR_EN != 0) ? 1 : 0,
-  localparam logic [31:0] LPARA_WORD_W = 32 + (4 * LPARA_PAR_ON),
-  localparam logic [31:0] LPARA_T_TX_W = 9 + LPARA_PAR_ON,
-  localparam logic [31:0] LPARA_T_RX_W = 15 + (2 * LPARA_PAR_ON),
+  localparam logic [31:0] LPARA_CRC_W = (PARA_ASIL_TARGET != 0) ? 8 : 0,
+  localparam logic [31:0] LPARA_WORD_W = 32 + (4 * LPARA_PAR_ON) + LPARA_CRC_W,
+  localparam logic [31:0] LPARA_T_TX_W = 9 + LPARA_PAR_ON + LPARA_CRC_W,
+  localparam logic [31:0] LPARA_T_RX_W = 15 + (2 * LPARA_PAR_ON) + LPARA_CRC_W,
+  localparam logic [31:0] LPARA_QMEM_W = (4 * LPARA_WORD_W) + LPARA_T_TX_W + LPARA_T_RX_W,
+  // Queue CRC as XOR trees: x^8 + x^2 + x + 1, start 0xFF, over 43 bits, most significant first.
+  localparam logic [7:0][42:0] LPARA_QCRC_MASK = {43'h4C66856A8E0, 43'h263342B5470,
+                                                  43'h5319A15AA38, 43'h298CD0AD51C,
+                                                  43'h14C66856A8E, 43'h4A63342B547,
+                                                  43'h29571F7F243, 43'h18CD0AD51C1},
+  localparam logic [7:0] LPARA_QCRC_INIT = 8'hCF,
   localparam logic [31:0] LPARA_PROT_NUM = 31,
   localparam logic [31:0] LPARA_TM_FIRST = 9,
   localparam logic [31:0] LPARA_TM_LAST = 15,
@@ -107,6 +123,30 @@ module m_i2c_host #(
   input  wire                             i_t_rx_valid,
   input  wire  [14:0]                     i_t_rx_data,
   output logic                            o_t_rx_ready,
+
+  // Safety build: CRC of each queue word, valid with the word, and the clear of the word counts
+  output logic [7:0]                      o_cmd_code,
+  output logic [7:0]                      o_tx_code,
+  output logic [7:0]                      o_t_tx_code,
+  input  wire  [7:0]                      i_resp_code,
+  input  wire  [7:0]                      i_rx_code,
+  input  wire  [7:0]                      i_t_rx_code,
+  output logic [5:0]                      o_que_clr,
+  output logic                            o_ev_que_crc,
+  output logic [2:0]                      o_ev_que_id,
+  output logic [1:0]                      o_ev_par,
+
+  // Safety build: CRC injection and the lock of the injections of i2c_inj
+  input  wire                             i_inj_que_crc,
+  input  wire  [2:0]                      i_inj_que_sel,
+  output logic                            o_inj_que_done,
+  input  wire                             i_inj_open,
+
+  // Safety build: connection of the queue memories to the lockstep copy. Read side: busy and empty
+  // of the six queues above the words. Write side: clear, pop and push above the words.
+  input  wire  [LPARA_QMEM_W+11:0]        i_qmem_rd,
+  output logic [LPARA_QMEM_W+11:0]        o_qmem_rd,
+  output logic [LPARA_QMEM_W+17:0]        o_qmem_wr,
 
   // Role enables: the register bits, their hardware loads and the enables of engines and pads
   input  wire                             i_cfg_ctrl_en,
@@ -205,6 +245,14 @@ module m_i2c_host #(
   logic [5:0][3:0] reg_push_par;
   logic [5:0][31:0] w_que_data;
   logic [5:0][3:0] w_que_par;
+  logic [5:0][7:0] w_push_code;
+  logic [5:0][7:0] reg_push_code;
+  logic [5:0][7:0] w_que_code;
+  logic [5:0][7:0] reg_out_code;
+  logic [LPARA_QMEM_W-1:0] w_mem_wdata;
+  logic [LPARA_QMEM_W-1:0] w_mem_rdata;
+  logic w_inj_que;
+  logic w_inj_reg;
   logic [5:0] w_que_empty;
   logic [5:0] w_que_busy;
   logic [5:0] w_clr_req;
@@ -260,6 +308,16 @@ module m_i2c_host #(
   );
     f_word_par = {~^i_word[31:24], ~^i_word[23:16], ~^i_word[15:8],
                   (i_mask[1] ? ~^i_word[7:0] : ~^i_word)} & i_mask;
+  endfunction
+
+  // CRC of a queue word: queue number, sequence count and the word, extended with zeros.
+  function automatic logic [7:0] f_que_crc(
+    input logic [2:0]  i_id,
+    input logic [7:0]  i_cnt,
+    input logic [31:0] i_word
+  );
+    for (int unsigned i = 0; i < 8; i++)
+      f_que_crc[i] = (^({i_id, i_cnt, i_word} & LPARA_QCRC_MASK[i])) ^ LPARA_QCRC_INIT[i];
   endfunction
 
   // Address of each protected register: settings, interrupt enables, timing registers (the
@@ -344,6 +402,10 @@ module m_i2c_host #(
   // address of the queue starts from a flop.
   assign w_que_req = ~w_que_empty & ~w_blk & ~reg_out_vld & ~reg_que_rd;
 
+  // Injections of i2c_inj. In a safety build they act only while the lock is open.
+  assign w_inj_que = i_inj_que & ((PARA_ASIL_TARGET == '0) | i_inj_open);
+  assign w_inj_reg = i_inj_reg & ((PARA_ASIL_TARGET == '0) | i_inj_open);
+
   // Common logic of the six queues.
   for (genvar gq = 0; gq < 6; gq++) begin : gen_que
     // Parity: made at the push, checked at the output stage, so the storage and the output stage
@@ -351,7 +413,7 @@ module m_i2c_host #(
     if (PARA_DATA_PAR_EN != '0) begin : gen_par
       // Parity of the word that is pushed.
       assign w_push_par[gq] = f_word_par(w_push_data[gq], w_par_mask[gq]) ^
-                              {3'd0, (i_inj_que & (gq == 2))};
+                              {3'd0, (w_inj_que & (gq == 2))};
       // Compare at the output stage.
       assign w_out_perr[gq] = (f_word_par(reg_out_data[gq], w_par_mask[gq]) != reg_out_par[gq]);
     end else begin : gen_no_par
@@ -392,6 +454,8 @@ module m_i2c_host #(
         reg_lvl_add[gq] <= '0;
         reg_push_data[gq] <= '0;
         reg_push_par[gq] <= '0;
+        reg_push_code[gq] <= '0;
+        reg_out_code[gq] <= '0;
         reg_pop_dly[gq]  <= 1'b0;
       end else begin
         reg_lvl[gq]      <= w_lvl_nxt[gq];
@@ -404,10 +468,12 @@ module m_i2c_host #(
         reg_lvl_add[gq] <= {{7{w_pop[gq] & ~w_push[gq]}}, (w_push[gq] ^ w_pop[gq])};
         reg_push_data[gq] <= w_push_data[gq];
         reg_push_par[gq] <= w_push_par[gq];
+        reg_push_code[gq] <= w_push_code[gq];
         reg_pop_dly[gq]  <= w_pop[gq];
         if (reg_que_rd[gq]) begin
           reg_out_data[gq] <= w_que_data[gq];
           reg_out_par[gq]  <= w_que_par[gq];
+          reg_out_code[gq] <= w_que_code[gq];
         end
       end
     end
@@ -424,10 +490,146 @@ module m_i2c_host #(
     end
   end
 
+  // CRC of the queue words. The host makes it for the queues that software writes (0, 2 and 4) and
+  // checks it for the queues that software reads (1, 3 and 5); the engines do the opposite.
+  if (PARA_ASIL_TARGET != '0) begin : gen_crc
+    logic [5:0][7:0] reg_word_cnt;
+    logic [2:0][7:0] w_code_in;
+    logic [5:0] w_code_bad;
+    logic [5:0] reg_code_bad;
+    logic [5:0] w_ev_bad;
+    logic [5:0] reg_bad_dly;
+    logic [5:0] w_inj_hit;
+    logic [5:0] w_step;
+    logic reg_ev_crc;
+    logic [2:0] reg_ev_id;
+
+    // Codes made by the engines for the queues 5, 3 and 1.
+    assign w_code_in = {i_t_rx_code, i_rx_code, i_resp_code};
+
+    for (genvar gc = 0; gc < 6; gc++) begin : gen_code
+      // The host makes the code of the queues 0, 2 and 4.
+      localparam logic LPARA_MAKE = ((gc & 1) == 0);
+
+      // The injection inverts one CRC bit of the next word of the selected queue; 1 is queue 0.
+      assign w_inj_hit[gc] = i_inj_que_crc & (i_inj_que_sel == (3'(gc) + 3'd1));
+
+      if (LPARA_MAKE) begin : gen_make
+        // Code of a word that software writes. The check is at the engine.
+        assign w_push_code[gc] = f_que_crc(3'(gc), reg_word_cnt[gc], w_push_data[gc]) ^
+                                 {7'd0, w_inj_hit[gc]};
+        assign w_code_bad[gc]  = 1'b0;
+      end else begin : gen_check
+        // Code made by the engine, and the compare at the output stage. The count belongs to the
+        // word that is there, because it steps when the word is read.
+        assign w_push_code[gc] = w_code_in[gc/2] ^ {7'd0, w_inj_hit[gc]};
+        assign w_code_bad[gc]  = (reg_out_code[gc] !=
+                                  f_que_crc(3'(gc), reg_word_cnt[gc], reg_out_data[gc]));
+      end
+
+      // Step of the count: a word is written, or a word is read.
+      assign w_step[gc] = LPARA_MAKE ? w_push[gc] : w_pop[gc];
+
+      // Sequence count of the host side: words written, or words read. A clear sets it to 0.
+      always_ff @(posedge i_clk_core, negedge i_rst_n_core) begin : p_ff_word_cnt
+        if (!i_rst_n_core)
+          reg_word_cnt[gc] <= '0;
+        else
+          reg_word_cnt[gc] <= reg_clr_pls[gc] ? '0 : (reg_word_cnt[gc] + {7'd0, w_step[gc]});
+      end
+    end
+
+    // One event for each wrong word. The word is still given to software.
+    assign w_ev_bad = w_out_vld & reg_code_bad & ~reg_bad_dly;
+    // Compare flops, and the event with the number of the queue (1, 3 or 5).
+    always_ff @(posedge i_clk_core, negedge i_rst_n_core) begin : p_ff_code
+      if (!i_rst_n_core) begin
+        reg_code_bad <= '0;
+        reg_bad_dly  <= '0;
+        reg_ev_crc   <= 1'b0;
+        reg_ev_id    <= '0;
+      end else begin
+        reg_code_bad <= w_code_bad;
+        reg_bad_dly  <= w_out_vld & reg_code_bad;
+        reg_ev_crc   <= |w_ev_bad;
+        reg_ev_id    <= {(~w_ev_bad[1] & ~w_ev_bad[3]), (~w_ev_bad[1] & w_ev_bad[3]), 1'b1};
+      end
+    end
+
+    // Codes for the engines, clear of their counts, event and injection result.
+    assign o_cmd_code     = reg_out_code[0];
+    assign o_tx_code      = reg_out_code[2];
+    assign o_t_tx_code    = reg_out_code[4];
+    assign o_que_clr      = reg_clr_pls;
+    assign o_ev_que_crc   = reg_ev_crc;
+    assign o_ev_que_id    = reg_ev_id;
+    assign o_inj_que_done = |(w_inj_hit & w_push);
+  end else begin : gen_no_crc
+    logic w_unused_crc;
+
+    // Without the safety build there is no code and the ports have no use.
+    assign w_unused_crc   = ^{i_resp_code, i_rx_code, i_t_rx_code, i_inj_que_crc, i_inj_que_sel,
+                              reg_out_code};
+    assign w_push_code    = '0;
+    assign o_cmd_code     = '0;
+    assign o_tx_code      = '0;
+    assign o_t_tx_code    = '0;
+    assign o_que_clr      = '0;
+    assign o_ev_que_crc   = 1'b0;
+    assign o_ev_que_id    = '0;
+    assign o_inj_que_done = 1'b0;
+  end
+
+  // Words of the write stage in the format of the memories: code, parity and data. A build without
+  // code or parity cuts the upper bits.
+  for (genvar gm = 0; gm < 4; gm++) begin : gen_mem_word
+    assign w_mem_wdata[gm*LPARA_WORD_W +: LPARA_WORD_W] =
+      LPARA_WORD_W'({reg_push_code[gm], reg_push_par[gm], reg_push_data[gm]});
+  end
+  // The same for the two target queues.
+  assign w_mem_wdata[4*LPARA_WORD_W +: LPARA_T_TX_W] =
+    LPARA_T_TX_W'({reg_push_code[4], reg_push_par[4][0], reg_push_data[4][8:0]});
+  // Target receive queue.
+  assign w_mem_wdata[LPARA_QMEM_W-1 -: LPARA_T_RX_W] =
+    LPARA_T_RX_W'({reg_push_code[5], reg_push_par[5][1:0], reg_push_data[5][14:0]});
+  // Both sides of the memories for the lockstep compare and for the copy.
+  assign o_qmem_wr = {reg_clr_pls, reg_que_rd, reg_push_dly, w_mem_wdata};
+  // Read side.
+  assign o_qmem_rd = {w_que_busy, w_que_empty, w_mem_rdata};
+
+  // The lockstep copy has no memories: it uses what the main queues have read.
+  if (PARA_COPY != '0) begin : gen_copy
+    logic w_unused_mem;
+
+    assign {w_que_busy, w_que_empty, w_mem_rdata} = i_qmem_rd;
+    assign w_unused_mem = ^w_que_rst_n;
+  end else begin : gen_no_copy
+    logic w_unused_mem;
+
+    // The main copy has its own memories.
+    assign w_unused_mem = ^i_qmem_rd;
+  end
+
+  // Stored words of the four word queues.
+  for (genvar gn = 0; gn < 4; gn++) begin : gen_que_word
+    assign {w_que_code[gn], w_que_par[gn], w_que_data[gn]} =
+      44'(w_mem_rdata[gn*LPARA_WORD_W +: LPARA_WORD_W]);
+  end
+  // Stored words of the target queues, extended to the common format.
+  assign {w_que_code[4], w_que_par[4][0], w_que_data[4][8:0]} =
+    18'(w_mem_rdata[4*LPARA_WORD_W +: LPARA_T_TX_W]);
+  // Target receive queue.
+  assign {w_que_code[5], w_que_par[5][1:0], w_que_data[5][14:0]} =
+    25'(w_mem_rdata[LPARA_QMEM_W-1 -: LPARA_T_RX_W]);
+  // Bits that these two queues do not have.
+  assign w_que_par[4][3:1]    = '0;
+  assign w_que_par[5][3:2]    = '0;
+  assign w_que_data[4][31:9]  = '0;
+  assign w_que_data[5][31:15] = '0;
+
   // Queues of the controller role.
-  if (PARA_EN_CTRL != '0) begin : gen_ctrl_que
+  if ((PARA_EN_CTRL != '0) & (PARA_COPY == '0)) begin : gen_ctrl_que
     for (genvar gw = 0; gw < 4; gw++) begin : gen_word
-      logic [LPARA_WORD_W-1:0] w_word;
       logic [5:0] w_unused_flag;
 
       // Command and response queue, transmit and receive queue. The level counter makes the full
@@ -439,7 +641,7 @@ module m_i2c_host #(
         .i_clk_wr      (i_clk_core),
         .i_rst_n_wr    (i_rst_n_core),
         .i_wr_en       (reg_push_dly[gw]),
-        .i_wr_data     (LPARA_WORD_W'({reg_push_par[gw], reg_push_data[gw]})),
+        .i_wr_data     (w_mem_wdata[gw*LPARA_WORD_W +: LPARA_WORD_W]),
         .i_full_thr    ('0),
         .o_full        (w_unused_flag[0]),
         .o_full_thr    (w_unused_flag[1]),
@@ -450,32 +652,26 @@ module m_i2c_host #(
         .i_rst_n_rd    (i_rst_n_core),
         .i_rd_en       (reg_que_rd[gw]),
         .i_empty_thr   ('0),
-        .o_rd_data     (w_word),
+        .o_rd_data     (w_mem_rdata[gw*LPARA_WORD_W +: LPARA_WORD_W]),
         .o_empty       (w_que_empty[gw]),
         .o_empty_thr   (w_unused_flag[3]),
         .o_underflow   (w_unused_flag[4]),
         .o_rd_blk      (w_unused_flag[5])
       );
-
-      // Stored word and its parity.
-      assign {w_que_par[gw], w_que_data[gw]} = 36'(w_word);
     end
-  end else begin : gen_no_ctrl_que
+  end else if (PARA_COPY == '0) begin : gen_no_ctrl_que
     // Without the controller role its queues are always empty.
-    assign w_que_par[3:0]   = '0;
-    assign w_que_data[3:0]  = '0;
+    assign w_mem_rdata[0 +: 4*LPARA_WORD_W] = '0;
     assign w_que_empty[3:0] = '1;
     assign w_que_busy[3:0]  = '0;
   end
 
   // Queues of the target role.
-  if (PARA_EN_TGT != '0) begin : gen_tgt_que
-    logic [LPARA_T_TX_W-1:0] w_t_tx_word;
-    logic [LPARA_T_RX_W-1:0] w_t_rx_word;
+  if ((PARA_EN_TGT != '0) & (PARA_COPY == '0)) begin : gen_tgt_que
     logic [5:0] w_unused_t_tx;
     logic [5:0] w_unused_t_rx;
 
-    // Target transmit queue: parity bit, last mark and byte.
+    // Target transmit queue: code, parity bit, last mark and byte.
     m_vlsit_sfifo_top #(
       .PARA_SFIFO_DEPTH  (PARA_T_TX_DEPTH),
       .PARA_SFIFO_DATA_W (LPARA_T_TX_W)
@@ -483,7 +679,7 @@ module m_i2c_host #(
       .i_clk_wr      (i_clk_core),
       .i_rst_n_wr    (i_rst_n_core),
       .i_wr_en       (reg_push_dly[4]),
-      .i_wr_data     (LPARA_T_TX_W'({reg_push_par[4][0], reg_push_data[4][8:0]})),
+      .i_wr_data     (w_mem_wdata[4*LPARA_WORD_W +: LPARA_T_TX_W]),
       .i_full_thr    ('0),
       .o_full        (w_unused_t_tx[0]),
       .o_full_thr    (w_unused_t_tx[1]),
@@ -494,14 +690,14 @@ module m_i2c_host #(
       .i_rst_n_rd    (i_rst_n_core),
       .i_rd_en       (reg_que_rd[4]),
       .i_empty_thr   ('0),
-      .o_rd_data     (w_t_tx_word),
+      .o_rd_data     (w_mem_rdata[4*LPARA_WORD_W +: LPARA_T_TX_W]),
       .o_empty       (w_que_empty[4]),
       .o_empty_thr   (w_unused_t_tx[3]),
       .o_underflow   (w_unused_t_tx[4]),
       .o_rd_blk      (w_unused_t_tx[5])
     );
 
-    // Target receive queue: two parity bits, source, kind and byte.
+    // Target receive queue: code, two parity bits, source, kind and byte.
     m_vlsit_sfifo_top #(
       .PARA_SFIFO_DEPTH  (PARA_T_RX_DEPTH),
       .PARA_SFIFO_DATA_W (LPARA_T_RX_W)
@@ -509,7 +705,7 @@ module m_i2c_host #(
       .i_clk_wr      (i_clk_core),
       .i_rst_n_wr    (i_rst_n_core),
       .i_wr_en       (reg_push_dly[5]),
-      .i_wr_data     (LPARA_T_RX_W'({reg_push_par[5][1:0], reg_push_data[5][14:0]})),
+      .i_wr_data     (w_mem_wdata[LPARA_QMEM_W-1 -: LPARA_T_RX_W]),
       .i_full_thr    ('0),
       .o_full        (w_unused_t_rx[0]),
       .o_full_thr    (w_unused_t_rx[1]),
@@ -520,24 +716,15 @@ module m_i2c_host #(
       .i_rst_n_rd    (i_rst_n_core),
       .i_rd_en       (reg_que_rd[5]),
       .i_empty_thr   ('0),
-      .o_rd_data     (w_t_rx_word),
+      .o_rd_data     (w_mem_rdata[LPARA_QMEM_W-1 -: LPARA_T_RX_W]),
       .o_empty       (w_que_empty[5]),
       .o_empty_thr   (w_unused_t_rx[3]),
       .o_underflow   (w_unused_t_rx[4]),
       .o_rd_blk      (w_unused_t_rx[5])
     );
-
-    // Stored words and their parity, extended to the common format.
-    assign {w_que_par[4][0], w_que_data[4][8:0]}    = 10'(w_t_tx_word);
-    assign {w_que_par[5][1:0], w_que_data[5][14:0]} = 17'(w_t_rx_word);
-    assign w_que_par[4][3:1]   = '0;
-    assign w_que_par[5][3:2]   = '0;
-    assign w_que_data[4][31:9] = '0;
-    assign w_que_data[5][31:15] = '0;
-  end else begin : gen_no_tgt_que
+  end else if (PARA_COPY == '0) begin : gen_no_tgt_que
     // Without the target role its queues are always empty.
-    assign w_que_par[5:4]   = '0;
-    assign w_que_data[5:4]  = '0;
+    assign w_mem_rdata[LPARA_QMEM_W-1 : 4*LPARA_WORD_W] = '0;
     assign w_que_empty[5:4] = '1;
     assign w_que_busy[5:4]  = '0;
   end
@@ -637,7 +824,7 @@ module m_i2c_host #(
                           ((gr == 0) & (reg_ctrl_load | reg_tgt_load)) |
                           (((gr == 22) | (gr == 26)) & i_arp_load);
       // The injection inverts the parity of the timing registers.
-      assign w_flip[gr] = i_inj_reg & (gr >= LPARA_TM_FIRST) & (gr <= LPARA_TM_LAST);
+      assign w_flip[gr] = w_inj_reg & (gr >= LPARA_TM_FIRST) & (gr <= LPARA_TM_LAST);
 
       // Stored parity and the compare flop of this register.
       always_ff @(posedge i_clk_core, negedge i_rst_n_core) begin : p_ff_reg_par
@@ -701,6 +888,8 @@ module m_i2c_host #(
   // Causes of the target and of the fault detection.
   assign w_ev_tgt  = i_tgt_event | {12'd0, reg_thr_flag[3], reg_thr_flag[4], 2'd0};
   assign w_ev_safe = {i_fsm_err, reg_ev_que_par, w_reg_par_err, i_ev_apb_par};
+  // Queue and register parity events for the alarms, without the injections of the interrupts.
+  assign o_ev_par  = w_ev_safe[2:1] & {2{(PARA_ASIL_TARGET != '0)}};
 
   // Set pulses of the raw bits: an event, or the change of an injection bit from 0 to 1.
   assign o_irq_set   = w_ev_ctrl | (i_irq_inj & ~reg_irq_inj);
@@ -755,8 +944,8 @@ module m_i2c_host #(
   assign o_t_rx_ready = ~reg_full[5] & ~w_blk[5];
 
   // Injection results, DMA requests and interrupts.
-  assign o_done_inj_que = i_inj_que & (w_push[2] | (PARA_DATA_PAR_EN == '0));
-  assign o_done_inj_reg = i_inj_reg;
+  assign o_done_inj_que = w_inj_que & (w_push[2] | (PARA_DATA_PAR_EN == '0));
+  assign o_done_inj_reg = w_inj_reg;
   assign o_dma_req      = reg_dma_req;
   assign o_int_ctrl     = reg_int_ctrl;
   assign o_int_tgt      = reg_int_tgt;

@@ -18,6 +18,8 @@
 <text x="1080" y="808" text-anchor="middle">(function)</text>
 <text x="425" y="536" text-anchor="middle">APB</text>
 <text x="425" y="558" text-anchor="middle">APB, APB parity</text>
+<text x="700" y="331" text-anchor="middle">SFTY</text>
+<text x="700" y="353" text-anchor="middle">Safety signals</text>
 <text x="1080" y="331" text-anchor="middle">EVT</text>
 <text x="1080" y="353" text-anchor="middle">Error event</text>
 <text x="440" y="786" text-anchor="middle">STA</text>
@@ -41,6 +43,8 @@
 <polygon points="1480,360 1486,372 1474,372" fill="#000000" stroke="#000000" stroke-width="1"/>
 <path d="M 510 540 L 600 540" fill="none" stroke="#000000" stroke-width="2.0"/>
 <polygon points="600,540 588,546 588,534" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 700 360 L 700 510" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="700,510 694,498 706,498" fill="#000000" stroke="#000000" stroke-width="1"/>
 <path d="M 1080 510 L 1080 360" fill="none" stroke="#000000" stroke-width="2.0"/>
 <polygon points="1080,360 1086,372 1074,372" fill="#000000" stroke="#000000" stroke-width="1"/>
 <path d="M 510 790 L 610 790" fill="none" stroke="#000000" stroke-width="2.0"/>

@@ -1,0 +1,49 @@
+{
+ "signal": [
+  [
+   "Clock",
+   {
+    "name": "i_clk_core",
+    "wave": "p....."
+   }
+  ],
+  [
+   "Checker",
+   {
+    "name": "event",
+    "wave": "0.10.."
+   }
+  ],
+  [
+   "Register",
+   {
+    "name": "write 1",
+    "wave": "0.10.."
+   },
+   {
+    "name": "i2c_sfty_raw bit",
+    "wave": "1....."
+   }
+  ],
+  [
+   "Outputs",
+   {
+    "name": "o_safety_alarm_p",
+    "wave": "1....."
+   },
+   {
+    "name": "o_safety_alarm_n",
+    "wave": "0....."
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-041: corner: software clears in the cycle of a new alarm"
+ },
+ "foot": {
+  "text": "The hardware set wins. The rails do not change, and software finds the bit still 1 when it reads it back."
+ },
+ "config": {
+  "hscale": 2
+ }
+}

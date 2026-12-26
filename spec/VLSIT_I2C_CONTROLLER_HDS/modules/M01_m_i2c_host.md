@@ -27,6 +27,7 @@ This file is one part of the IP specification. The [TOP specification](../VLSIT_
 | MF-03 | 34 interrupt causes in three groups | Always | REQ-IF-003 |
 | MF-04 | Parity of queues and registers | `PARA_DATA_PAR_EN` = 1 | REQ-SAFE-002 |
 | MF-05 | Fault injection | Always; parity faults need `PARA_DATA_PAR_EN` = 1 | REQ-SAFE-004 |
+| MF-06 | Queue CRC with sequence count | `PARA_ASIL_TARGET` = 1 or 2 | REQ-SAFE-005 |
 
 ## 3. Functions
 
@@ -38,6 +39,7 @@ This file is one part of the IP specification. The [TOP specification](../VLSIT_
 | MFN-04 | Interrupt | Event pulse, level or injection | Raw bit, then output | 2 | REQ-IF-003 |
 | MFN-05 | Queue parity check | Word leaves a queue | Error flag with the word, event | 1 | REQ-SAFE-002 |
 | MFN-06 | Register parity check | Every cycle | Event `s_reg_par` | 3 | REQ-SAFE-002 |
+| MFN-07 | Queue CRC | Word is pushed or leaves a queue | CRC with the word; `o_ev_que_crc` for a wrong response or received word | 1 | REQ-SAFE-005 |
 
 Latency counts cycles of the clock domain of the function.
 
@@ -100,7 +102,8 @@ The port groups are listed in section 5.2.
     "CFG",
     "EVT",
     "INT",
-    "DMA"
+    "DMA",
+    "SFTY"
   ],
   "blocks": [
     {
@@ -330,6 +333,17 @@ The port groups are listed in section 5.2.
         "DMA",
         "DMA handshake"
       ]
+    },
+    {
+      "id": "SFTY",
+      "block": "thr",
+      "side": "B",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "SFTY",
+        "Safety signals"
+      ]
     }
   ],
   "nets": [],
@@ -416,14 +430,14 @@ The port groups are listed in section 5.2.
       "name": "Fields",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_cfg_*, i_prot_data"
+      "signals": "in: i_cfg_ctrl_en, i_cfg_tgt_en, i_cfg_resp_thr, i_cfg_tx_thr, i_cfg_rx_thr, i_cfg_t_tx_thr, i_cfg_t_rx_thr, i_cfg_dma_en, i_prot_data"
     },
     {
       "id": "EVT",
       "name": "Events",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_ev_*, i_tgt_event, i_arp_load, i_alert_n"
+      "signals": "in: i_ev_resp_err, i_ev_arb_lost, i_ev_low_to, i_ev_ext_to, i_ev_rec_done, i_ev_rec_fail, i_ev_abort_done, i_ev_apb_par, i_tgt_event, i_arp_load, i_alert_n"
     },
     {
       "id": "INT",
@@ -438,6 +452,13 @@ The port groups are listed in section 5.2.
       "category": "Port",
       "active": "This module",
       "signals": "in: i_dma_tx_ack, i_dma_rx_ack, i_dma_tgt_tx_ack, i_dma_tgt_rx_ack; out: o_dma_tx_req, o_dma_rx_req, o_dma_tgt_tx_req, o_dma_tgt_rx_req"
+    },
+    {
+      "id": "SFTY",
+      "name": "Safety signals",
+      "category": "Port",
+      "active": "Both",
+      "signals": "in: i_resp_code, i_rx_code, i_t_rx_code, i_inj_que_crc, i_inj_que_sel, i_inj_open, i_qmem_rd; out: o_cmd_code, o_tx_code, o_t_tx_code, o_que_clr, o_ev_que_crc, o_ev_que_id, o_inj_que_done, o_qmem_rd, o_qmem_wr"
     }
   ],
   "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn.",
@@ -455,8 +476,8 @@ The port groups are listed in section 5.2.
 |---|---|---|---|---|---|---|---|
 | `i_clk_core` | input | 1 | clock | CLK-CORE | Running | Core clock | Parent `i_clk_core` |
 | `i_rst_n_core` | input | 1 | reset | CLK-CORE | 0 in reset | Core reset, active low | u_rst_core |
-| `i_reg_wr_en` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | A register was written over APB | u_csr `o_reg_wr_en` |
-| `i_reg_wr_addr` | input | 16 | data, valid with reg_wr_en | CLK-CORE | 0 | Address of the written register | u_csr `o_reg_wr_addr` |
+| `i_reg_wr_en` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | A register was written over APB | u_csr `o_reg_wr_en`; safety build: u_sfty_bus `o_wr_take` |
+| `i_reg_wr_addr` | input | 16 | data, valid with reg_wr_en | CLK-CORE | 0 | Address of the written register | u_csr `o_reg_wr_addr`; safety build: u_sfty_bus `o_wr_addr` |
 | `i_reg_rd_en` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | A register was read over APB | u_csr `o_reg_rd_en` |
 | `i_reg_rd_addr` | input | 16 | data, valid with reg_rd_en | CLK-CORE | 0 | Address of the read register | u_csr `o_reg_rd_addr` |
 | `i_cmd_wdata` | input | 32 | data | CLK-CORE | 0 | Queue ports of software | Joined in the top |
@@ -546,8 +567,25 @@ The port groups are listed in section 5.2.
 | `o_int_ctrl` | output | 1 | Level | CLK-CORE | 0 | Interrupt of the controller role | Parent port |
 | `o_int_tgt` | output | 1 | Level | CLK-CORE | 0 | Interrupt of the target role | Parent port |
 | `o_int_safe` | output | 1 | Level | CLK-CORE | 0 | Interrupt of the fault detection | Parent port |
+| `o_cmd_code` | output | 8 | data, valid with their word | CLK-CORE | 0 | Queue CRC of the word at the output stage | u_ctrl_cmd, u_tgt |
+| `o_tx_code` | output | 8 | data, valid with their word | CLK-CORE | 0 | Queue CRC of the word at the output stage | u_ctrl_cmd, u_tgt |
+| `o_t_tx_code` | output | 8 | data, valid with their word | CLK-CORE | 0 | Queue CRC of the word at the output stage | u_ctrl_cmd, u_tgt |
+| `i_resp_code` | input | 8 | data, valid with their word | CLK-CORE | 0 | Queue CRC made by the engine | u_ctrl_cmd, u_tgt |
+| `i_rx_code` | input | 8 | data, valid with their word | CLK-CORE | 0 | Queue CRC made by the engine | u_ctrl_cmd, u_tgt |
+| `i_t_rx_code` | input | 8 | data, valid with their word | CLK-CORE | 0 | Queue CRC made by the engine | u_ctrl_cmd, u_tgt |
+| `o_que_clr` | output | 6 | pulse, 1 cycle each | CLK-CORE | 0 | A queue was cleared: set the sequence count to 0 | u_ctrl_cmd, u_tgt |
+| `o_ev_que_crc` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Wrong CRC of a response or received word | u_sfty_mon `i_ev` |
+| `o_ev_que_id` | output | 3 | data, valid with ev_que_crc | CLK-CORE | 0 | Queue number | u_sfty_mon `i_que_id` |
+| `i_inj_que_crc` | input | 1 | level | CLK-CORE | 0 | Accepted CRC injection | u_sfty_mon `o_inj` |
+| `i_inj_que_sel` | input | 3 | static | CLK-CORE | 0 | Queue for the injection | u_csr `o_i2c_sfty_inj_que_sel` |
+| `o_inj_que_done` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | The injection was used | u_sfty_mon `i_inj_done` |
+| `o_ev_par` | output | 2 | pulse, 1 cycle each | CLK-CORE | 0 | Register parity error (bit 0) and queue parity error (bit 1), without the software set of the interrupt | u_sfty_mon `i_ev_reg_par`, `i_ev_que_par` |
+| `i_inj_open` | input | 1 | level | CLK-CORE | 0 | Lock for `i2c_inj` | u_sfty_mon `o_inj_open` |
+| `i_qmem_rd` | input | Queue words + 12 | level | CLK-CORE | 0 | Read data, full and empty of the queues; used with `PARA_COPY` = 1 | `o_qmem_rd` of the main copy |
+| `o_qmem_rd` | output | Queue words + 12 | level | CLK-CORE | 0 | Read data, full and empty of the library queues | u_sfty_dcls |
+| `o_qmem_wr` | output | Queue words + 18 | level | CLK-CORE | 0 | Write data, push, pop and clear of the library queues | u_sfty_dcls |
 
-The table was made from the ports of the RTL file. Ports of one group have the function text of the group.
+The names, the directions and the number of the ports agree with the RTL file of 2026-12-26. Ports of one group have the function text of the group.
 
 ### 5.2 Interface groups and protocol
 
@@ -562,6 +600,7 @@ The table was made from the ports of the RTL file. Ports of one group have the f
 | EVT, Events | `i_ev_*`, `i_tgt_event`, `i_arp_load`, `i_alert_n` | Peer | One-cycle pulses; `i_alert_n` and `i_arp_load` are levels |
 | INT, Interrupts, status | `o_int_ctrl`, `o_int_tgt`, `o_int_safe`, `o_irq_sts`, `o_t_irq_sts`, `o_s_irq_sts` | This module | Level, TOP section 6.4 |
 | DMA, DMA handshake | `o_dma_tx_req`, `o_dma_rx_req`, `o_dma_tgt_tx_req`, `o_dma_tgt_rx_req`, `i_dma_tx_ack`, `i_dma_rx_ack`, `i_dma_tgt_tx_ack`, `i_dma_tgt_rx_ack` | This module | Request held until the acknowledge |
+| SFTY, Safety signals | `o_cmd_code`, `o_tx_code`, `o_t_tx_code`, `i_resp_code`, `i_rx_code`, `i_t_rx_code`, `o_que_clr`, `o_ev_que_crc`, `o_ev_que_id`, `o_ev_par`, `i_inj_que_crc`, `i_inj_que_sel`, `o_inj_que_done`, `i_inj_open`, `i_qmem_rd`, `o_qmem_rd`, `o_qmem_wr` | Both | Codes are valid with their word; the other signals are pulses or levels |
 
 ## 6. Parameters
 
@@ -574,6 +613,8 @@ The table was made from the ports of the RTL file. Ports of one group have the f
 | `PARA_DATA_DEPTH` | 16 | 4 to 128, power of two | Queue size |
 | `PARA_T_TX_DEPTH` | 64 | 8 to 128, power of two | Queue size |
 | `PARA_T_RX_DEPTH` | 64 | 8 to 128, power of two | Queue size |
+| `PARA_ASIL_TARGET` | 0 | 0, 1, 2 | 1 and 2 add 8 bits to each queue word, six sequence counters and the CRC logic; with 0 the codes are 0 |
+| `PARA_COPY` | 0 | 0, 1 | 1 builds the host without library queues, for the lockstep copy of ASIL D (M09) |
 
 The port list does not change with a parameter. Ports of a removed function are tied to 0.
 
@@ -766,6 +807,14 @@ Area and power estimate: about 330 flops and the 4000 flops of the queues, at th
 - **DMA.** A request falls when its enable is turned off.
 - **Fault injection.** `inj_reg` changes one bit of the compared copy of a timing register.
 
+**Safety build:**
+
+- **Where the CRC is made.** The write stage makes it for the command, transmit and target transmit queue. The engines make it for the other three, and the output stage checks these.
+- **Sequence count.** Each side of a queue counts its words with 8 bits. The count is part of the CRC and is not stored, so a lost, repeated or stale word is found. A clear of the queue sets both counts to 0.
+- **A wrong response or received word** is delivered to software and gives the event. Software reads `i2c_sfty_raw` or uses the alarm outputs before it uses the data.
+- **Injection** inverts one CRC bit of the next word that is written into the selected queue.
+- **Copy.** With `PARA_COPY` = 1 the logic is the same and only the queue memories are replaced by the port `i_qmem_rd`.
+
 ## 12. Verification notes
 
 | Item | Method | Check |
@@ -778,7 +827,7 @@ Area and power estimate: about 330 flops and the 4000 flops of the queues, at th
 | MFN-06 | Simulation: TEST-025 | Every cycle: event `s_reg_par` |
 | Corner cases of section 11 | Simulation, assertions | Each statement holds |
 
-The test IDs are in TOP section 15.2. No test has been run.
+The test IDs are in TOP section 15.2. The results are in `verification/docs/dv_spec.md`.
 
 ## 13. Open items
 

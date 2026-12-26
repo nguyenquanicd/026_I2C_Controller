@@ -237,7 +237,7 @@
     if (err != 0) wr(ACT, 'h2 | 'h3F0); poll(ACT, 'h3FF, 0, 1e5, "ready"); wr(RAW, '1); wr(TRAW, '1);
   endtask
   task automatic t_self();
-    tname = "self-test"; fast(); wr(TADDR, 32'h8000_0033); wr(TCTL, 1 << 9); wr(TOLOW, (3 << 16) | 1000); wr(CFG, 32'h140); on(32'h143);
+    tname = "self-test"; fast(); if (P_ASIL != 0) wr(SFKEY, 32'h5AFEC0DE); wr(TADDR, 32'h8000_0033); wr(TCTL, 1 << 9); wr(TOLOW, (3 << 16) | 1000); wr(CFG, 32'h140); on(32'h143);
     fork begin bc_start(); repeat (40) bc_w(8'h66, 0, "foreign traffic"); bc_stop(); end begin #3000; mon = {}; selftest(0, 5);
       wr(FINJ, 32); selftest(3, -1); exp_rd(FINJ, 0, "inj_arb used"); wr(ACT, 'h200); #100; wr(FINJ, 16); selftest(1, -1); exp_rd(FINJ, 0, "inj_nack used"); wr(ACT, 'h200); #100; wr(FINJ, 8); selftest(0, 6); wr(ACT, 'h200); #100;
       wr(SRAW, '1); wr(FINJ, 4); selftest(11, -1); rd(SRAW, v); eq(v[3:0], 4, "s_que_par"); wr(SRAW, '1); wr(FINJ, 2); #200; rd(SRAW, v); eq(v[3:0], 2, "s_reg_par"); fast(); wr(SRAW, '1); #100; exp_rd(SRAW, 0, "no fault after new writes"); wr(ACT, 'h200); #100;
@@ -251,6 +251,7 @@
     tname = "bit flips"; fast(); #200; wr(SRAW, '1); #100; exp_rd(SRAW, 0, "clean");
 `define FLIP(P) begin @(negedge clk); dut.u_csr.P = dut.u_csr.P ^ 1; repeat (6) @(posedge clk); dut.u_csr.P = dut.u_csr.P ^ 1; repeat (6) @(posedge clk); rd(SRAW, v); eq(v[3:0], 2, `"flip P`"); wr(SRAW, '1); end
 `include "tb_i2c_flips.svh"
+    if (P_ASIL > 1) return;     // a changed flop of one copy of the host stops the bus there; T20 changes both copies
     on(1); wr(TX, 32'hF0F1F2F3); repeat (8) @(posedge clk); @(negedge clk); dut.u_host.reg_out_data[2] = dut.u_host.reg_out_data[2] ^ 32'h0010_0000; cmd('h50, 0, 4, C_STOP); resp(0, 11, "bad transmit word"); rd(SRAW, v); eq(v[3:0], 4, "s_que_par"); wr(SRAW, '1); wr(ACT, 'h42); poll(ACT, 'h3FF, 0, 1e5, "clear");
   endtask
 
