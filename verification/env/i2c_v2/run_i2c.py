@@ -19,8 +19,8 @@ CFG = {  # name: (build options, tests)
     'ctrl': (['-GP_TGT=0', '-GP_WAKE=0'], [1, 2, 3, 4, 5, 6, 11, 16, 18]),
     'tgt': (['-GP_CTRL=0', '-GP_WAKE=1', '-GP_UFM=0', '-GP_DPAR=0'], [7, 8, 9, 10, 18, 19]),
     'syn': (['-GP_APBP=1', '+define+VLSIT_SYNTHESIS'], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19]),
-    'asilb': (['-GP_ASIL=1', '-GP_APBP=1', '+define+TB_ASIL'], [t for t in range(1, 30) if t not in (22, 25)]),
-    'asild': (['-GP_ASIL=2', '-GP_APBP=1', '+define+TB_ASIL', '+define+TB_ASIL_D'], list(range(1, 30))),
+    'asilb': (['-GP_ASIL=1', '-GP_APBP=1', '+define+TB_ASIL'], [t for t in range(1, 31) if t not in (22, 25)]),
+    'asild': (['-GP_ASIL=2', '-GP_APBP=1', '+define+TB_ASIL', '+define+TB_ASIL_D'], list(range(1, 31))),
 }
 FAULTS = [  # test, configuration, module, text, replacement, meaning
     (1, 'fast', 'm_i2c_ctrl_cmd', "  assign w_blk_first    = reg_blk & (reg_moved == '0);", "  assign w_blk_first    = 1'b0;", 'block count is not taken from the first byte'),
@@ -60,6 +60,10 @@ FAULTS = [  # test, configuration, module, text, replacement, meaning
     (29, 'asilb', 'm_i2c_sfty_bus', '(i_que_wdata[gk] != w_word_exp)', "1'b0", 'word of a queue is not compared'),
     (29, 'asilb', 'm_i2c_sfty_bus', 'reg_que_exp[gk] ? ~(i_que_wr[gk] | i_que_ovf) : i_que_wr[gk];', "1'b0;", 'lost, extra and misplaced words are not seen'),
     (29, 'asilb', 'm_i2c_sfty_bus', '~(i_que_wr[gk] | i_que_ovf)', '~i_que_wr[gk]', 'overflow of a queue gives an alarm'),
+    (30, 'asilb', 'm_i2c_sfty_bus', "(i_act_data != (reg_act_exp ^ {11'd0, w_act_inj}))", "1'b0", 'action bits are not compared'),
+    (30, 'asilb', 'm_i2c_sfty_bus', ' & ~i_act_clr;', ';', 'clear of hardware is missing in the expected action bits'),
+    (30, 'asilb', 'm_i2c_sfty_bus', 'reg_take_dly & ~reg_csr_wr & (|w_wr_exp)', "1'b0", 'missing write event is not seen'),
+    (30, 'asilb', 'm_i2c_sfty_bus', "LPARA_RD2_WR = 57'h1BFFBE3FEEEFE38", "LPARA_RD2_WR = '1", 'write of a read-only register gives an alarm'),
 ]
 
 

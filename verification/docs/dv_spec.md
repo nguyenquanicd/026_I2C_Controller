@@ -83,7 +83,7 @@ Out of scope:
 | Level | Scope | Location | Simulator or tool | Oracle |
 |---|---|---|---|---|
 | IP simulation | `m_i2c_top` | `verification/env/i2c_v2/` | Verilator 5 | Models, monitor, check calls, assertions |
-| Qualification | The tests themselves | `run_i2c.py --faults` | Verilator 5 | 37 injected faults |
+| Qualification | The tests themselves | `run_i2c.py --faults` | Verilator 5 | 41 injected faults |
 
 ### 2.3 Principles
 
@@ -158,6 +158,7 @@ python verification/env/i2c_v2/run_i2c.py --out ../i2c_run --limit 2400
 | REQ-SAFE-013 | 27 | assertions 44 to 48, check calls | no covergroup | pass 2026-12-28 |
 | REQ-SAFE-014 | 28 | assertions 44 to 48, check calls | no covergroup | pass 2026-12-28 |
 | REQ-SAFE-018 | 29 | check calls | no covergroup | pass 2026-12-28 |
+| REQ-SAFE-019 | 30 | check calls | no covergroup | pass 2026-12-28 |
 | REQ-SAFE-016 | 27 | assertions 44 to 48, check calls | no covergroup | pass 2026-12-28 |
 | REQ-SAFE-015 | none: equivalence check (TEST-037) | Miter and SAT against the RTL before the safety mechanisms, five configurations | - | pass 2026-12-28 |
 | REQ-IF-001 | all | `n_hv` counter, assertions 22 and 23 | no covergroup | pass 2026-12-28 |
@@ -315,11 +316,11 @@ Prerequisites: Verilator 5 with `--timing`, make and a C++20 compiler in PATH; t
 
 **Limitations.** Most tests are directed. Only 6 places use random values.
 
-### 5.2a tb_i2c_sfty.svh: tests 20 to 29
+### 5.2a tb_i2c_sfty.svh: tests 20 to 30
 
 `verification/env/i2c_v2/tb_i2c_sfty.svh`
 
-**Purpose.** Tests of the safety mechanisms, TEST-028 to TEST-036 and TEST-038 of the HDS.
+**Purpose.** Tests of the safety mechanisms, TEST-028 to TEST-036, TEST-038 and TEST-039 of the HDS.
 
 **Parameters and defines.** `TB_ASIL` builds the tests, `TB_ASIL_D` also the tests 22 and 25, which exist for ASIL D only.
 
@@ -410,7 +411,7 @@ Prerequisites: Verilator 5 with `--timing`, make and a C++20 compiler in PATH; t
 | Metric | Kind | Target | Measured by | Merged over |
 |---|---|---|---|---|
 | Assertion reached | functional | 49 of 49 | Hit counters | All configurations |
-| Injected faults found | functional | 37 of 37 | `--faults` | One configuration for each fault |
+| Injected faults found | functional | 29 of 41 | `--faults` | One configuration for each fault |
 | Line, branch, toggle | code | To be agreed | Not measured | - |
 
 - Merge: the runner adds the hits of all runs.
@@ -562,6 +563,10 @@ Each fault is put into a copy of the RTL. Faults 23 to 34 are in the safety mech
 | 35 | word of a queue is not compared | 29 | queue word @597000: queue 0 bit 0 wrong in stage 1 got 0 want 2 |
 | 36 | lost, extra and misplaced words are not seen | 29 | queue word @162421000: lost word of queue 0 got 0 want 2 |
 | 37 | overflow of a queue gives an alarm | 29 | queue word @175117000: full queue 0 got 2 want 0 |
+| 38 | action bits are not compared | 30 | action registers @9997000: bit 0 wrong in a write of 0 got 0 want 2 |
+| 39 | clear of hardware is missing in the expected action bits | 30 | action registers @981000: right write of bit 0 got 2 want 0 |
+| 40 | missing write event is not seen | 30 | action registers @131741000: no write event for address 10 got 0 want 2 |
+| 41 | write of a read-only register gives an alarm | 30 | action registers @84221000: write of address 0 got 2 want 0 |
 
 ### 8.3 Allowance rule
 
@@ -637,6 +642,7 @@ Unexercised checkers: an assertion with no hit over the full regression fails th
 | 27 alarms (asilb, asild) | TEST-035 | Each alarm and each pair, set next to a clear, stuck alarm outputs, reset outputs | 1039 checks at most | REQ-SAFE-013, REQ-SAFE-016 | bus model, models, assertions | forced nets | not kept; `--vcd` makes one | 2026-12-28: pass in 2 configurations |
 | 28 injection (asilb, asild) | TEST-036 | Start-up test of HDS section 11.2.17, without the key and in a frame | 10004 checks at most | REQ-SAFE-014, REQ-SAFE-004 | bus model, models, assertions | `i2c_sfty_inj`, `i2c_inj` | not kept; `--vcd` makes one | 2026-12-28: pass in 2 configurations |
 | 29 queue word (asilb, asild) | TEST-038 | Each bit of the captured data and of the three registers wrong; lost, added and misplaced words; full and clearing queues; random writes at six clock ratios; `inj_word` | 2683 checks at most | REQ-SAFE-018 | bus model, models | changed flops, forced nets, `i2c_sfty_inj` | not kept; `--vcd` makes one | 2026-12-28: pass in 2 configurations |
+| 30 action registers (asilb, asild) | TEST-039 | Each of the 12 action bits: wrong data, change without a write, stuck at 0 and 1; lost write event for every register; clears in the cycle of a write; random writes at six clock ratios; `inj_word` | 1736 checks at most | REQ-SAFE-019 | bus model, models | changed flops, forced nets, `i2c_sfty_inj` | not kept; `--vcd` makes one | 2026-12-28: pass in 2 configurations |
 
 ---
 
@@ -646,10 +652,12 @@ Unexercised checkers: an assertion with no hit over the full regression fails th
 
 | Campaign | Date | Tests or rows | Pass | Fail | Not evidenced |
 |---|---|---|---|---|---|
-| Eight configurations | 2026-12-28 | 125 | 125 | 0 | 0 |
-| Metastability model, 4 seeds: fast tests 1, 3, 4, 7, 9, 12, 13, 18, 19; asild tests 13, 18, 21, 23, 25, 28, 29 | 2026-12-28 | 64 | 64 | 0 | 0 |
-| Injected faults | 2026-12-28 | 37 | 37 found | 0 | 0 |
+| Eight configurations | 2026-12-28 | 127 | 127 | 0 | 0 |
+| Metastability model, 4 seeds: fast tests 1, 3, 4, 7, 9, 12, 13, 18, 19; asild tests 13, 18, 21, 23, 25, 28, 29, 30 | 2026-12-28 | 68 | 68 | 0 | 0 |
+| Injected faults | 2026-12-28 | 41 | 29 found | 0 | 12 |
 | Equivalence of `PARA_ASIL_TARGET` = 0 with the RTL before the safety mechanisms (TEST-037) | 2026-12-28 | 5 | 5 | 0 | 0 |
+
+The 12 faults without evidence are 9, 10, 11, 12, 13, 14, 22, 23, 24, 25, 26, 27. They were found with the RTL before SM-19 on 2026-12-28 and have to be run again with the RTL of now.
 
 Source: `test_N.log` of each configuration, made by the runner. The equivalence check cuts both designs at the flops, the register block and the library cells, and proves the logic between them with a miter and SAT. Configurations: full, safe, controller only, target only and smallest build.
 
@@ -660,6 +668,8 @@ None in the last run.
 Test 23 failed once before, in asild with metastability seed 1: "fault 0 in a transfer got 0 want 1". The test changed a bit of the shift register after a fixed time. With this seed the bit was already sent, so no output of the block changed and the lockstep had nothing to compare. The test now changes the bit before it is sent. Test 23 was run again in asilb, in asild and with the four seeds.
 
 Test 13 failed once on 2026-12-28 in assertion 48 (SVA-017): the assertion kept 18 bits of the injection vector, which had grown to 19 bits with SM-18. The width in the assertion is corrected; the RTL was right.
+
+Tests 28, 29 and 30 failed on 2026-12-28 in the first run of SM-19: `alm_bus_edc` was set after each reset. The RTL was wrong: the expected value of the action bits started at 0, but `ack_val` of `i2c_t_ack` is 1 after the reset. The expected value now has the reset values of the registers. This was found before the change was released, so it has no entry in the bug report.
 
 ---
 
@@ -672,30 +682,30 @@ Test 13 failed once on 2026-12-28 in assertion 48 (SVA-017): the assertion kept 
 | Assertions | 49 active, 49 reached | Table below |
 | Requirement coverage | Section 2.6 | - |
 
-| ID | Assertion | Hits in the 123 runs |
+| ID | Assertion | Hits in the 127 runs |
 |---|---|---|
-| 0 | APB PSEL and PENABLE are known | 26283984 |
-| 1 | APB PENABLE only with PSEL | 10981306 |
-| 2 | APB SETUP lasts one cycle | 834238 |
-| 3 | APB PADDR is stable in the transfer | 10981306 |
-| 4 | APB PWRITE is stable in the transfer | 10981306 |
-| 5 | APB PWDATA is stable in a write | 416508 |
-| 6 | APB PSTRB is stable in the transfer | 10981306 |
-| 7 | APB PPROT is stable in the transfer | 10981306 |
-| 8 | APB ACCESS stays until PREADY | 10147068 |
-| 9 | APB PENABLE falls after the transfer | 833827 |
-| 10 | APB PREADY is known in ACCESS | 10981306 |
-| 11 | APB PSLVERR is known at the end | 834238 |
-| 12 | APB PRDATA is known at the end of a read | 812967 |
-| 13 | APB PSTRB is 0 in a read | 11377765 |
-| 14 | APB address is known with PSEL | 11815544 |
-| 15 | APB write data are known | 437779 |
+| 0 | APB PSEL and PENABLE are known | 26474853 |
+| 1 | APB PENABLE only with PSEL | 11125055 |
+| 2 | APB SETUP lasts one cycle | 842007 |
+| 3 | APB PADDR is stable in the transfer | 11125055 |
+| 4 | APB PWRITE is stable in the transfer | 11125055 |
+| 5 | APB PWDATA is stable in a write | 516441 |
+| 6 | APB PSTRB is stable in the transfer | 11125055 |
+| 7 | APB PPROT is stable in the transfer | 11125055 |
+| 8 | APB ACCESS stays until PREADY | 10283048 |
+| 9 | APB PENABLE falls after the transfer | 841544 |
+| 10 | APB PREADY is known in ACCESS | 11125055 |
+| 11 | APB PSLVERR is known at the end | 842007 |
+| 12 | APB PRDATA is known at the end of a read | 815829 |
+| 13 | APB PSTRB is 0 in a read | 11424443 |
+| 14 | APB address is known with PSEL | 11967062 |
+| 15 | APB write data are known | 542619 |
 | 16 | APB PSLVERR is set for an address that is not aligned | 8 |
-| 17 | APB transfer ends (wait limit) | 10981306 |
-| 18 | APB PREADYCHK is odd parity | 17874716 |
-| 19 | APB PSLVERRCHK is odd parity | 473724 |
-| 20 | APB PRDATACHK is odd parity | 457361 |
-| 21 | I2C outputs are known | 21100842 |
+| 17 | APB transfer ends (wait limit) | 11125055 |
+| 18 | APB PREADYCHK is odd parity | 18065585 |
+| 19 | APB PSLVERRCHK is odd parity | 481493 |
+| 20 | APB PRDATACHK is odd parity | 460223 |
+| 21 | I2C outputs are known | 21257076 |
 | 22 | I2C SDA is open-drain | 6195890 |
 | 23 | I2C SCL is open-drain outside the current source | 7692477 |
 | 24 | I2C current source only with High-speed | 8490 |
@@ -703,26 +713,26 @@ Test 13 failed once on 2026-12-28 in assertion 48 (SVA-017): the assertion kept 
 | 26 | I2C START of this controller on a free bus or repeated | 1920 |
 | 27 | I2C controller pulls SCL low only in a frame or for the recovery | 20536 |
 | 28 | I2C alert output only with the target role | 24200 |
-| 29 | I2C interrupt outputs are known | 21100842 |
-| 30 | I2C DMA requests are known | 21100842 |
+| 29 | I2C interrupt outputs are known | 21257076 |
+| 30 | I2C DMA requests are known | 21257076 |
 | 31 | I2C no controller interrupt without the role | 363820 |
 | 32 | I2C no target interrupt without the role | 4392700 |
-| 33 | I2C command queue level is not above its depth | 21100842 |
-| 34 | I2C data queue level is not above its depth | 21100842 |
+| 33 | I2C command queue level is not above its depth | 21257076 |
+| 34 | I2C data queue level is not above its depth | 21257076 |
 | 35 | I2C clock may stop only when the controller is idle | 18484 |
 | 36 | I2C wake request only with the option | 924 |
-| 37 | I2C lines are released in reset | 15853 |
+| 37 | I2C lines are released in reset | 17263 |
 | 38 | I2C START only after whole bytes | 44 |
 | 39 | I2C STOP only after whole bytes | 143 |
 | 40 | I2C SDA is known at the rising edge of SCL | 103129 |
 | 41 | I2C own SDA is stable at the rising edge of SCL | 103129 |
-| 42 | APB-I2C no response without a command | 2282 |
+| 42 | APB-I2C no response without a command | 2286 |
 | 43 | APB-I2C START only for a command | 351 |
-| 44 | SVA-013 no enable in the safe state | 238494 |
-| 45 | SVA-014 alarm outputs are opposite | 10191825 |
-| 46 | SVA-015 register block is selected only for a right code | 965696 |
-| 47 | SVA-016 alarm bits are cleared only by software | 2235 |
-| 48 | SVA-017 no injection without the key or in a frame | 136 |
+| 44 | SVA-013 no enable in the safe state | 237633 |
+| 45 | SVA-014 alarm outputs are opposite | 10347695 |
+| 46 | SVA-015 register block is selected only for a right code | 989003 |
+| 47 | SVA-016 alarm bits are cleared only by software | 2788 |
+| 48 | SVA-017 no injection without the key or in a frame | 148 |
 
 ---
 

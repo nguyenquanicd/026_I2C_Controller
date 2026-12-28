@@ -1,0 +1,64 @@
+{
+ "signal": [
+  [
+   "Clock",
+   {
+    "name": "i_clk_core",
+    "wave": "p..........."
+   }
+  ],
+  [
+   "m_i2c_sfty_bus",
+   {
+    "name": "o_wr_take",
+    "wave": "010........."
+   }
+  ],
+  [
+   "Action bit",
+   {
+    "name": "abort",
+    "wave": "0.1.0.1....."
+   },
+   {
+    "name": "clear of hardware",
+    "wave": "0..10......."
+   },
+   {
+    "name": "expected value",
+    "wave": "0.1.0..1...."
+   }
+  ],
+  [
+   "Compare",
+   {
+    "name": "compare flop",
+    "wave": "0......10..."
+   },
+   {
+    "name": "o_ev_edc",
+    "wave": "0.......10.."
+   }
+  ],
+  [
+   "Alarm",
+   {
+    "name": "alm_bus_edc",
+    "wave": "0........1.."
+   },
+   {
+    "name": "o_safety_alarm_p",
+    "wave": "0..........1"
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-045: error: an action bit is set without a write"
+ },
+ "foot": {
+  "text": "Cells 1 to 4: a right write and its clear, no alarm. Cell 6: the bit goes to 1 without a write. The alarm bit is set in cell 9; the outputs follow 2 cells later."
+ },
+ "config": {
+  "hscale": 2
+ }
+}

@@ -11,7 +11,9 @@
  *                protected registers and compares it in every cycle. The second word is stored at
  *                the same clock edge at which the register block stores its own, so a status bit
  *                that changes cannot give a wrong code. Each word that software writes to a queue
- *                is compared at the queue with the held access (DEC-032, DEC-033). Specification:
+ *                is compared at the queue with the held access (DEC-032, DEC-033). The bits of the
+ *                two action registers are compared in every cycle with the value that follows from
+ *                the held access and from the clears of hardware (DEC-034, DEC-035). Specification:
  *                VLSIT_I2C_CONTROLLER_HDS, module file M08 and section 10.1, FSM Safety bus
  *                access. The address, mask and reset tables come from the workbook.
  */
@@ -36,6 +38,12 @@ module m_i2c_sfty_bus #(
   localparam logic [LPARA_QUE_NUM-1:0][8:0] LPARA_QUE_ADDR = {9'h0C0, 9'h0B8, 9'h0B0},
   localparam logic [LPARA_QUE_NUM-1:0][31:0] LPARA_QUE_MASK = {
     32'h000001FF, 32'hFFFFFFFF, 32'hFFFFFFFF},
+  // Action bits, last one first: ack_val and go of i2c_t_ack, and the ten bits of i2c_ctrl_act.
+  // After reset only ack_val is 1.
+  localparam logic [31:0] LPARA_ACT_NUM = 12,
+  localparam logic [11:0] LPARA_ACT_RST = 12'h800,
+  localparam logic [15:0] LPARA_ADR_CTRL_ACT = 16'h0018,
+  localparam logic [15:0] LPARA_ADR_T_ACK = 16'h00CC,
   // Address of each readable register, in address order, last one first.
   localparam logic [LPARA_RD2_NUM-1:0][8:0] LPARA_RD2_ADDR = {
     9'h140, 9'h13C, 9'h134, 9'h130, 9'h120, 9'h11C, 9'h118,
@@ -47,6 +55,10 @@ module m_i2c_sfty_bus #(
     9'h044, 9'h040, 9'h034, 9'h030, 9'h02C, 9'h028, 9'h024,
     9'h020, 9'h01C, 9'h018, 9'h014, 9'h010, 9'h008, 9'h004,
     9'h000},
+  // Readable registers that software can also write, at the same places. Each of them gives a write
+  // event. The address entries of the target are LPARA_RD2_T_ADDR and the three places above it.
+  localparam logic [LPARA_RD2_NUM-1:0] LPARA_RD2_WR = 57'h1BFFBE3FEEEFE38,
+  localparam logic [31:0] LPARA_RD2_T_ADDR = 43,
   // Number of the protected register at the same place; 31 for a register without a copy.
   localparam logic [LPARA_RD2_NUM-1:0][4:0] LPARA_RD2_PROT = {
     5'd31, 5'd31, 5'd31, 5'd31, 5'd31, 5'd30, 5'd29, 5'd28, 5'd27, 5'd26,
@@ -137,6 +149,10 @@ module m_i2c_sfty_bus #(
   input  wire  [LPARA_QUE_NUM-1:0][31:0]  i_que_wdata,
   input  wire                             i_que_ovf,
 
+  // Action bits of the register block, and the clear of each bit by hardware
+  input  wire  [LPARA_ACT_NUM-1:0]        i_act_data,
+  input  wire  [LPARA_ACT_NUM-1:0]        i_act_clr,
+
   // Values of the readable registers in the order of LPARA_RD2_ADDR
   input  wire  [LPARA_RD2_NUM-1:0][31:0]  i_rd2_data,
 
@@ -155,7 +171,7 @@ module m_i2c_sfty_bus #(
   input  wire                             i_arp_ar,
 
   // Accepted injections, and the done pulses in the order write code, read code, register copy,
-  // queue word
+  // queue word or action register
   input  wire                             i_inj_bus_wr,
   input  wire                             i_inj_bus_rd,
   input  wire                             i_inj_shadow,
@@ -217,7 +233,17 @@ module m_i2c_sfty_bus #(
   logic reg_csr_wr;
   logic [15:0] reg_csr_wr_addr;
   logic reg_take_dly;
+  logic [LPARA_RD2_NUM-1:0] w_wr_exp;
+  logic w_wr_lost;
   logic w_wr_bad;
+  logic w_take_act;
+  logic w_take_ack;
+  logic [LPARA_ACT_NUM-1:0] w_act_we;
+  logic [LPARA_ACT_NUM-1:0] w_act_wdata;
+  logic [LPARA_ACT_NUM-1:0] reg_act_exp;
+  logic reg_act_take;
+  logic w_act_inj;
+  logic reg_act_bad;
   logic [LPARA_QUE_NUM-1:0] reg_que_exp;
   logic [LPARA_QUE_NUM-1:0] reg_word_bad;
   logic [LPARA_QUE_NUM-1:0] reg_que_bad;
@@ -387,8 +413,39 @@ module m_i2c_sfty_bus #(
   assign o_wr_addr = reg_acc.addr & {16{o_wr_take}};
 
   // Write event of the register block, one cycle later: it is right only for the held address, for
-  // a write and in the cycle in which the access is taken.
-  assign w_wr_bad = reg_csr_wr & ((reg_csr_wr_addr != reg_acc.addr) | ~reg_take_dly);
+  // a write and in the cycle in which the access is taken. A taken write must give the event when
+  // software can write the register. The decoder of the second read path marks these registers; an
+  // address entry that is not built gives no event.
+  for (genvar gx = 0; gx < LPARA_RD2_NUM; gx++) begin : gen_wr_exp
+    localparam logic LPARA_WR_ON = LPARA_RD2_WR[gx] &
+                                   ((gx < (LPARA_RD2_T_ADDR + PARA_TGT_ADDR_NUM)) |
+                                    (gx > (LPARA_RD2_T_ADDR + 3)));
+    assign w_wr_exp[gx] = reg_rd2_sel[gx] & LPARA_WR_ON;
+  end
+  assign w_wr_lost = reg_take_dly & ~reg_csr_wr & (|w_wr_exp);
+  assign w_wr_bad  = (reg_csr_wr & ((reg_csr_wr_addr != reg_acc.addr) | ~reg_take_dly)) | w_wr_lost;
+
+  // Action register check: next value of the action bits, made a second time. A clear of hardware
+  // comes first, as in the register block; a taken write loads the held data; else a bit keeps its
+  // value. The injection inverts one compared bit after the next write of an action register.
+  assign w_take_act  = o_wr_take & (reg_acc.addr == LPARA_ADR_CTRL_ACT);
+  assign w_take_ack  = o_wr_take & (reg_acc.addr == LPARA_ADR_T_ACK);
+  assign w_act_we    = {{2{w_take_ack}}, {10{w_take_act}}};
+  assign w_act_wdata = {reg_acc.wdata[1:0], reg_acc.wdata[9:0]};
+  assign w_act_inj   = i_inj_word & reg_act_take;
+
+  // Expected action bits, and the flop of their compare in the next cycle.
+  always_ff @(posedge i_clk_core, negedge i_rst_n_core) begin : p_ff_act_chk
+    if (!i_rst_n_core) begin
+      reg_act_exp  <= LPARA_ACT_RST;
+      reg_act_take <= 1'b0;
+      reg_act_bad  <= 1'b0;
+    end else begin
+      reg_act_exp  <= ((w_act_we & w_act_wdata) | (~w_act_we & i_act_data)) & ~i_act_clr;
+      reg_act_take <= w_take_act | w_take_ack;
+      reg_act_bad  <= (i_act_data != (reg_act_exp ^ {11'd0, w_act_inj}));
+    end
+  end
 
   // Queue word check: the queue of the held address must get the held word two cycles after the
   // register block has taken the write, and no other queue may get a word. A word that a full or
@@ -455,7 +512,8 @@ module m_i2c_sfty_bus #(
       reg_csr_wr_addr <= i_reg_wr_addr;
       reg_take_dly <= o_wr_take;
       reg_ack_tgl <= reg_ack_tgl ^ w_st_resp;
-      reg_ev_edc  <= (w_st_check & ~reg_code_ok) | w_wr_bad | (|{reg_word_bad, reg_que_bad});
+      reg_ev_edc  <= (w_st_check & ~reg_code_ok) | w_wr_bad | reg_act_bad |
+                     (|{reg_word_bad, reg_que_bad});
       reg_fsm_err <= (reg_fsm_sbus_current_state > ENUM_ST_SBUS_RESP);
       case (reg_fsm_sbus_current_state)
         ENUM_ST_SBUS_IDLE: begin
@@ -580,6 +638,6 @@ module m_i2c_sfty_bus #(
   assign o_fsm_err     = reg_fsm_err;
   assign o_inj_done[0] = w_st_check & i_inj_bus_wr & reg_acc.write;
   assign o_inj_done[1] = w_st_resp & w_inj_rd_hit;
-  assign o_inj_done[3] = i_inj_word & (|(reg_que_exp & i_que_wr));
+  assign o_inj_done[3] = i_inj_word & (reg_act_take | (|(reg_que_exp & i_que_wr)));
 
 endmodule

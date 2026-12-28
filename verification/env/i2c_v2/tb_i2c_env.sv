@@ -259,7 +259,7 @@ module tb_i2c_top;
     eq(n_hv, 0, "no high value driven outside Ultra Fast-mode");
 `ifdef TB_ASIL
     case (tid)      // causes that a test makes itself
-      13: alm_seen &= ~12'h601; 14: alm_seen &= (P_ASIL > 1) ? ~12'h661 : ~12'h601; 15: alm_seen &= ~12'h100; default: if (tid >= 20) alm_seen = 0;
+      13: alm_seen &= ~12'h601; 14: alm_seen &= (P_ASIL > 1) ? ~12'h663 : ~12'h603; 15: alm_seen &= ~12'h100; default: if (tid >= 20) alm_seen = 0;
     endcase
     eq(alm_seen, 0, "no safety alarm without a fault");
 `endif

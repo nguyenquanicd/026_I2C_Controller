@@ -20,7 +20,7 @@
 <text x="1470" y="786" text-anchor="middle">Second read path</text>
 <text x="1470" y="808" text-anchor="middle">(function)</text>
 <rect x="1380" y="1010" width="180" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="2" stroke-dasharray="8 4"/>
-<text x="1470" y="1036" text-anchor="middle">Queue word check</text>
+<text x="1470" y="1036" text-anchor="middle">Software write check</text>
 <text x="1470" y="1058" text-anchor="middle">(function)</text>
 <text x="700" y="331" text-anchor="middle">RSP</text>
 <text x="700" y="353" text-anchor="middle">APB answer</text>
@@ -34,8 +34,10 @@
 <text x="1130" y="1178" text-anchor="middle">Events</text>
 <text x="1735" y="786" text-anchor="middle">VAL</text>
 <text x="1735" y="808" text-anchor="middle">Register values</text>
-<text x="1720" y="1036" text-anchor="middle">QUE</text>
-<text x="1720" y="1058" text-anchor="middle">Queue writes</text>
+<text x="1690" y="991" text-anchor="middle">QUE</text>
+<text x="1690" y="1013" text-anchor="middle">Queue writes</text>
+<text x="1710" y="1081" text-anchor="middle">ACT</text>
+<text x="1710" y="1103" text-anchor="middle">Action registers</text>
 <text x="1578" y="451" text-anchor="end">u_sfty_bus</text>
 <text x="1578" y="473" text-anchor="end">(m_i2c_sfty_bus)</text>
 <text x="805" y="526" text-anchor="middle">TGL</text>
@@ -61,8 +63,10 @@
 <polygon points="1080,1160 1074,1148 1086,1148" fill="#000000" stroke="#000000" stroke-width="1"/>
 <path d="M 1650 790 L 1560 790" fill="none" stroke="#000000" stroke-width="2.0"/>
 <polygon points="1560,790 1572,784 1572,796" fill="#000000" stroke="#000000" stroke-width="1"/>
-<path d="M 1650 1040 L 1560 1040" fill="none" stroke="#000000" stroke-width="2.0"/>
-<polygon points="1560,1040 1572,1034 1572,1046" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1650 1030 L 1560 1030" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1560,1030 1572,1024 1572,1036" fill="#000000" stroke="#000000" stroke-width="1"/>
+<path d="M 1650 1050 L 1560 1050" fill="none" stroke="#000000" stroke-width="2.0"/>
+<polygon points="1560,1050 1572,1044 1572,1056" fill="#000000" stroke="#000000" stroke-width="1"/>
 <path d="M 780 540 L 950 540" fill="none" stroke="#000000" stroke-width="2.0"/>
 <polygon points="950,540 938,546 938,534" fill="#000000" stroke="#000000" stroke-width="1"/>
 <path d="M 700 570 L 700 760" fill="none" stroke="#000000" stroke-width="2.0"/>

@@ -36,7 +36,8 @@
     "INJ",
     "VAL",
     "LOAD",
-    "QUE"
+    "QUE",
+    "ACT"
   ],
   "blocks": [
     {
@@ -104,7 +105,7 @@
       "row": 1,
       "col": 1,
       "row_name": "Access control (function)",
-      "function": "State machine that makes the access at the register block (section 7) and compares the reported write address.",
+      "function": "State machine that makes the access at the register block (section 7) and checks the reported write event.",
       "source": "Section 4.1",
       "block_type": "function"
     },
@@ -125,14 +126,14 @@
     {
       "key": "wck",
       "label": [
-        "Queue word check",
+        "Software write check",
         "(function)"
       ],
       "width": 180,
       "row": 2,
       "col": 2,
-      "row_name": "Queue word check (function)",
-      "function": "Compares each word that software writes to a queue, at the write stage of the queue, with the held access, and checks that the right queue gets exactly one word (DP-017).",
+      "row_name": "Software write check (function)",
+      "function": "Compares each word that software writes to a queue, at the write stage of the queue, with the held access, and checks that the right queue gets exactly one word (DP-017). It also makes the next value of the action bits a second time and compares it in every cycle (DP-018).",
       "source": "Section 4.1",
       "block_type": "function"
     }
@@ -276,6 +277,17 @@
         "QUE",
         "Queue writes"
       ]
+    },
+    {
+      "id": "ACT",
+      "block": "wck",
+      "side": "R",
+      "dir": "in",
+      "pos": 1,
+      "text": [
+        "ACT",
+        "Action registers"
+      ]
     }
   ],
   "nets": [],
@@ -376,7 +388,7 @@
       "name": "Taken write",
       "category": "Internal",
       "active": "Access control starts",
-      "signals": "Access control -> Queue word check: o_wr_take, o_csr_paddr, o_csr_pwdata"
+      "signals": "Access control -> Software write check: o_wr_take, o_csr_paddr, o_csr_pwdata"
     },
     {
       "id": "QUE",
@@ -384,8 +396,15 @@
       "category": "Port",
       "active": "Peer",
       "signals": "in: i_que_wr, i_que_wdata, i_que_ovf"
+    },
+    {
+      "id": "ACT",
+      "name": "Action registers",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_act_data, i_act_clr"
     }
   ],
-  "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn. The answer from the second read path to the APB capture and the events of the register copy and of the queue word check to the access control are not drawn.",
+  "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn. The answer from the second read path to the APB capture and the events of the register copy and of the software write check to the access control, and the register select from the second read path to the access control, are not drawn.",
   "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
 }

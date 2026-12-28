@@ -249,7 +249,7 @@
   // T14 REQ-SAFE-002: one flipped bit in every protected register and in stored words
   task automatic t_flip();
     tname = "bit flips"; fast(); #200; wr(SRAW, '1); #100; exp_rd(SRAW, 0, "clean");
-`define FLIP(P) begin @(negedge clk); dut.u_csr.P = dut.u_csr.P ^ 1; repeat (6) @(posedge clk); dut.u_csr.P = dut.u_csr.P ^ 1; repeat (6) @(posedge clk); rd(SRAW, v); eq(v[3:0], 2, `"flip P`"); wr(SRAW, '1); end
+`define FLIP(P) begin @(negedge clk); dut.u_csr.P = dut.u_csr.P ^ 1; repeat (6) @(posedge clk); #1; dut.u_csr.P = dut.u_csr.P ^ 1; repeat (6) @(posedge clk); rd(SRAW, v); eq(v[3:0], 2, `"flip P`"); wr(SRAW, '1); end
 `include "tb_i2c_flips.svh"
     if (P_ASIL > 1) return;     // a changed flop of one copy of the host stops the bus there; T20 changes both copies
     on(1); wr(TX, 32'hF0F1F2F3); repeat (8) @(posedge clk); @(negedge clk); dut.u_host.reg_out_data[2] = dut.u_host.reg_out_data[2] ^ 32'h0010_0000; cmd('h50, 0, 4, C_STOP); resp(0, 11, "bad transmit word"); rd(SRAW, v); eq(v[3:0], 4, "s_que_par"); wr(SRAW, '1); wr(ACT, 'h42); poll(ACT, 'h3FF, 0, 1e5, "clear");

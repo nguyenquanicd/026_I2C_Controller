@@ -1,4 +1,4 @@
-  // Safety tests of the builds with P_ASIL 1 and 2 (TEST-028 to TEST-036, TEST-038). Faults are made with changed flops and with
+  // Safety tests of the builds with P_ASIL 1 and 2 (TEST-028 to TEST-036, TEST-038, TEST-039). Faults are made with changed flops and with
   // forced nets. The expected results come from sections 6.4, 9 and 11.2.17 of the specification.
   localparam logic [31:0] KEY = 32'h5AFEC0DE;
   localparam int A_CRC='h001, A_EDC='h002, A_ENG='h004, A_PAD='h008, A_WDT='h010, A_SHD='h020, A_HOST='h040, A_WAKE='h080, A_APB='h100, A_REG='h200, A_QPAR='h400, A_FSM='h800;
@@ -342,9 +342,88 @@
     wr(SFKEY, 0); alm(0, "end");
   endtask
 
+  // T30 TEST-039 REQ-SAFE-019, 006: action bits, bit 0 to 9 of i2c_ctrl_act, then go and ack_val of i2c_t_ack, and lost write events
+  // kind 0 changes the bit once, 1 and 2 hold it at 0 and 1, 3 ends this
+  task automatic act_bit(input int b, input int kind);
+    case (b)
+      0: case (kind) 0: dut.u_csr.reg_i2c_ctrl_act_abort = ~dut.u_csr.reg_i2c_ctrl_act_abort; 1: force dut.u_csr.reg_i2c_ctrl_act_abort = 1'b0; 2: force dut.u_csr.reg_i2c_ctrl_act_abort = 1'b1; default: release dut.u_csr.reg_i2c_ctrl_act_abort; endcase
+      1: case (kind) 0: dut.u_csr.reg_i2c_ctrl_act_resume = ~dut.u_csr.reg_i2c_ctrl_act_resume; 1: force dut.u_csr.reg_i2c_ctrl_act_resume = 1'b0; 2: force dut.u_csr.reg_i2c_ctrl_act_resume = 1'b1; default: release dut.u_csr.reg_i2c_ctrl_act_resume; endcase
+      2: case (kind) 0: dut.u_csr.reg_i2c_ctrl_act_recover = ~dut.u_csr.reg_i2c_ctrl_act_recover; 1: force dut.u_csr.reg_i2c_ctrl_act_recover = 1'b0; 2: force dut.u_csr.reg_i2c_ctrl_act_recover = 1'b1; default: release dut.u_csr.reg_i2c_ctrl_act_recover; endcase
+      3: case (kind) 0: dut.u_csr.reg_i2c_ctrl_act_rec_low = ~dut.u_csr.reg_i2c_ctrl_act_rec_low; 1: force dut.u_csr.reg_i2c_ctrl_act_rec_low = 1'b0; 2: force dut.u_csr.reg_i2c_ctrl_act_rec_low = 1'b1; default: release dut.u_csr.reg_i2c_ctrl_act_rec_low; endcase
+      4: case (kind) 0: dut.u_csr.reg_i2c_ctrl_act_cmd_clr = ~dut.u_csr.reg_i2c_ctrl_act_cmd_clr; 1: force dut.u_csr.reg_i2c_ctrl_act_cmd_clr = 1'b0; 2: force dut.u_csr.reg_i2c_ctrl_act_cmd_clr = 1'b1; default: release dut.u_csr.reg_i2c_ctrl_act_cmd_clr; endcase
+      5: case (kind) 0: dut.u_csr.reg_i2c_ctrl_act_resp_clr = ~dut.u_csr.reg_i2c_ctrl_act_resp_clr; 1: force dut.u_csr.reg_i2c_ctrl_act_resp_clr = 1'b0; 2: force dut.u_csr.reg_i2c_ctrl_act_resp_clr = 1'b1; default: release dut.u_csr.reg_i2c_ctrl_act_resp_clr; endcase
+      6: case (kind) 0: dut.u_csr.reg_i2c_ctrl_act_tx_clr = ~dut.u_csr.reg_i2c_ctrl_act_tx_clr; 1: force dut.u_csr.reg_i2c_ctrl_act_tx_clr = 1'b0; 2: force dut.u_csr.reg_i2c_ctrl_act_tx_clr = 1'b1; default: release dut.u_csr.reg_i2c_ctrl_act_tx_clr; endcase
+      7: case (kind) 0: dut.u_csr.reg_i2c_ctrl_act_rx_clr = ~dut.u_csr.reg_i2c_ctrl_act_rx_clr; 1: force dut.u_csr.reg_i2c_ctrl_act_rx_clr = 1'b0; 2: force dut.u_csr.reg_i2c_ctrl_act_rx_clr = 1'b1; default: release dut.u_csr.reg_i2c_ctrl_act_rx_clr; endcase
+      8: case (kind) 0: dut.u_csr.reg_i2c_ctrl_act_t_tx_clr = ~dut.u_csr.reg_i2c_ctrl_act_t_tx_clr; 1: force dut.u_csr.reg_i2c_ctrl_act_t_tx_clr = 1'b0; 2: force dut.u_csr.reg_i2c_ctrl_act_t_tx_clr = 1'b1; default: release dut.u_csr.reg_i2c_ctrl_act_t_tx_clr; endcase
+      9: case (kind) 0: dut.u_csr.reg_i2c_ctrl_act_t_rx_clr = ~dut.u_csr.reg_i2c_ctrl_act_t_rx_clr; 1: force dut.u_csr.reg_i2c_ctrl_act_t_rx_clr = 1'b0; 2: force dut.u_csr.reg_i2c_ctrl_act_t_rx_clr = 1'b1; default: release dut.u_csr.reg_i2c_ctrl_act_t_rx_clr; endcase
+      10: case (kind) 0: dut.u_csr.reg_i2c_t_ack_go = ~dut.u_csr.reg_i2c_t_ack_go; 1: force dut.u_csr.reg_i2c_t_ack_go = 1'b0; 2: force dut.u_csr.reg_i2c_t_ack_go = 1'b1; default: release dut.u_csr.reg_i2c_t_ack_go; endcase
+      11: case (kind) 0: dut.u_csr.reg_i2c_t_ack_ack_val = ~dut.u_csr.reg_i2c_t_ack_ack_val; 1: force dut.u_csr.reg_i2c_t_ack_ack_val = 1'b0; 2: force dut.u_csr.reg_i2c_t_ack_ack_val = 1'b1; default: release dut.u_csr.reg_i2c_t_ack_ack_val; endcase
+      default: ;
+    endcase
+  endtask
+  function automatic int act_ad(input int b); return (b < 10) ? ACT : TACK; endfunction
+  function automatic logic [31:0] act_m(input int b); return 32'd1 << ((b < 10) ? b : b - 10); endfunction
+  task automatic act_idle(); reset_ip(); wr(TICK, 100); endtask
+  // like edc, but the bits of ign can also be set: ack_val has register parity and in ASIL D a copy, and forced outputs of a block
+  // are seen by its lockstep. The copy of ASIL D takes a write by itself, so it also sees a lost one. Writing again makes the parity right
+  localparam int I_ACK = 'h220, I_COPY = 'h020, I_LOCK = 'h044;
+  task automatic edci(input int want, input int ign, input string s); logic [31:0] q; cyc(10); rd(SFRAW, q); eq(q & ~ign, want, s); if (q != 0) begin wr(SFRAW, '1); cyc(10); end endtask
+  task automatic act_zero(input string s); wr(TACK, 0); cyc(4); wr(SFRAW, '1); cyc(10); edc(0, s); endtask
+  // write with the write event of the register block missing
+  task automatic wr_lost(input int ad, input logic [31:0] d);
+    fork wr(ad, d); begin wait (dut.w_wr_take); force dut.w_reg_wr_en = 1'b0; @(posedge clk); @(negedge clk); release dut.w_reg_wr_en; end join
+  endtask
+  task automatic t_sact();
+    logic [31:0] q; bit ro; real r6[6]; tname = "action registers"; r6 = '{0.0834, 0.3, 0.97, 1.7, 5.3, 12.0}; act_idle();
+    // right writes, one bit and random
+    for (int b = 0; b < 12; b++) begin wr(act_ad(b), act_m(b)); edc(0, $sformatf("right write of bit %0d", b)); wr(act_ad(b), 0); edc(0, "right write of 0"); end
+    act_idle();
+    // wrong write data: an action that nobody asked for, and a lost one
+    for (int b = 0; b < 12; b++) for (int v = 0; v < 2; v++) begin
+      wr_flt(act_ad(b), v ? act_m(b) : 0, 1, act_m(b)); edci(A_EDC, (b == 11) ? I_ACK : 0, $sformatf("bit %0d wrong in a write of %0d", b, v)); act_zero("after the fault");
+    end
+    act_idle();
+    // a bit changes without a write, from 0 and, where a bit stays, from 1
+    for (int b = 0; b < 12; b++) begin @(negedge clk); act_bit(b, 0); edci(A_EDC, (b == 11) ? I_ACK : 0, $sformatf("bit %0d changes", b)); act_zero("after the change"); end
+    wr(TACK, 2); edc(0, "ack_val is 1"); @(negedge clk); act_bit(11, 0); edci(A_EDC, I_ACK, "ack_val falls"); act_idle();
+    // stuck bits: no action after a write, and a bit that nothing can clear
+    for (int b = 0; b < 12; b++) begin
+      wr(TACK, 0); act_bit(b, 1); cyc(4); edc(0, "stuck at 0 is not seen before a write"); wr(act_ad(b), act_m(b)); edci(A_EDC, (b == 11) ? I_ACK : 0, $sformatf("bit %0d stuck at 0", b)); act_bit(b, 3); act_idle();
+      wr(act_ad(b), act_m(b)); act_bit(b, 2); wr(act_ad(b), 0); cyc(10); rd(SFRAW, q); eq(q & ~((b == 11) ? I_ACK : 0), A_EDC, $sformatf("bit %0d stuck at 1", b)); act_bit(b, 3); act_idle(); edc(0, "after the stuck bit");
+    end
+    // a clear of hardware in the cycle of the write wins on both sides
+    for (int k = 0; k < 3; k++) begin
+      fork wr((k == 2) ? TACK : ACT, (k == 2) ? 1 : 'h3FF); begin wait (dut.w_wr_take); case (k) 0: force dut.w_done_que_clr = 6'h3F; 1: force dut.w_done_abort = 1'b1; default: force dut.w_done_go = 1'b1; endcase
+        @(posedge clk); @(negedge clk); case (k) 0: release dut.w_done_que_clr; 1: release dut.w_done_abort; default: release dut.w_done_go; endcase end join
+      edci(0, I_LOCK, $sformatf("clear in the cycle of the write %0d", k));
+    end
+    act_idle();
+    // every address: no alarm for a right write, also for read-only and empty addresses; a lost event is seen where software can write and read
+    for (int a = 0; a < 'h200; a += 4) if (a != SFINJ) begin wr(a, 0); edc(0, $sformatf("write of address %0h", a)); end
+    act_idle();
+    for (int a = 0; a < 'h144; a += 4) begin
+      ro = a inside {0, 4, 8, 'h0C, STS, LVL, TLVL, 'h38, 'h3C, IST, 'h5C, 'h6C, ['h70:'h7C], ['hA4:'hAC], CMD, RESP, TX, RX, TTX, TRX, TSTS, ['hF0:'hFC], ['h104:'h10C], ['h124:'h12C], SFSTS, SFKEY};
+      wr_lost(a, 0); edci(ro ? 0 : A_EDC, I_COPY, $sformatf("no write event for address %0h", a));
+    end
+    act_idle();
+    // random writes at all clock ratios, then one fault at each ratio
+    foreach (r6[i]) begin
+      t_core = 10.0; t_apb = 10.0 * r6[i]; act_idle(); alm_seen = 0;
+      for (int n = 0; n < 60; n++) begin case ($urandom_range(0, 3)) 0: wr(TACK, $urandom); 1: wr(TICK, 100); default: wr(ACT, $urandom); endcase end
+      edc(0, "random writes"); eq(alm_seen, 0, "no alarm pulse"); wr_flt(ACT, 0, 1, 32'h10); edc(A_EDC, $sformatf("wrong action at ratio %0d", i));
+    end
+    // injection with both registers
+    t_apb = 8; reset_ip(); lb_on(); #5000; wr(CFG, 32'h140); wr(SFKEY, KEY);
+    for (int k = 0; k < 2; k++) begin
+      inj(12, 0); rd(SFSTS, st); eq(st[2:0], 3, "inj_word armed"); wr(TICK, 100); edc(0, "another register does not use it"); rd(SFSTS, st); eq(st[1], 1, "still armed");
+      wr(k ? TACK : ACT, 0); eq(apb_err_seen, 0, "no PSLVERR"); alm(A_EDC, "inj_word"); rd(SFINJ, q); eq(q[12:0], 0, "used once"); alm_clr(); wr(k ? TACK : ACT, 0); edc(0, "after inj_word");
+    end
+    wr(SFKEY, 0); alm(0, "end");
+  endtask
+
   task automatic run_sfty(input int t);
     case (t)
-      20: t_sque(); 21: t_sbus(); 23: t_slock(); 24: t_spad(); 26: t_swdt(); 27: t_salm(); 28: t_sinj(); 29: t_sword();
+      20: t_sque(); 21: t_sbus(); 23: t_slock(); 24: t_spad(); 26: t_swdt(); 27: t_salm(); 28: t_sinj(); 29: t_sword(); 30: t_sact();
 `ifdef TB_ASIL_D
       22: t_sshd(); 25: t_swake();
 `endif
