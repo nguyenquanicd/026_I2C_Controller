@@ -411,7 +411,7 @@ Prerequisites: Verilator 5 with `--timing`, make and a C++20 compiler in PATH; t
 | Metric | Kind | Target | Measured by | Merged over |
 |---|---|---|---|---|
 | Assertion reached | functional | 49 of 49 | Hit counters | All configurations |
-| Injected faults found | functional | 29 of 41 | `--faults` | One configuration for each fault |
+| Injected faults found | functional | 41 of 41 | `--faults` | One configuration for each fault |
 | Line, branch, toggle | code | To be agreed | Not measured | - |
 
 - Merge: the runner adds the hits of all runs.
@@ -558,7 +558,7 @@ Each fault is put into a copy of the RTL. Faults 23 to 34 are in the safety mech
 | 30 | watchdog limit 0 is not 40 ms | 26 | watchdogs @6594555000: watchdog 2, 0 acts as 40 ms: 93090 ns for 40 ms |
 | 31 | second alarm output never moves | 27 | assertion 45 SVA-014 alarm outputs are opposite @1705000 in alarms |
 | 32 | injection is accepted without the key | 28 | injection @4477000: injection 0 without the key got 0 want 4 |
-| 33 | parity injection is lost in an access phase (BUG-011) | 28 | injection @1141917000: inj_apb_par PSLVERR got 0 want 1 |
+| 33 | parity injection is lost in an access phase (BUG-011) | 28 | injection @1219277000: inj_apb_par PSLVERR got 0 want 1 |
 | 34 | lockstep copies leave the reset two cycles late (BUG-010) | 24 | pad monitor @3875000: clean got 4 want 0 |
 | 35 | word of a queue is not compared | 29 | queue word @597000: queue 0 bit 0 wrong in stage 1 got 0 want 2 |
 | 36 | lost, extra and misplaced words are not seen | 29 | queue word @162421000: lost word of queue 0 got 0 want 2 |
@@ -654,10 +654,8 @@ Unexercised checkers: an assertion with no hit over the full regression fails th
 |---|---|---|---|---|---|
 | Eight configurations | 2026-12-28 | 127 | 127 | 0 | 0 |
 | Metastability model, 4 seeds: fast tests 1, 3, 4, 7, 9, 12, 13, 18, 19; asild tests 13, 18, 21, 23, 25, 28, 29, 30 | 2026-12-28 | 68 | 68 | 0 | 0 |
-| Injected faults | 2026-12-28 | 41 | 29 found | 0 | 12 |
+| Injected faults | 2026-12-28 | 41 | 41 found | 0 | 0 |
 | Equivalence of `PARA_ASIL_TARGET` = 0 with the RTL before the safety mechanisms (TEST-037) | 2026-12-28 | 5 | 5 | 0 | 0 |
-
-The 12 faults without evidence are 9, 10, 11, 12, 13, 14, 22, 23, 24, 25, 26, 27. They were found with the RTL before SM-19 on 2026-12-28 and have to be run again with the RTL of now.
 
 Source: `test_N.log` of each configuration, made by the runner. The equivalence check cuts both designs at the flops, the register block and the library cells, and proves the logic between them with a miter and SAT. Configurations: full, safe, controller only, target only and smallest build.
 

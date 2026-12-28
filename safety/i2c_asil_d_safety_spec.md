@@ -863,7 +863,7 @@ What each mechanism of CFG-11 buys:
 
 ## 10. Verification and fault injection plan
 
-The plan below measures coverage and **has not been run**. The simulation of the IP shows the function of the mechanisms: TEST-028 to TEST-036, TEST-038 and TEST-039 pass. With SM-19 in the RTL 29 of 41 planted faults were run and all of them were found; the other 12 were found with the RTL before SM-19 and still have to be run again. In total 41 faults put into copies of the RTL were found; faults 23 to 41 are in the safety mechanisms (`verification/docs/dv_spec.md`, 2026-12-28). These faults were chosen by hand, so they are no coverage value. The population of the bit flips is the number of flops times 1 000 random times; the population of the stuck-at faults is two for each estimated gate and has to be replaced by the fault list of the netlist.
+The plan below measures coverage and **has not been run**. The simulation of the IP shows the function of the mechanisms: TEST-028 to TEST-036, TEST-038 and TEST-039 pass, and 41 of 41 faults put into copies of the RTL were found; faults 23 to 41 are in the safety mechanisms (`verification/docs/dv_spec.md`, 2026-12-28). These faults were chosen by hand, so they are no coverage value. The population of the bit flips is the number of flops times 1 000 random times; the population of the stuck-at faults is two for each estimated gate and has to be replaced by the fault list of the netlist.
 
 | ID | Target | Fault model | Level | Mechanism | Faults / fault list | Faults needed | Confidence | Workload | Observation points | Diagnostic points | Window (ms) | Pass criterion | Measured coverage |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
