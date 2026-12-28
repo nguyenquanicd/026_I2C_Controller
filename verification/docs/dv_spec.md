@@ -4,15 +4,15 @@
 |---|---|
 | Document | `verification/docs/dv_spec.md` |
 | IP | I2C Controller 2.0, top module `m_i2c_top`, folder `026_I2C_Controller` |
-| Version | 1.1 |
+| Version | 1.2 |
 | Issue | as-built |
-| Date | 2026-12-26 |
+| Date | 2026-12-28 |
 | Status | Draft for engineering review. No part of this document is a sign-off. |
 | Author | Claude Opus 5.6 |
 | Companion documents | `bug_report/vlsit_i2c_controller_rtl_generation.md` |
 | Diagram source | `figures/dv_env.drawio`, `figures/dv_tb_structure.drawio` |
 
-**How to read this document.** Every number was read from the logs of the runs of 2026-12-26. The logs are made again with the commands of appendix A; they are not stored in the repository. Paths are relative to the IP root. Sections 2 to 8 describe the method, sections 9 to 11 the results, and section 12 what was not done.
+**How to read this document.** Every number was read from the logs of the runs of 2026-12-28. The logs are made again with the commands of appendix A; they are not stored in the repository. Paths are relative to the IP root. Sections 2 to 8 describe the method, sections 9 to 11 the results, and section 12 what was not done.
 
 ---
 
@@ -83,7 +83,7 @@ Out of scope:
 | Level | Scope | Location | Simulator or tool | Oracle |
 |---|---|---|---|---|
 | IP simulation | `m_i2c_top` | `verification/env/i2c_v2/` | Verilator 5 | Models, monitor, check calls, assertions |
-| Qualification | The tests themselves | `run_i2c.py --faults` | Verilator 5 | 34 injected faults |
+| Qualification | The tests themselves | `run_i2c.py --faults` | Verilator 5 | 37 injected faults |
 
 ### 2.3 Principles
 
@@ -122,44 +122,45 @@ python verification/env/i2c_v2/run_i2c.py --out ../i2c_run --limit 2400
 
 | Requirement | Testcases | Checks | Coverage bins | Latest result |
 |---|---|---|---|---|
-| REQ-CLK-001 | 18 | check calls, check calls | no covergroup | pass 2026-12-26 |
-| REQ-CLK-003 | 17 | check calls, check calls | no covergroup | pass 2026-12-26 |
-| REQ-ERR-001 | 11 | check calls, check calls | no covergroup | pass 2026-12-26 |
-| REQ-ERR-002 | 11 | check calls, check calls | no covergroup | pass 2026-12-26 |
-| REQ-FUNC-001 | 1 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-26 |
-| REQ-FUNC-002 | 1 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-26 |
-| REQ-FUNC-003 | 16 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-26 |
-| REQ-FUNC-004 | 4 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-26 |
-| REQ-FUNC-005 | 3, 4 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-26 |
-| REQ-FUNC-006 | 5 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-26 |
-| REQ-FUNC-007 | 6 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-26 |
-| REQ-FUNC-008 | 7 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-26 |
-| REQ-FUNC-009 | 8 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-26 |
-| REQ-FUNC-010 | 9 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-26 |
-| REQ-FUNC-011 | 2, 8 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-26 |
-| REQ-FUNC-012 | 10 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-26 |
-| REQ-FUNC-013 | 19 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-26 |
-| REQ-FUNC-014 | 19 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-26 |
-| REQ-IF-003 | 12 | check calls, check calls | no covergroup | pass 2026-12-26 |
-| REQ-IF-004 | 12 | check calls, check calls | no covergroup | pass 2026-12-26 |
-| REQ-RESET-001 | 18 | check calls, check calls | no covergroup | pass 2026-12-26 |
-| REQ-SAFE-001 | 15 | assertions 0 to 20, check calls | no covergroup | pass 2026-12-26 |
-| REQ-SAFE-002 | 13, 14 | check calls, check calls | no covergroup | pass 2026-12-26 |
-| REQ-SAFE-003 | 13 | check calls, check calls | no covergroup | pass 2026-12-26 |
-| REQ-SAFE-004 | 13 | check calls, check calls | no covergroup | pass 2026-12-26 |
-| REQ-SAFE-005 | 20 | assertions 44 to 48, check calls | no covergroup | pass 2026-12-26 |
-| REQ-SAFE-006 | 21 | assertions 44 to 48, check calls | no covergroup | pass 2026-12-26 |
-| REQ-SAFE-007 | 22 | assertions 44 to 48, check calls | no covergroup | pass 2026-12-26 |
-| REQ-SAFE-008 | 23 | assertions 44 to 48, check calls | no covergroup | pass 2026-12-26 |
-| REQ-SAFE-009 | 23 | assertions 44 to 48, check calls | no covergroup | pass 2026-12-26 |
-| REQ-SAFE-010 | 24 | assertions 44 to 48, check calls | no covergroup | pass 2026-12-26 |
-| REQ-SAFE-011 | 25 | assertions 44 to 48, check calls | no covergroup | pass 2026-12-26 |
-| REQ-SAFE-012 | 26 | assertions 44 to 48, check calls | no covergroup | pass 2026-12-26 |
-| REQ-SAFE-013 | 27 | assertions 44 to 48, check calls | no covergroup | pass 2026-12-26 |
-| REQ-SAFE-014 | 28 | assertions 44 to 48, check calls | no covergroup | pass 2026-12-26 |
-| REQ-SAFE-016 | 27 | assertions 44 to 48, check calls | no covergroup | pass 2026-12-26 |
-| REQ-SAFE-015 | none: equivalence check (TEST-037) | Miter and SAT against the RTL before the safety mechanisms, five configurations | - | pass 2026-12-26 |
-| REQ-IF-001 | all | `n_hv` counter, assertions 22 and 23 | no covergroup | pass 2026-12-26 |
+| REQ-CLK-001 | 18 | check calls, check calls | no covergroup | pass 2026-12-28 |
+| REQ-CLK-003 | 17 | check calls, check calls | no covergroup | pass 2026-12-28 |
+| REQ-ERR-001 | 11 | check calls, check calls | no covergroup | pass 2026-12-28 |
+| REQ-ERR-002 | 11 | check calls, check calls | no covergroup | pass 2026-12-28 |
+| REQ-FUNC-001 | 1 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-28 |
+| REQ-FUNC-002 | 1 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-28 |
+| REQ-FUNC-003 | 16 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-28 |
+| REQ-FUNC-004 | 4 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-28 |
+| REQ-FUNC-005 | 3, 4 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-28 |
+| REQ-FUNC-006 | 5 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-28 |
+| REQ-FUNC-007 | 6 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-28 |
+| REQ-FUNC-008 | 7 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-28 |
+| REQ-FUNC-009 | 8 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-28 |
+| REQ-FUNC-010 | 9 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-28 |
+| REQ-FUNC-011 | 2, 8 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-28 |
+| REQ-FUNC-012 | 10 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-28 |
+| REQ-FUNC-013 | 19 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-28 |
+| REQ-FUNC-014 | 19 | assertions 21 to 41, check calls | no covergroup | pass 2026-12-28 |
+| REQ-IF-003 | 12 | check calls, check calls | no covergroup | pass 2026-12-28 |
+| REQ-IF-004 | 12 | check calls, check calls | no covergroup | pass 2026-12-28 |
+| REQ-RESET-001 | 18 | check calls, check calls | no covergroup | pass 2026-12-28 |
+| REQ-SAFE-001 | 15 | assertions 0 to 20, check calls | no covergroup | pass 2026-12-28 |
+| REQ-SAFE-002 | 13, 14 | check calls, check calls | no covergroup | pass 2026-12-28 |
+| REQ-SAFE-003 | 13 | check calls, check calls | no covergroup | pass 2026-12-28 |
+| REQ-SAFE-004 | 13 | check calls, check calls | no covergroup | pass 2026-12-28 |
+| REQ-SAFE-005 | 20 | assertions 44 to 48, check calls | no covergroup | pass 2026-12-28 |
+| REQ-SAFE-006 | 21 | assertions 44 to 48, check calls | no covergroup | pass 2026-12-28 |
+| REQ-SAFE-007 | 22 | assertions 44 to 48, check calls | no covergroup | pass 2026-12-28 |
+| REQ-SAFE-008 | 23 | assertions 44 to 48, check calls | no covergroup | pass 2026-12-28 |
+| REQ-SAFE-009 | 23 | assertions 44 to 48, check calls | no covergroup | pass 2026-12-28 |
+| REQ-SAFE-010 | 24 | assertions 44 to 48, check calls | no covergroup | pass 2026-12-28 |
+| REQ-SAFE-011 | 25 | assertions 44 to 48, check calls | no covergroup | pass 2026-12-28 |
+| REQ-SAFE-012 | 26 | assertions 44 to 48, check calls | no covergroup | pass 2026-12-28 |
+| REQ-SAFE-013 | 27 | assertions 44 to 48, check calls | no covergroup | pass 2026-12-28 |
+| REQ-SAFE-014 | 28 | assertions 44 to 48, check calls | no covergroup | pass 2026-12-28 |
+| REQ-SAFE-018 | 29 | check calls | no covergroup | pass 2026-12-28 |
+| REQ-SAFE-016 | 27 | assertions 44 to 48, check calls | no covergroup | pass 2026-12-28 |
+| REQ-SAFE-015 | none: equivalence check (TEST-037) | Miter and SAT against the RTL before the safety mechanisms, five configurations | - | pass 2026-12-28 |
+| REQ-IF-001 | all | `n_hv` counter, assertions 22 and 23 | no covergroup | pass 2026-12-28 |
 | REQ-PARAM-001 | none: checked by elaboration | Illegal values stop the elaboration | - | pass, one set of illegal values |
 | REQ-CLK-002, REQ-RTL-001 | none: checked by synthesis | Logic depth, latch report | - | open: BUG-007 |
 
@@ -314,11 +315,11 @@ Prerequisites: Verilator 5 with `--timing`, make and a C++20 compiler in PATH; t
 
 **Limitations.** Most tests are directed. Only 6 places use random values.
 
-### 5.2a tb_i2c_sfty.svh: tests 20 to 28
+### 5.2a tb_i2c_sfty.svh: tests 20 to 29
 
 `verification/env/i2c_v2/tb_i2c_sfty.svh`
 
-**Purpose.** Tests of the safety mechanisms, TEST-028 to TEST-036 of the HDS.
+**Purpose.** Tests of the safety mechanisms, TEST-028 to TEST-036 and TEST-038 of the HDS.
 
 **Parameters and defines.** `TB_ASIL` builds the tests, `TB_ASIL_D` also the tests 22 and 25, which exist for ASIL D only.
 
@@ -409,7 +410,7 @@ Prerequisites: Verilator 5 with `--timing`, make and a C++20 compiler in PATH; t
 | Metric | Kind | Target | Measured by | Merged over |
 |---|---|---|---|---|
 | Assertion reached | functional | 49 of 49 | Hit counters | All configurations |
-| Injected faults found | functional | 34 of 34 | `--faults` | One configuration for each fault |
+| Injected faults found | functional | 37 of 37 | `--faults` | One configuration for each fault |
 | Line, branch, toggle | code | To be agreed | Not measured | - |
 
 - Merge: the runner adds the hits of all runs.
@@ -558,6 +559,9 @@ Each fault is put into a copy of the RTL. Faults 23 to 34 are in the safety mech
 | 32 | injection is accepted without the key | 28 | injection @4477000: injection 0 without the key got 0 want 4 |
 | 33 | parity injection is lost in an access phase (BUG-011) | 28 | injection @1141917000: inj_apb_par PSLVERR got 0 want 1 |
 | 34 | lockstep copies leave the reset two cycles late (BUG-010) | 24 | pad monitor @3875000: clean got 4 want 0 |
+| 35 | word of a queue is not compared | 29 | queue word @597000: queue 0 bit 0 wrong in stage 1 got 0 want 2 |
+| 36 | lost, extra and misplaced words are not seen | 29 | queue word @162421000: lost word of queue 0 got 0 want 2 |
+| 37 | overflow of a queue gives an alarm | 29 | queue word @175117000: full queue 0 got 2 want 0 |
 
 ### 8.3 Allowance rule
 
@@ -604,34 +608,35 @@ Unexercised checkers: an assertion with no hit over the full regression fails th
 
 | Test (build options) | Scenario IDs | Purpose | Checks listed in the header | Requirements | Environment parts | Disturbance or injection | Waveform | Result and date |
 |---|---|---|---|---|---|---|---|---|
-| 1 xfer (fast, min, ctrl, syn, asilb, asild) | TEST rows of section 15.2 for REQ-FUNC-001, REQ-FUNC-002 | Commands of all kinds, block read, long transfers, back-to-back commands, command to START time | 154 checks at most | REQ-FUNC-001, REQ-FUNC-002 | bus model, models, monitor, assertions | none | not kept; `--vcd` makes one | 2026-12-26: pass in 6 configurations |
-| 2 pec (fast, min, ctrl, syn, asilb, asild) | TEST rows of section 15.2 for REQ-FUNC-011 | SMBus checksum as controller, read, write, block, refused checksum | 92 checks at most | REQ-FUNC-011 | bus model, models, monitor, assertions | wrong checksum | not kept; `--vcd` makes one | 2026-12-26: pass in 6 configurations |
-| 3 nack (fast, min, ctrl, syn, asilb, asild) | TEST rows of section 15.2 for REQ-FUNC-005 | Refused address, repeats, bus scan, halt and resume, abort, illegal commands, full and empty queue | 118 checks at most | REQ-FUNC-005 | bus model, models, monitor, assertions | refusals | not kept; `--vcd` makes one | 2026-12-26: pass in 6 configurations |
-| 4 arb (fast, safe, min, ctrl, syn, asilb, asild) | TEST rows of section 15.2 for REQ-FUNC-004, REQ-FUNC-005 | Second controller wins in the address and in the data, command during a foreign frame | 46 checks at most | REQ-FUNC-004, REQ-FUNC-005 | bus model, models, monitor, assertions | second controller | not kept; `--vcd` makes one | 2026-12-26: pass in 7 configurations |
-| 5 hs (fast, ctrl, syn, asilb, asild) | TEST rows of section 15.2 for REQ-FUNC-006 | High-speed as controller and as target | 32 checks at most | REQ-FUNC-006 | bus model, models, monitor, assertions | none | not kept; `--vcd` makes one | 2026-12-26: pass in 5 configurations |
-| 6 ufm (fast, ctrl, syn, asilb, asild) | TEST rows of section 15.2 for REQ-FUNC-007 | Ultra Fast-mode writes and illegal commands | 17 checks at most | REQ-FUNC-007 | bus model, models, monitor, assertions | none | not kept; `--vcd` makes one | 2026-12-26: pass in 5 configurations |
-| 7 target (fast, safe, tgt, syn, asilb, asild) | TEST rows of section 15.2 for REQ-FUNC-008 | All address entries, masks, 10-bit, general call, reads, repeated START | 216 checks at most | REQ-FUNC-008 | bus model, models, monitor, assertions | addresses that are not own | not kept; `--vcd` makes one | 2026-12-26: pass in 6 configurations |
-| 8 tgt ack+pec (fast, safe, tgt, syn, asilb, asild) | TEST rows of section 15.2 for REQ-FUNC-009, REQ-FUNC-011 | Acknowledge by software at once, late, and option cleared during the wait; checksum as target | 95 checks at most | REQ-FUNC-009, REQ-FUNC-011 | bus model, models, monitor, assertions | late software, wrong checksum | not kept; `--vcd` makes one | 2026-12-26: pass in 6 configurations |
-| 9 wake (fast, safe, tgt, syn, asilb, asild) | TEST rows of section 15.2 for REQ-FUNC-010 | Wake-up with stopped clocks, foreign addresses, arming at a START | 209 checks at most | REQ-FUNC-010 | bus model, models, monitor, assertions | stopped clocks | not kept; `--vcd` makes one | 2026-12-26: pass in 6 configurations |
-| 10 alert (fast, safe, tgt, syn, asilb, asild) | TEST rows of section 15.2 for REQ-FUNC-012 | Alert response with a winner, host notify | 28 checks at most | REQ-FUNC-012 | bus model, models, monitor, assertions | second target | not kept; `--vcd` makes one | 2026-12-26: pass in 6 configurations |
-| 11 timeout (fast, min, ctrl, syn, asilb, asild) | TEST rows of section 15.2 for REQ-ERR-001, REQ-ERR-002 | Low time-out, extend time-out, recovery with 0 to 10 pulses, long low | 69 checks at most | REQ-ERR-001, REQ-ERR-002 | bus model, models, monitor, assertions | stuck lines | not kept; `--vcd` makes one | 2026-12-26: pass in 6 configurations |
-| 12 irq+dma (fast, safe, syn, asilb, asild) | TEST rows of section 15.2 for REQ-IF-003, REQ-IF-004 | Every cause by injection, enables, thresholds, DMA with random delay | 226 checks at most | REQ-IF-003, REQ-IF-004 | bus model, models, monitor, assertions | register injection | not kept; `--vcd` makes one | 2026-12-26: pass in 5 configurations |
-| 13 self-test (fast, safe, syn, asilb, asild) | TEST rows of section 15.2 for REQ-SAFE-002, REQ-SAFE-003, REQ-SAFE-004 | Loopback with every fault injection of section 11.2.16 | 81 checks at most | REQ-SAFE-002, REQ-SAFE-003, REQ-SAFE-004 | bus model, models, monitor, assertions | `i2c_inj` register | not kept; `--vcd` makes one | 2026-12-26: pass in 5 configurations |
-| 14 bit flips (fast, safe, syn, asilb, asild) | TEST rows of section 15.2 for REQ-SAFE-002 | One wrong bit in each protected register and in queue words | 102 checks at most | REQ-SAFE-002 | bus model, models, monitor, assertions | DUT write | not kept; `--vcd` makes one | 2026-12-26: pass in 5 configurations |
-| 15 apb parity (safe, syn, asilb, asild) | TEST rows of section 15.2 for REQ-SAFE-001 | One wrong bit in each APB check group | 85 checks at most | REQ-SAFE-001 | bus model, models, monitor, assertions | wrong check bits | not kept; `--vcd` makes one | 2026-12-26: pass in 4 configurations |
-| 16 timing (fast, min, ctrl, syn, asilb, asild) | TEST rows of section 15.2 for REQ-FUNC-003 | Bus times at 600 MHz with the values of section 11.2.1 | 139 checks at most | REQ-FUNC-003 | bus model, models, monitor, assertions | rise time | not kept; `--vcd` makes one | 2026-12-26: pass in 6 configurations |
-| 17 lowest clock (fast, asilb, asild) | TEST rows of section 15.2 for REQ-CLK-003 | Lowest core clocks of section 7.1 for every mode and role | 757 checks at most | REQ-CLK-003 | bus model, models, monitor, assertions | rise and fall time, clock phase | not kept; `--vcd` makes one | 2026-12-26: pass in 3 configurations |
-| 18 reset+ratio (fast, safe, min, ctrl, tgt, syn, asilb, asild) | TEST rows of section 15.2 for REQ-RESET-001, REQ-CLK-001 | Reset in traffic with stopped clocks, clock ratios 1:12 to 12:1, response at a random phase | 942 checks at most | REQ-RESET-001, REQ-CLK-001 | bus model, models, monitor, assertions | stopped clocks | not kept; `--vcd` makes one | 2026-12-26: pass in 8 configurations |
-| 19 arp (fast, safe, tgt, syn, asilb, asild) | TEST rows of section 15.2 for REQ-FUNC-013, REQ-FUNC-014 | SMBus address resolution by software (fast) and by hardware (safe) | 183 checks at most | REQ-FUNC-013, REQ-FUNC-014 | bus model, models, monitor, assertions | wrong checksum, wrong identifier | not kept; `--vcd` makes one | 2026-12-26: pass in 6 configurations |
-| 20 queue code (asilb, asild) | TEST-028 | Each bit of a word, its code and its count wrong in all six queues | 24380 checks at most | REQ-SAFE-005 | bus model, models, assertions | changed flops | not kept; `--vcd` makes one | 2026-12-26: pass in 2 configurations |
-| 21 bus code (asilb, asild) | TEST-029 | Random accesses at six clock ratios, each request bit wrong, wrong read and write decode | 4226 checks at most | REQ-SAFE-006, REQ-CLK-001 | bus model, models, assertions | wrong code, forced nets | not kept; `--vcd` makes one | 2026-12-26: pass in 2 configurations |
-| 22 register copy (asild) | TEST-030 | Each bit of the registers and of the copy, loads next to writes | 2257 checks at most | REQ-SAFE-007 | bus model, models, assertions | changed flops | not kept; `--vcd` makes one | 2026-12-26: pass in 1 configurations |
-| 23 lockstep (asilb, asild) | TEST-031 | Flips and stuck nets in both copies of each block | 2221 checks at most | REQ-SAFE-008, REQ-SAFE-009 | bus model, models, assertions | changed flops, forced nets | not kept; `--vcd` makes one | 2026-12-26: pass in 2 configurations |
-| 24 pad monitor (asilb, asild) | TEST-032 | Stuck enables and lines that do not follow | 415 checks at most | REQ-SAFE-010 | bus model, models, assertions | forced nets, broken line | not kept; `--vcd` makes one | 2026-12-26: pass in 2 configurations |
-| 25 two detectors (asild) | TEST-033 | A fault in one wake-up detector with stopped clocks | 150 checks at most | REQ-SAFE-011 | bus model, models, assertions | forced nets | not kept; `--vcd` makes one | 2026-12-26: pass in 1 configurations |
-| 26 watchdogs (asilb, asild) | TEST-034 | Stopped command, held SCL and empty queue with limits 1, 3, 40 ms, 0 and 63 | 359 checks at most | REQ-SAFE-012 | bus model, models, assertions | stopped bus | not kept; `--vcd` makes one | 2026-12-26: pass in 2 configurations |
-| 27 alarms (asilb, asild) | TEST-035 | Each alarm and each pair, set next to a clear, stuck alarm outputs, reset outputs | 1039 checks at most | REQ-SAFE-013, REQ-SAFE-016 | bus model, models, assertions | forced nets | not kept; `--vcd` makes one | 2026-12-26: pass in 2 configurations |
-| 28 injection (asilb, asild) | TEST-036 | Start-up test of HDS section 11.2.17, without the key and in a frame | 9422 checks at most | REQ-SAFE-014, REQ-SAFE-004 | bus model, models, assertions | `i2c_sfty_inj`, `i2c_inj` | not kept; `--vcd` makes one | 2026-12-26: pass in 2 configurations |
+| 1 xfer (fast, min, ctrl, syn, asilb, asild) | TEST rows of section 15.2 for REQ-FUNC-001, REQ-FUNC-002 | Commands of all kinds, block read, long transfers, back-to-back commands, command to START time | 154 checks at most | REQ-FUNC-001, REQ-FUNC-002 | bus model, models, monitor, assertions | none | not kept; `--vcd` makes one | 2026-12-28: pass in 6 configurations |
+| 2 pec (fast, min, ctrl, syn, asilb, asild) | TEST rows of section 15.2 for REQ-FUNC-011 | SMBus checksum as controller, read, write, block, refused checksum | 92 checks at most | REQ-FUNC-011 | bus model, models, monitor, assertions | wrong checksum | not kept; `--vcd` makes one | 2026-12-28: pass in 6 configurations |
+| 3 nack (fast, min, ctrl, syn, asilb, asild) | TEST rows of section 15.2 for REQ-FUNC-005 | Refused address, repeats, bus scan, halt and resume, abort, illegal commands, full and empty queue | 118 checks at most | REQ-FUNC-005 | bus model, models, monitor, assertions | refusals | not kept; `--vcd` makes one | 2026-12-28: pass in 6 configurations |
+| 4 arb (fast, safe, min, ctrl, syn, asilb, asild) | TEST rows of section 15.2 for REQ-FUNC-004, REQ-FUNC-005 | Second controller wins in the address and in the data, command during a foreign frame | 46 checks at most | REQ-FUNC-004, REQ-FUNC-005 | bus model, models, monitor, assertions | second controller | not kept; `--vcd` makes one | 2026-12-28: pass in 7 configurations |
+| 5 hs (fast, ctrl, syn, asilb, asild) | TEST rows of section 15.2 for REQ-FUNC-006 | High-speed as controller and as target | 32 checks at most | REQ-FUNC-006 | bus model, models, monitor, assertions | none | not kept; `--vcd` makes one | 2026-12-28: pass in 5 configurations |
+| 6 ufm (fast, ctrl, syn, asilb, asild) | TEST rows of section 15.2 for REQ-FUNC-007 | Ultra Fast-mode writes and illegal commands | 17 checks at most | REQ-FUNC-007 | bus model, models, monitor, assertions | none | not kept; `--vcd` makes one | 2026-12-28: pass in 5 configurations |
+| 7 target (fast, safe, tgt, syn, asilb, asild) | TEST rows of section 15.2 for REQ-FUNC-008 | All address entries, masks, 10-bit, general call, reads, repeated START | 216 checks at most | REQ-FUNC-008 | bus model, models, monitor, assertions | addresses that are not own | not kept; `--vcd` makes one | 2026-12-28: pass in 6 configurations |
+| 8 tgt ack+pec (fast, safe, tgt, syn, asilb, asild) | TEST rows of section 15.2 for REQ-FUNC-009, REQ-FUNC-011 | Acknowledge by software at once, late, and option cleared during the wait; checksum as target | 95 checks at most | REQ-FUNC-009, REQ-FUNC-011 | bus model, models, monitor, assertions | late software, wrong checksum | not kept; `--vcd` makes one | 2026-12-28: pass in 6 configurations |
+| 9 wake (fast, safe, tgt, syn, asilb, asild) | TEST rows of section 15.2 for REQ-FUNC-010 | Wake-up with stopped clocks, foreign addresses, arming at a START | 209 checks at most | REQ-FUNC-010 | bus model, models, monitor, assertions | stopped clocks | not kept; `--vcd` makes one | 2026-12-28: pass in 6 configurations |
+| 10 alert (fast, safe, tgt, syn, asilb, asild) | TEST rows of section 15.2 for REQ-FUNC-012 | Alert response with a winner, host notify | 28 checks at most | REQ-FUNC-012 | bus model, models, monitor, assertions | second target | not kept; `--vcd` makes one | 2026-12-28: pass in 6 configurations |
+| 11 timeout (fast, min, ctrl, syn, asilb, asild) | TEST rows of section 15.2 for REQ-ERR-001, REQ-ERR-002 | Low time-out, extend time-out, recovery with 0 to 10 pulses, long low | 69 checks at most | REQ-ERR-001, REQ-ERR-002 | bus model, models, monitor, assertions | stuck lines | not kept; `--vcd` makes one | 2026-12-28: pass in 6 configurations |
+| 12 irq+dma (fast, safe, syn, asilb, asild) | TEST rows of section 15.2 for REQ-IF-003, REQ-IF-004 | Every cause by injection, enables, thresholds, DMA with random delay | 226 checks at most | REQ-IF-003, REQ-IF-004 | bus model, models, monitor, assertions | register injection | not kept; `--vcd` makes one | 2026-12-28: pass in 5 configurations |
+| 13 self-test (fast, safe, syn, asilb, asild) | TEST rows of section 15.2 for REQ-SAFE-002, REQ-SAFE-003, REQ-SAFE-004 | Loopback with every fault injection of section 11.2.16 | 81 checks at most | REQ-SAFE-002, REQ-SAFE-003, REQ-SAFE-004 | bus model, models, monitor, assertions | `i2c_inj` register | not kept; `--vcd` makes one | 2026-12-28: pass in 5 configurations |
+| 14 bit flips (fast, safe, syn, asilb, asild) | TEST rows of section 15.2 for REQ-SAFE-002 | One wrong bit in each protected register and in queue words | 102 checks at most | REQ-SAFE-002 | bus model, models, monitor, assertions | DUT write | not kept; `--vcd` makes one | 2026-12-28: pass in 5 configurations |
+| 15 apb parity (safe, syn, asilb, asild) | TEST rows of section 15.2 for REQ-SAFE-001 | One wrong bit in each APB check group | 85 checks at most | REQ-SAFE-001 | bus model, models, monitor, assertions | wrong check bits | not kept; `--vcd` makes one | 2026-12-28: pass in 4 configurations |
+| 16 timing (fast, min, ctrl, syn, asilb, asild) | TEST rows of section 15.2 for REQ-FUNC-003 | Bus times at 600 MHz with the values of section 11.2.1 | 139 checks at most | REQ-FUNC-003 | bus model, models, monitor, assertions | rise time | not kept; `--vcd` makes one | 2026-12-28: pass in 6 configurations |
+| 17 lowest clock (fast, asilb, asild) | TEST rows of section 15.2 for REQ-CLK-003 | Lowest core clocks of section 7.1 for every mode and role | 757 checks at most | REQ-CLK-003 | bus model, models, monitor, assertions | rise and fall time, clock phase | not kept; `--vcd` makes one | 2026-12-28: pass in 3 configurations |
+| 18 reset+ratio (fast, safe, min, ctrl, tgt, syn, asilb, asild) | TEST rows of section 15.2 for REQ-RESET-001, REQ-CLK-001 | Reset in traffic with stopped clocks, clock ratios 1:12 to 12:1, response at a random phase | 942 checks at most | REQ-RESET-001, REQ-CLK-001 | bus model, models, monitor, assertions | stopped clocks | not kept; `--vcd` makes one | 2026-12-28: pass in 8 configurations |
+| 19 arp (fast, safe, tgt, syn, asilb, asild) | TEST rows of section 15.2 for REQ-FUNC-013, REQ-FUNC-014 | SMBus address resolution by software (fast) and by hardware (safe) | 183 checks at most | REQ-FUNC-013, REQ-FUNC-014 | bus model, models, monitor, assertions | wrong checksum, wrong identifier | not kept; `--vcd` makes one | 2026-12-28: pass in 6 configurations |
+| 20 queue code (asilb, asild) | TEST-028 | Each bit of a word, its code and its count wrong in all six queues | 24380 checks at most | REQ-SAFE-005 | bus model, models, assertions | changed flops | not kept; `--vcd` makes one | 2026-12-28: pass in 2 configurations |
+| 21 bus code (asilb, asild) | TEST-029 | Random accesses at six clock ratios, each request bit wrong, wrong read and write decode | 4226 checks at most | REQ-SAFE-006, REQ-CLK-001 | bus model, models, assertions | wrong code, forced nets | not kept; `--vcd` makes one | 2026-12-28: pass in 2 configurations |
+| 22 register copy (asild) | TEST-030 | Each bit of the registers and of the copy, loads next to writes | 2257 checks at most | REQ-SAFE-007 | bus model, models, assertions | changed flops | not kept; `--vcd` makes one | 2026-12-28: pass in 1 configurations |
+| 23 lockstep (asilb, asild) | TEST-031 | Flips and stuck nets in both copies of each block | 2221 checks at most | REQ-SAFE-008, REQ-SAFE-009 | bus model, models, assertions | changed flops, forced nets | not kept; `--vcd` makes one | 2026-12-28: pass in 2 configurations |
+| 24 pad monitor (asilb, asild) | TEST-032 | Stuck enables and lines that do not follow | 415 checks at most | REQ-SAFE-010 | bus model, models, assertions | forced nets, broken line | not kept; `--vcd` makes one | 2026-12-28: pass in 2 configurations |
+| 25 two detectors (asild) | TEST-033 | A fault in one wake-up detector with stopped clocks | 150 checks at most | REQ-SAFE-011 | bus model, models, assertions | forced nets | not kept; `--vcd` makes one | 2026-12-28: pass in 1 configurations |
+| 26 watchdogs (asilb, asild) | TEST-034 | Stopped command, held SCL and empty queue with limits 1, 3, 40 ms, 0 and 63 | 359 checks at most | REQ-SAFE-012 | bus model, models, assertions | stopped bus | not kept; `--vcd` makes one | 2026-12-28: pass in 2 configurations |
+| 27 alarms (asilb, asild) | TEST-035 | Each alarm and each pair, set next to a clear, stuck alarm outputs, reset outputs | 1039 checks at most | REQ-SAFE-013, REQ-SAFE-016 | bus model, models, assertions | forced nets | not kept; `--vcd` makes one | 2026-12-28: pass in 2 configurations |
+| 28 injection (asilb, asild) | TEST-036 | Start-up test of HDS section 11.2.17, without the key and in a frame | 10004 checks at most | REQ-SAFE-014, REQ-SAFE-004 | bus model, models, assertions | `i2c_sfty_inj`, `i2c_inj` | not kept; `--vcd` makes one | 2026-12-28: pass in 2 configurations |
+| 29 queue word (asilb, asild) | TEST-038 | Each bit of the captured data and of the three registers wrong; lost, added and misplaced words; full and clearing queues; random writes at six clock ratios; `inj_word` | 2683 checks at most | REQ-SAFE-018 | bus model, models | changed flops, forced nets, `i2c_sfty_inj` | not kept; `--vcd` makes one | 2026-12-28: pass in 2 configurations |
 
 ---
 
@@ -641,10 +646,10 @@ Unexercised checkers: an assertion with no hit over the full regression fails th
 
 | Campaign | Date | Tests or rows | Pass | Fail | Not evidenced |
 |---|---|---|---|---|---|
-| Eight configurations | 2026-12-26 | 123 | 123 | 0 | 0 |
-| Metastability model, 4 seeds: fast tests 1, 3, 4, 7, 9, 12, 13, 18, 19; asild tests 13, 18, 21, 23, 25, 28 | 2026-12-26 | 60 | 60 | 0 | 0 |
-| Injected faults | 2026-12-26 | 34 | 34 found | 0 | 0 |
-| Equivalence of `PARA_ASIL_TARGET` = 0 with the RTL before the safety mechanisms (TEST-037) | 2026-12-26 | 5 | 5 | 0 | 0 |
+| Eight configurations | 2026-12-28 | 125 | 125 | 0 | 0 |
+| Metastability model, 4 seeds: fast tests 1, 3, 4, 7, 9, 12, 13, 18, 19; asild tests 13, 18, 21, 23, 25, 28, 29 | 2026-12-28 | 64 | 64 | 0 | 0 |
+| Injected faults | 2026-12-28 | 37 | 37 found | 0 | 0 |
+| Equivalence of `PARA_ASIL_TARGET` = 0 with the RTL before the safety mechanisms (TEST-037) | 2026-12-28 | 5 | 5 | 0 | 0 |
 
 Source: `test_N.log` of each configuration, made by the runner. The equivalence check cuts both designs at the flops, the register block and the library cells, and proves the logic between them with a miter and SAT. Configurations: full, safe, controller only, target only and smallest build.
 
@@ -653,6 +658,8 @@ Source: `test_N.log` of each configuration, made by the runner. The equivalence 
 None in the last run.
 
 Test 23 failed once before, in asild with metastability seed 1: "fault 0 in a transfer got 0 want 1". The test changed a bit of the shift register after a fixed time. With this seed the bit was already sent, so no output of the block changed and the lockstep had nothing to compare. The test now changes the bit before it is sent. Test 23 was run again in asilb, in asild and with the four seeds.
+
+Test 13 failed once on 2026-12-28 in assertion 48 (SVA-017): the assertion kept 18 bits of the injection vector, which had grown to 19 bits with SM-18. The width in the assertion is corrected; the RTL was right.
 
 ---
 
@@ -736,7 +743,7 @@ None found that is still open. The two texts about the STOP after an extend time
 | G5 | No timing run and no gate-level simulation; the cells of `000_Common` have no delay data | 600 MHz is not proven |
 | G6 | Queue depths other than 4 and 16 and other numbers of target addresses were only elaborated | A depth problem can be missed |
 | G8 | Only figure MWF-01 and the command to START path were compared with simulation cycle by cycle | The other waveforms of the specification show the order of events; single cycles can differ from the RTL |
-| G9 | The faults of tests 20 to 28 are chosen by hand. No fault campaign over all gates was run | The diagnostic coverage of the safety analysis stays an estimate |
+| G9 | The faults of tests 20 to 29 are chosen by hand. No fault campaign over all gates was run | The diagnostic coverage of the safety analysis stays an estimate |
 | G10 | The equivalence check does not cover the register block, whose new registers are the wanted change | Its old registers are checked by test 12 and test 18 only |
 | G7 | No engineer has reviewed the waveforms | Required by R-098 before a sign-off |
 
@@ -771,7 +778,7 @@ python verification/env/i2c_v2/run_i2c.py --out ../i2c_run --cfg fast --test 1 3
 ```
 
 ```powershell
-python verification/env/i2c_v2/run_i2c.py --out ../i2c_run --cfg asild --test 13 18 21 23 25 28 --msync 1 2 3 4 --limit 2400
+python verification/env/i2c_v2/run_i2c.py --out ../i2c_run --cfg asild --test 13 18 21 23 25 28 29 --msync 1 2 3 4 --limit 2400
 ```
 
 ```powershell

@@ -3,7 +3,7 @@
  * Author       : VLSI Technology (user)
  * AI Flow      : VLSIT RTL Generator AI Automation Flow
  * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_RTL_Generator_AI_Model
- * Date         : 2026-12-26
+ * Date         : 2026-12-28
  * Description  : I2C 2.0 safety monitor (spec M10), built when PARA_ASIL_TARGET is not 0. It joins
  *                the events of all checkers to the alarm outputs and the safe state, locks and
  *                keeps the error injections, watches the pads, runs three watchdogs, and takes the
@@ -28,7 +28,7 @@ module m_i2c_sfty_mon #(
   parameter logic [31:0] PARA_EN_WAKE = 1,
   localparam logic [31:0] LPARA_KEY = 32'h5AFEC0DE,
   localparam logic [31:0] LPARA_ADR_KEY = 32'h0138,
-  localparam logic [31:0] LPARA_INJ_NUM = 18,
+  localparam logic [31:0] LPARA_INJ_NUM = 19,
   localparam logic [31:0] LPARA_WD_MAX = 32'd40,
   localparam logic [31:0] LPARA_TICK_MIN = 32'd10,
   localparam logic [31:0] LPARA_MS_LAST = 32'd999,
@@ -65,7 +65,7 @@ module m_i2c_sfty_mon #(
   input  wire  [31:0]              i_key,
   output logic                     o_key_clr,
 
-  // Injections: the 12 bits of i2c_sfty_inj, and above them the 6 bits of i2c_inj
+  // Injections: the 13 bits of i2c_sfty_inj, and above them the 6 bits of i2c_inj
   input  wire  [LPARA_INJ_NUM-1:0] i_inj_req,
   input  wire  [1:0]               i_inj_wdt_sel,
   input  wire                      i_frame_busy,

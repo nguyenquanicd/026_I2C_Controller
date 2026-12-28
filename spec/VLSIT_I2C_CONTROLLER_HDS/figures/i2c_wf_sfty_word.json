@@ -1,0 +1,79 @@
+{
+ "signal": [
+  [
+   "Clock",
+   {
+    "name": "i_clk_core",
+    "wave": "p........"
+   }
+  ],
+  [
+   "m_i2c_sfty_bus",
+   {
+    "name": "o_wr_take",
+    "wave": "010......"
+   },
+   {
+    "name": "held word",
+    "wave": "=........",
+    "data": [
+     "0x44332211"
+    ]
+   }
+  ],
+  [
+   "Way of the word",
+   {
+    "name": "register i2c_tx",
+    "wave": "=.=......",
+    "data": [
+     "old",
+     "0x44332210"
+    ]
+   },
+   {
+    "name": "i_que_wr",
+    "wave": "0..10...."
+   },
+   {
+    "name": "i_que_wdata",
+    "wave": "=..=.....",
+    "data": [
+     "old",
+     "0x44332210"
+    ]
+   }
+  ],
+  [
+   "Compare",
+   {
+    "name": "compare flop",
+    "wave": "0...10..."
+   },
+   {
+    "name": "o_ev_edc",
+    "wave": "0....10.."
+   }
+  ],
+  [
+   "Alarm",
+   {
+    "name": "alm_bus_edc",
+    "wave": "0.....1.."
+   },
+   {
+    "name": "o_safety_alarm_p",
+    "wave": "0.......1"
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-044: error: a wrong word reaches the transmit queue"
+ },
+ "foot": {
+  "text": "The register block takes the write in cell 1. The queue gets the word in cell 3, and the alarm bit is set in cell 6."
+ },
+ "config": {
+  "hscale": 2
+ }
+}

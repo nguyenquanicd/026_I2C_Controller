@@ -3,7 +3,7 @@
  * Author       : VLSI Technology (user)
  * AI Flow      : VLSIT RTL Generator AI Automation Flow
  * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_RTL_Generator_AI_Model
- * Date         : 2026-12-24
+ * Date         : 2026-12-28
  * Description  : I2C 2.0 top level (spec section 14.2): resets, version constant, register block,
  *                host logic, controller engines, target engine, wake-up detector, pad stage and
  *                glue logic. PARA_ASIL_TARGET adds the safety stage of the bus, the lockstep, the
@@ -74,7 +74,8 @@ module m_i2c_top #(
   // Bits of all queue words together, as in m_i2c_host.
   localparam logic [31:0] LPARA_PAR_ON = (PARA_DATA_PAR_EN != 0) ? 1 : 0,
   localparam logic [31:0] LPARA_CRC_W = (PARA_ASIL_TARGET != 0) ? 8 : 0,
-  localparam logic [31:0] LPARA_QMEM_W = (4 * (32 + (4 * LPARA_PAR_ON) + LPARA_CRC_W)) +
+  localparam logic [31:0] LPARA_WORD_W = 32 + (4 * LPARA_PAR_ON) + LPARA_CRC_W,
+  localparam logic [31:0] LPARA_QMEM_W = (4 * LPARA_WORD_W) +
                                          (24 + (3 * LPARA_PAR_ON) + (2 * LPARA_CRC_W)),
   localparam logic [31:0] LPARA_VERSION = 32'h0002_0000,
   // Words of i2c_cap and i2c_cap_dep for the second read path.
@@ -476,12 +477,12 @@ module m_i2c_top #(
   logic [14:0] w_sfty_sts;
   logic [31:0] w_sfty_key;
   logic w_sfty_key_clr;
-  logic [11:0] w_sfty_inj;
+  logic [12:0] w_sfty_inj;
   logic [2:0] w_inj_que_sel;
   logic [1:0] w_inj_wdt_sel;
-  logic [17:0] w_inj_use;
-  logic [17:0] w_inj_clr;
-  logic [17:0] w_inj_done;
+  logic [18:0] w_inj_use;
+  logic [18:0] w_inj_clr;
+  logic [18:0] w_inj_done;
   logic [5:0] w_inj_clr_any;
   logic w_done_inj_ext;
   logic w_inj_open;
@@ -538,7 +539,7 @@ module m_i2c_top #(
   end
 
   // Injections of i2c_inj as the blocks use them; in a safety build only the accepted ones.
-  assign {w_inj_arb, w_inj_nack, w_inj_pec, w_inj_que, w_inj_reg, w_inj_scl} = w_inj_use[17:12];
+  assign {w_inj_arb, w_inj_nack, w_inj_pec, w_inj_que, w_inj_reg, w_inj_scl} = w_inj_use[18:13];
 
   // Scan enable.
   assign w_unused_scan_en = i_dft_scan_en;
@@ -666,7 +667,7 @@ module m_i2c_top #(
     .o_done_inj_ext   (w_done_inj_ext),
     .i_inj_done       ({w_done_inj_arb, w_done_inj_nack, w_done_inj_pec_any, w_done_inj_que,
                         w_done_inj_reg, w_done_inj_scl}),
-    .i_inj_refused    (w_inj_clr[17:12]),
+    .i_inj_refused    (w_inj_clr[18:13]),
     .o_inj_clr        (w_inj_clr_any)
   );
 
@@ -1185,6 +1186,9 @@ module m_i2c_top #(
     .i_hw_clr_i2c_sfty_key_key              (w_sfty_key_clr),
     .o_i2c_sfty_inj_wdt_sel                 (w_inj_wdt_sel),
     .o_i2c_sfty_inj_que_sel                 (w_inj_que_sel),
+    .o_i2c_sfty_inj_inj_word                (w_sfty_inj[12]),
+    .i_hw_wdata_i2c_sfty_inj_inj_word       (1'b0),
+    .i_hw_we_i2c_sfty_inj_inj_word          (w_inj_clr[12]),
     .o_i2c_sfty_inj_inj_ext                 (w_sfty_inj[11]),
     .i_hw_wdata_i2c_sfty_inj_inj_ext        (1'b0),
     .i_hw_we_i2c_sfty_inj_inj_ext           (w_inj_clr[11]),
@@ -1934,8 +1938,13 @@ module m_i2c_top #(
       .i_reg_wr_addr   (w_reg_wr_addr),
       .o_wr_take       (w_wr_take),
       .o_wr_addr       (w_wr_addr),
+      .i_que_wr        ({w_qmem_wr[LPARA_QMEM_W+4], w_qmem_wr[LPARA_QMEM_W+2],
+                         w_qmem_wr[LPARA_QMEM_W]}),
+      .i_que_wdata     ({{23'd0, w_qmem_wr[4*LPARA_WORD_W +: 9]}, w_qmem_wr[2*LPARA_WORD_W +: 32],
+                         w_qmem_wr[31:0]}),
+      .i_que_ovf       (w_irq_set[5]),
       .i_rd2_data      ({{10'd0, w_wd_que, 2'd0, w_wd_hold, 2'd0, w_wd_cmd},
-                          {10'd0, w_inj_wdt_sel, 1'd0, w_inj_que_sel, 4'd0, w_sfty_inj},
+                          {10'd0, w_inj_wdt_sel, 1'd0, w_inj_que_sel, 3'd0, w_sfty_inj},
                           {13'd0, w_sfty_sts[14:12], 1'd0, w_sfty_sts[11:9], 1'd0,
                           w_sfty_sts[8:6], 2'd0, w_sfty_sts[5:0]}, {20'd0, w_sfty_raw},
                           {26'd0, w_inj_req}, w_prot_data[30], w_prot_data[29], w_prot_data[28],
@@ -1977,7 +1986,8 @@ module m_i2c_top #(
       .i_inj_bus_wr    (w_inj_use[1]),
       .i_inj_bus_rd    (w_inj_use[2]),
       .i_inj_shadow    (w_inj_use[6]),
-      .o_inj_done      ({w_inj_done[6], w_inj_done[2], w_inj_done[1]}),
+      .i_inj_word      (w_inj_use[12]),
+      .o_inj_done      ({w_inj_done[12], w_inj_done[6], w_inj_done[2], w_inj_done[1]}),
       .o_ev_edc        (w_ev_edc),
       .o_ev_shadow     (w_ev_shadow),
       .o_fsm_err       (w_sbus_fsm_err)
@@ -2179,14 +2189,14 @@ module m_i2c_top #(
     assign w_inj_done[5:4]   = '0;
     assign w_inj_done[8]     = 1'b0;
     assign w_inj_done[11:9]  = {w_done_inj_ext, w_inj_fsm_done, w_ev_apb_par};
-    assign w_inj_done[17:12] = {w_done_inj_arb, w_done_inj_nack, w_done_inj_pec_any, w_done_inj_que,
+    assign w_inj_done[18:13] = {w_done_inj_arb, w_done_inj_nack, w_done_inj_pec_any, w_done_inj_que,
                                 w_done_inj_reg, w_done_inj_scl};
 
     // Resets for a monitor of the SoC.
     assign o_rst_n_core_mon = w_rst_n_core;
     assign o_rst_n_apb_mon  = w_rst_n_apb;
   end else begin : gen_no_sfty
-    logic [(2*LPARA_QMEM_W)+178:0] w_unused_sfty;
+    logic [(2*LPARA_QMEM_W)+181:0] w_unused_sfty;
 
     // The register block has its APB port in the APB clock.
     assign w_clk_csr     = i_clk_apb;
@@ -2208,8 +2218,8 @@ module m_i2c_top #(
     assign w_sfty_raw_set  = '0;
     assign w_sfty_sts      = '0;
     assign w_sfty_key_clr  = 1'b1;
-    assign w_inj_use       = {w_inj_req, 12'd0};
-    assign w_inj_clr       = {6'd0, {12{1'b1}}};
+    assign w_inj_use       = {w_inj_req, 13'd0};
+    assign w_inj_clr       = {6'd0, {13{1'b1}}};
     assign w_inj_done      = '0;
     assign w_inj_open      = 1'b0;
     assign w_inj_apb_par   = 1'b0;

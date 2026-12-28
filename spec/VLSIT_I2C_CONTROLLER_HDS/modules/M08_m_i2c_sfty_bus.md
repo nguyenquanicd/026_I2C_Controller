@@ -14,8 +14,8 @@ This file is one part of the IP specification. The [TOP specification](../VLSIT_
 |---|---|
 | Module | `m_i2c_sfty_bus` |
 | Parent and instance names | m_i2c_top / u_sfty_bus |
-| Purpose | Moves each APB access to the core clock, checks its code there, and makes the code of the answer from a second read path. |
-| TOP requirements implemented | REQ-SAFE-006, REQ-SAFE-007, REQ-SAFE-014, REQ-CLK-001 |
+| Purpose | Moves each APB access to the core clock, checks its code there, and makes the code of the answer from a second read path. It also checks the words that software writes to the queues. |
+| TOP requirements implemented | REQ-SAFE-006, REQ-SAFE-007, REQ-SAFE-014, REQ-SAFE-018, REQ-CLK-001 |
 | Clock and reset domains | CLK-APB with `i_rst_n_apb`; CLK-CORE with `i_rst_n_core` |
 
 The module stands between u_glue and u_csr. The register block then gets `i_clk_core` on both clock ports and `PARA_ASYNCHRONOUS` = 0 (TOP DEC-027). Without a safety build the module is not built and u_glue is connected to u_csr directly.
@@ -28,6 +28,7 @@ The module stands between u_glue and u_csr. The register block then gets `i_clk_
 | MF-02 | Check of address, control and data before the register block | `PARA_ASIL_TARGET` = 1 or 2 | REQ-SAFE-006 |
 | MF-03 | Read code from a second read multiplexer | `PARA_ASIL_TARGET` = 1 or 2 | REQ-SAFE-006 |
 | MF-04 | Inverted copy of the protected registers with its own write decoder | `PARA_ASIL_TARGET` = 2 | REQ-SAFE-007 |
+| MF-05 | Check of each word that software writes to a queue | `PARA_ASIL_TARGET` = 1 or 2 | REQ-SAFE-018 |
 
 ## 3. Functions
 
@@ -38,6 +39,7 @@ The module stands between u_glue and u_csr. The register block then gets `i_clk_
 | MFN-03 | Check the write address | Register event of the register block | `o_ev_edc` when the address is not the held one | 1 | REQ-SAFE-006 |
 | MFN-04 | Make the read code | Read access | CRC over address and second word | 2 | REQ-SAFE-006 |
 | MFN-05 | Compare the register copy | Every cycle | `o_ev_shadow` | 2 | REQ-SAFE-007 |
+| MFN-06 | Check a queue word | Taken write of `i2c_cmd`, `i2c_tx` or `i2c_t_tx`, or a word written to one of their queues | `o_ev_edc` when the word is wrong, lost, extra or in the wrong queue | 4 after the taken write | REQ-SAFE-018 |
 
 Latency counts cycles of the clock domain of the function.
 
@@ -53,8 +55,9 @@ Latency counts cycles of the clock domain of the function.
 | Code check | function | Makes the CRC over the held address, control and data and compares it with the held code (DP-013). | Result flop | reg_acc (APB capture); port group INJ | w_code_ok (Access control) |
 | Access control | function | State machine that makes the access at the register block (section 7) and compares the reported write address. | State (3), acknowledge toggle | w_req_new (u_sync_req, u_sync_ack); w_code_ok (Code check) | w_acc_addr, w_code_en (Second read path); port group CSR; port group EVT |
 | Second read path | function | Selects the word of the held address a second time and makes the read code (DP-014). For ASIL D it reads the inverted copy where one exists. | Second word (32), code (8) | w_acc_addr, w_code_en (Access control); reg_copy_n (Register copy); port group VAL | None |
+| Queue word check | function | Compares each word that software writes to a queue, at the write stage of the queue, with the held access, and checks that the right queue gets exactly one word (DP-017). | Expected queue (3), results (6), delay flop | o_wr_take, o_csr_paddr, o_csr_pwdata (Access control); port group QUE | Results (Access control, not drawn) |
 
-The port groups are listed in section 5.2. The answer from the second read path to the APB capture and the event of the register copy to the access control are not drawn.
+The port groups are listed in section 5.2. The answer from the second read path to the APB capture and the events of the register copy and of the queue word check to the access control are not drawn.
 
 ### 4.2 Block diagram
 
@@ -98,7 +101,8 @@ The port groups are listed in section 5.2. The answer from the second read path 
     "EVT",
     "INJ",
     "VAL",
-    "LOAD"
+    "LOAD",
+    "QUE"
   ],
   "blocks": [
     {
@@ -183,6 +187,20 @@ The port groups are listed in section 5.2. The answer from the second read path 
       "function": "Selects the word of the held address a second time and makes the read code (DP-014). For ASIL D it reads the inverted copy where one exists.",
       "source": "Section 4.1",
       "block_type": "function"
+    },
+    {
+      "key": "wck",
+      "label": [
+        "Queue word check",
+        "(function)"
+      ],
+      "width": 180,
+      "row": 2,
+      "col": 2,
+      "row_name": "Queue word check (function)",
+      "function": "Compares each word that software writes to a queue, at the write stage of the queue, with the held access, and checks that the right queue gets exactly one word (DP-017).",
+      "source": "Section 4.1",
+      "block_type": "function"
     }
   ],
   "connectors": [
@@ -227,6 +245,13 @@ The port groups are listed in section 5.2. The answer from the second read path 
       "src_side": "B",
       "dst": "rd2",
       "dst_side": "T"
+    },
+    {
+      "id": "WCK",
+      "src": "fsm",
+      "src_side": "B",
+      "dst": "wck",
+      "dst_side": "L"
     }
   ],
   "externals": [
@@ -305,6 +330,17 @@ The port groups are listed in section 5.2. The answer from the second read path 
       "text": [
         "LOAD",
         "Hardware loads"
+      ]
+    },
+    {
+      "id": "QUE",
+      "block": "wck",
+      "side": "R",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "QUE",
+        "Queue writes"
       ]
     }
   ],
@@ -385,7 +421,7 @@ The port groups are listed in section 5.2. The answer from the second read path 
       "name": "Injection",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_inj_bus_wr, i_inj_bus_rd, i_inj_shadow"
+      "signals": "in: i_inj_bus_wr, i_inj_bus_rd, i_inj_shadow, i_inj_word"
     },
     {
       "id": "VAL",
@@ -400,9 +436,23 @@ The port groups are listed in section 5.2. The answer from the second read path 
       "category": "Port",
       "active": "Peer",
       "signals": "in: i_prot_data, i_prot_load, i_prot_load_data"
+    },
+    {
+      "id": "WCK",
+      "name": "Taken write",
+      "category": "Internal",
+      "active": "Access control starts",
+      "signals": "Access control -> Queue word check: o_wr_take, o_csr_paddr, o_csr_pwdata"
+    },
+    {
+      "id": "QUE",
+      "name": "Queue writes",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_que_wr, i_que_wdata, i_que_ovf"
     }
   ],
-  "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn. The answer from the second read path to the APB capture and the event of the register copy to the access control are not drawn.",
+  "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn. The answer from the second read path to the APB capture and the events of the register copy and of the queue word check to the access control are not drawn.",
   "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
 }
 ```
@@ -443,6 +493,9 @@ The port groups are listed in section 5.2. The answer from the second read path 
 | `i_csr_prdata` | input | 32 | data, valid with pready | CLK-CORE | 0 | Read data of the register block | u_csr APB port |
 | `i_reg_wr_en` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Write event of the register block | u_csr `o_reg_wr_en` |
 | `i_reg_wr_addr` | input | 16 | data, valid with reg_wr_en | CLK-CORE | 0 | Address of the write event | u_csr `o_reg_wr_addr` |
+| `i_que_wr` | input | 3 | pulse, 1 cycle each | CLK-CORE | 0 | A word is written to the command, transmit or target transmit queue (bit 0, 1, 2) | u_host `o_qmem_wr` |
+| `i_que_wdata` | input | 3 x 32 | data, valid with que_wr | CLK-CORE | 0 | The three words, without parity and code | u_host `o_qmem_wr` |
+| `i_que_ovf` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Software wrote a queue that takes no word; in the cycle in which `i_que_wr` would be 1 | u_host `o_irq_set[5]` |
 | `o_wr_take` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | The register block takes a write in this cycle | u_host, u_sfty_mon `i_reg_wr_en` |
 | `o_wr_addr` | output | 16 | data, valid with wr_take | CLK-CORE | 0 | Address of this write, 0 without a write | u_host, u_sfty_mon `i_reg_wr_addr` |
 | `i_rd2_data` | input | 57 x 32 | level | CLK-CORE | Workbook | Value of each readable register, in address order | u_csr outputs, u_host read ports, status signals |
@@ -459,7 +512,8 @@ The port groups are listed in section 5.2. The answer from the second read path 
 | `i_inj_bus_wr` | input | 1 | level | CLK-CORE | 0 | Accepted injections | u_sfty_mon `o_inj` |
 | `i_inj_bus_rd` | input | 1 | level | CLK-CORE | 0 | Accepted injections | u_sfty_mon `o_inj` |
 | `i_inj_shadow` | input | 1 | level | CLK-CORE | 0 | Accepted injections | u_sfty_mon `o_inj` |
-| `o_inj_done` | output | 3 | pulse, 1 cycle each | CLK-CORE | 0 | The injection was used | u_sfty_mon `i_inj_done` |
+| `i_inj_word` | input | 1 | level | CLK-CORE | 0 | Accepted injections | u_sfty_mon `o_inj` |
+| `o_inj_done` | output | 4 | pulse, 1 cycle each | CLK-CORE | 0 | The injection was used | u_sfty_mon `i_inj_done` |
 | `o_ev_edc` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Alarm events | u_sfty_mon |
 | `o_ev_shadow` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Alarm events | u_sfty_mon |
 | `o_fsm_err` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Alarm events | u_sfty_mon |
@@ -474,9 +528,10 @@ The port groups are listed in section 5.2. The answer from the second read path 
 | RSP, APB answer | `o_apb_pready`, `o_apb_pslverr`, `o_apb_prdata`, `o_apb_prcode` | This module | APB4; PREADY is 1 for one cycle after the acknowledge has crossed |
 | CSR, Register block access | `o_csr_psel`, `o_csr_penable`, `o_csr_pwrite`, `o_csr_paddr`, `o_csr_pwdata`, `o_csr_pstrb`, `o_csr_pprot`, `i_csr_pready`, `i_csr_pslverr`, `i_csr_prdata`, `i_reg_wr_en`, `i_reg_wr_addr`, `o_wr_take`, `o_wr_addr` | This module | APB4 inside CLK-CORE; the write event is compared with the held address |
 | EVT, Events | `o_ev_edc`, `o_ev_shadow`, `o_fsm_err`, `o_inj_done` | This module | One-cycle pulses |
-| INJ, Injection | `i_inj_bus_wr`, `i_inj_bus_rd`, `i_inj_shadow` | Peer | Level until `o_inj_done` |
+| INJ, Injection | `i_inj_bus_wr`, `i_inj_bus_rd`, `i_inj_shadow`, `i_inj_word` | Peer | Level until `o_inj_done` |
 | VAL, Register values | `i_rd2_data` | Peer | Level; the word of the held address is taken once |
 | LOAD, Hardware loads | `i_prot_data`, `i_ctrl_en_we`, `i_ctrl_en_wdata`, `i_tgt_en_we`, `i_tgt_en_wdata`, `i_arp_we`, `i_arp_en`, `i_arp_addr`, `i_arp_av`, `i_arp_ar` | Peer | One-cycle pulses |
+| QUE, Queue writes | `i_que_wr`, `i_que_wdata`, `i_que_ovf` | Peer | One-cycle pulses with their word, two cycles after `o_wr_take` |
 
 - **Crossing (CDC-010):** `reg_acc` is stable from the request toggle to the acknowledge toggle, because the APB manager waits for PREADY.
 - **Refused by u_glue:** while no access runs, `o_apb_prcode` holds the code of the present address with data 0. So an answer that u_glue makes alone also has the right code.
@@ -486,7 +541,7 @@ The port groups are listed in section 5.2. The answer from the second read path 
 
 | Parameter | Default | Legal values | Effect on ports, logic and latency |
 |---|---|---|---|
-| `PARA_ASIL_TARGET` | 0 | 0, 1, 2 as in TOP section 8 | 1 builds the crossing, the check and the read code; 2 also the register copy |
+| `PARA_ASIL_TARGET` | 0 | 0, 1, 2 as in TOP section 8 | 1 builds the crossing, the check, the read code and the queue word check; 2 also the register copy |
 | `PARA_TGT_ADDR_NUM` | 4 | 1 to 4 | Number of address registers in the copy and in the second read path |
 
 The port list does not change with a parameter. Ports of a removed function are tied to 0.
@@ -672,6 +727,7 @@ Figures with a WF number belong to the TOP specification.
 | WF-032 | MFN-01 | TOP section 10.3: APB write with the right code | APB, state, o_csr_psel, register | [WF-032](../figures/i2c_wf_sfty_bus_wr.svg) |
 | WF-033 | MFN-02 | TOP section 10.3: the wrong code is refused | APB, state, o_csr_psel, alarm | [WF-033](../figures/i2c_wf_sfty_bus_bad.svg) |
 | WF-034 | MFN-04 | TOP section 10.3: APB read with code | APB, state, second word | [WF-034](../figures/i2c_wf_sfty_bus_rd.svg) |
+| WF-044 | MFN-06 | TOP section 10.3: a wrong word reaches a queue | o_wr_take, register, i_que_wr, o_ev_edc | [WF-044](../figures/i2c_wf_sfty_word.svg) |
 
 ![MWF-01: a flipped register bit differs from its inverted copy](figures/m_i2c_sfty_bus_wf_shadow.svg)
 
@@ -735,7 +791,7 @@ Figures with a WF number belong to the TOP specification.
 | Register.field | Access | Use in this module |
 |---|---|---|
 | All readable registers | as in the workbook | Second read path |
-| `i2c_sfty_inj.inj_bus_wr`, `inj_bus_rd`, `inj_csr_shadow` | rwi | Injection |
+| `i2c_sfty_inj.inj_bus_wr`, `inj_bus_rd`, `inj_csr_shadow`, `inj_word` | rwi | Injection |
 | `i2c_sfty_raw.alm_bus_edc`, `alm_csr_shadow` | w1c | Set by the events |
 
 ## 10. PPA
@@ -745,7 +801,7 @@ Figures with a WF number belong to the TOP specification.
 | CLK-CORE | 600 MHz | 15 gates | Second read multiplexer with CRC, DP-014: 19 levels in one step, 13 after the split, counted from the structure | Split into two states |
 | CLK-APB | 600 MHz | 15 gates | CRC of the present address: about 5 levels, counted from the structure | Within target |
 
-Area estimate: about 200 flops for ASIL B and 700 for ASIL D. The model of the safety analysis has a smaller value for ASIL B, because it does not hold the second read multiplexer (TOP OPN-002).
+Area estimate from the RTL scan of the safety analysis: about 310 flops and 5400 gates for ASIL B, 1330 flops and 24900 gates for ASIL D.
 
 ## 11. Reset, errors and corner cases
 
@@ -756,6 +812,10 @@ Area estimate: about 200 flops for ASIL B and 700 for ASIL D. The model of the s
 - `i_inj_bus_wr` inverts one bit of the held code of the next write, `i_inj_bus_rd` one bit of the next read code, `i_inj_shadow` one bit of the copy for one cycle.
 - A wrong address of the write event is only reported, because the write is already done.
 - The host logic and the monitor get their write event from the held access and not from the decoder of the register block. The event of the register block is stored for one cycle and then compared, which keeps the logic behind its decoder short.
+- The queue word check uses the held access one and two cycles after the taken write. The state machine is then in ACCESS or CODE, and the acknowledge has not yet reached the APB side, so the access is still stable (CDC-010).
+- A write to a full queue, or during its clear, gives no word but `i_que_ovf`. That is an error of software with its own event and gives no alarm.
+- `i_inj_word` inverts bit 0 of the held word at the compare with the next word that reaches a queue. The word in the queue stays right.
+- A role that is not built has a queue that is always full, so a write to it gives `i_que_ovf`.
 
 ## 12. Verification notes
 
@@ -766,6 +826,7 @@ Area estimate: about 200 flops for ASIL B and 700 for ASIL D. The model of the s
 | MFN-03 | Fault injection: TEST-029 | Wrong decode in the register block is reported |
 | MFN-04 | Fault injection: TEST-029 | Wrong read multiplexer output has a wrong code |
 | MFN-05 | Fault injection: TEST-030 | Each bit of register and copy |
+| MFN-06 | Fault injection: TEST-038 | Wrong, lost, extra and misplaced words; no alarm for `que_ovf` |
 | Corner cases of section 11 | Simulation, assertions | Each statement holds |
 
 The test IDs are in TOP section 15.2. The results are in `verification/docs/dv_spec.md`.

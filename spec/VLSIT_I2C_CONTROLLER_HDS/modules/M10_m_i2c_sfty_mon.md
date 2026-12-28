@@ -461,13 +461,13 @@ The port groups are listed in section 5.2.
 | `i_reg_wr_en` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Write event from the held access | u_sfty_bus `o_wr_take` |
 | `i_reg_wr_addr` | input | 16 | data, valid with reg_wr_en | CLK-CORE | 0 | Address of the write event | u_sfty_bus `o_wr_addr` |
 | `i_key` | input | 32 | data, valid after its write event | CLK-CORE | 0 | Key | u_csr `o_i2c_sfty_key_key` |
-| `i_inj_req` | input | 18 | level | CLK-CORE | 0 | The 12 fields of `i2c_sfty_inj`, and above them the 6 of `i2c_inj` | u_csr |
+| `i_inj_req` | input | 19 | level | CLK-CORE | 0 | The 13 fields of `i2c_sfty_inj`, and above them the 6 of `i2c_inj` | u_csr |
 | `i_inj_wdt_sel` | input | 2 | level | CLK-CORE | 0 | Watchdog that the injection uses | u_csr |
 | `i_frame_busy` | input | 1 | level | CLK-CORE | 0 | A frame runs or an engine is active | u_pad, u_glue |
-| `i_inj_done` | input | 18 | pulse, 1 cycle each | CLK-CORE | 0 | The injection was used | Checkers |
-| `o_inj` | output | 18 | level | CLK-CORE | 0 | Accepted injections in the order of `i_inj_req` | Checkers |
+| `i_inj_done` | input | 19 | pulse, 1 cycle each | CLK-CORE | 0 | The injection was used | Checkers |
+| `o_inj` | output | 19 | level | CLK-CORE | 0 | Accepted injections in the order of `i_inj_req` | Checkers |
 | `o_key_clr` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Clears the key after its compare | u_csr |
-| `o_inj_clr` | output | 18 | pulse, 1 cycle each | CLK-CORE | 0 | Clears the register bit | u_csr `i_hw_we_i2c_sfty_inj_*` |
+| `o_inj_clr` | output | 19 | pulse, 1 cycle each | CLK-CORE | 0 | Clears the register bit | u_csr `i_hw_we_i2c_sfty_inj_*` |
 | `o_inj_open` | output | 1 | level | CLK-CORE | 0 | Allows the injections of `i2c_inj` | u_host, u_ctrl_cmd, u_tgt, u_pad |
 | `i_req_scl_n` | input | 2 | level | CLK-CORE | 11 | Requests of target and controller for SCL; 0 pulls low | u_tgt, u_ctrl_bit |
 | `i_req_sda_n` | input | 2 | level | CLK-CORE | 11 | Requests of target and controller for SDA; 0 pulls low | u_tgt, u_ctrl_bit |
@@ -631,7 +631,7 @@ Figures with a WF number belong to the TOP specification.
 |---|---|---|---|---|
 | CLK-CORE | 600 MHz | 15 gates | Key compare to lock: 8 levels; watchdog counter to stop: 9 levels, counted from the structure | Within target |
 
-Area estimate: about 110 flops and 900 gates.
+Area estimate from the RTL scan of the safety analysis: about 180 flops and 3000 gates.
 
 ## 11. Reset, errors and corner cases
 

@@ -35,7 +35,8 @@
     "EVT",
     "INJ",
     "VAL",
-    "LOAD"
+    "LOAD",
+    "QUE"
   ],
   "blocks": [
     {
@@ -120,6 +121,20 @@
       "function": "Selects the word of the held address a second time and makes the read code (DP-014). For ASIL D it reads the inverted copy where one exists.",
       "source": "Section 4.1",
       "block_type": "function"
+    },
+    {
+      "key": "wck",
+      "label": [
+        "Queue word check",
+        "(function)"
+      ],
+      "width": 180,
+      "row": 2,
+      "col": 2,
+      "row_name": "Queue word check (function)",
+      "function": "Compares each word that software writes to a queue, at the write stage of the queue, with the held access, and checks that the right queue gets exactly one word (DP-017).",
+      "source": "Section 4.1",
+      "block_type": "function"
     }
   ],
   "connectors": [
@@ -164,6 +179,13 @@
       "src_side": "B",
       "dst": "rd2",
       "dst_side": "T"
+    },
+    {
+      "id": "WCK",
+      "src": "fsm",
+      "src_side": "B",
+      "dst": "wck",
+      "dst_side": "L"
     }
   ],
   "externals": [
@@ -242,6 +264,17 @@
       "text": [
         "LOAD",
         "Hardware loads"
+      ]
+    },
+    {
+      "id": "QUE",
+      "block": "wck",
+      "side": "R",
+      "dir": "in",
+      "pos": 0,
+      "text": [
+        "QUE",
+        "Queue writes"
       ]
     }
   ],
@@ -322,7 +355,7 @@
       "name": "Injection",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_inj_bus_wr, i_inj_bus_rd, i_inj_shadow"
+      "signals": "in: i_inj_bus_wr, i_inj_bus_rd, i_inj_shadow, i_inj_word"
     },
     {
       "id": "VAL",
@@ -337,8 +370,22 @@
       "category": "Port",
       "active": "Peer",
       "signals": "in: i_prot_data, i_prot_load, i_prot_load_data"
+    },
+    {
+      "id": "WCK",
+      "name": "Taken write",
+      "category": "Internal",
+      "active": "Access control starts",
+      "signals": "Access control -> Queue word check: o_wr_take, o_csr_paddr, o_csr_pwdata"
+    },
+    {
+      "id": "QUE",
+      "name": "Queue writes",
+      "category": "Port",
+      "active": "Peer",
+      "signals": "in: i_que_wr, i_que_wdata, i_que_ovf"
     }
   ],
-  "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn. The answer from the second read path to the APB capture and the event of the register copy to the access control are not drawn.",
+  "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn. The answer from the second read path to the APB capture and the events of the register copy and of the queue word check to the access control are not drawn.",
   "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
 }

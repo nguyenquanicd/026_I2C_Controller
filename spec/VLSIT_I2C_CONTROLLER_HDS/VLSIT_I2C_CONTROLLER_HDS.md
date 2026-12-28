@@ -79,7 +79,7 @@ This IP connects a system-on-chip (SoC) to an I2C bus, an SMBus or a PMBus. It w
 | FEAT-010 | Time-outs and bus recovery | Required | Always present | REQ-ERR-001, REQ-ERR-002 |
 | FEAT-011 | Interrupts and DMA requests | Required | Always present | REQ-IF-003, REQ-IF-004 |
 | FEAT-012 | Parity on APB, registers and queues; fault injection; loopback | Optional | `PARA_APB_PAR_EN`, `PARA_DATA_PAR_EN` | REQ-SAFE-001 to REQ-SAFE-004 |
-| FEAT-013 | Safety mechanisms for ASIL B or ASIL D: codes behind the parity, lockstep, monitors, watchdogs, alarm outputs | Optional | `PARA_ASIL_TARGET` = 1 (ASIL B) or 2 (ASIL D) | REQ-SAFE-005 to REQ-SAFE-016 |
+| FEAT-013 | Safety mechanisms for ASIL B or ASIL D: codes behind the parity, lockstep, monitors, watchdogs, alarm outputs | Optional | `PARA_ASIL_TARGET` = 1 (ASIL B) or 2 (ASIL D) | REQ-SAFE-005 to REQ-SAFE-016, REQ-SAFE-018 |
 
 ### 1.4 Real-world applications of the features
 
@@ -113,7 +113,7 @@ The rows marked ASM-001 were proposed by the author and accepted by the user (se
 | REF-004 | VLSIT RTL Design Rules v2, VLSIT_RTL_Design_Rule.md | All applicable rules | Mandatory coding and naming rule (user answer 2026-12-24) |
 | REF-005 | IEEE 1800-2017 SystemVerilog | Synthesizable subset | Subject to REF-004 |
 | REF-006 | VLSIT_I2C_CONTROLLER_CSR.xlsx | All sheets | Sole authority for registers |
-| REF-007 | Safety analysis of this IP: [ASIL B](../../safety/i2c_asil_b_safety_spec.md), [ASIL D](../../safety/i2c_asil_d_safety_spec.md) | Mechanisms SM-01 to SM-17, assumptions AOU-01 to AOU-15 | Source of FEAT-013; its numbers are estimates |
+| REF-007 | Safety analysis of this IP: [ASIL B](../../safety/i2c_asil_b_safety_spec.md), [ASIL D](../../safety/i2c_asil_d_safety_spec.md) | Mechanisms SM-01 to SM-18, assumptions AOU-01 to AOU-16; version 0.3 from the RTL | Source of FEAT-013; its numbers are estimates |
 
 The NXP and SMBus documents are not delivered with this IP. This specification paraphrases them and names the clause.
 
@@ -182,6 +182,7 @@ Simulation is written as SIM, formal proof as FORMAL, static timing analysis as 
 | REQ-SAFE-015 | With `PARA_ASIL_TARGET` = 0 the IP shall behave in every cycle like version 2.0 without FEAT-013. | REF-007, HSR-17 | FEAT-013 | Equivalence check, regression |
 | REQ-SAFE-016 | With `PARA_ASIL_TARGET` = 1 or 2 the IP shall bring both synchronized resets out for a monitor of the SoC. | REF-007 HSR-16, AOU-05 | FEAT-013 | SIM |
 | REQ-SAFE-017 | A state register with a code that is not listed shall go to its first state and shall report the error. | REF-007 HSR-11, SM-04 | All | SIM, FORMAL |
+| REQ-SAFE-018 | With `PARA_ASIL_TARGET` = 1 or 2 the IP shall compare each word that software writes to the command, transmit or target transmit queue with the checked APB access, at the write stage of the queue. It shall raise an alarm for a wrong word, a lost word, an extra word and a word in the wrong queue. A word that is refused by a full or clearing queue is reported with `que_ovf` instead. | REF-007 HSR-18, SM-18; user decision 2026-12-28 | FEAT-013 | SIM, fault injection |
 
 ## 4. Features and configurations
 
@@ -233,7 +234,7 @@ Main decisions and their cost:
 - **One command word for each transfer.** The address, length and ending are known in advance, so the IP needs no software during a transfer. The cost is a 32-bit queue.
 - **Bus events in the pad stage.** START, STOP, bus busy and the low timer are needed by both roles. They exist once, also when one role is removed.
 - **Separate queues for the two roles.** A transfer of one role never blocks the other one.
-- **Safety logic beside the function.** The last three blocks of the table exist only with `PARA_ASIL_TARGET` above 0. The main copy of each block drives the function without an added delay; only the APB access and the check of a command word take more cycles. The cost is about 34 percent more area for ASIL B and 67 percent for ASIL D (estimate of REF-007).
+- **Safety logic beside the function.** The last three blocks of the table exist only with `PARA_ASIL_TARGET` above 0. The main copy of each block drives the function without an added delay; only the APB access and the check of a command word take more cycles. The cost is about 36 percent more area for ASIL B and 105 percent for ASIL D (estimate of REF-007 from the RTL).
 - **Own APB crossing in a safety build.** The generated register block does not show the write data behind its crossing and cannot delay an access. So m_i2c_sfty_bus makes the crossing and checks the code first, and the register block then works with CLK-CORE on both of its clocks (DEC-027).
 
 #### Safety mechanisms and their place
@@ -251,10 +252,13 @@ SM numbers are those of REF-007. SM-01 to SM-06 are the parity, state, time-out 
 | SM-12 alarm collector and injection | Yes | Yes | m_i2c_sfty_mon | All | Alarm outputs |
 | SM-13 watchdogs | Yes | Yes | m_i2c_sfty_mon | `alm_wdt` | Error 0xC, safe state |
 | SM-14 second wake-up detector | No | Yes | Second instance of m_i2c_tgt_wake; compare in m_i2c_sfty_mon | `alm_wake` | Alarm only |
+| SM-18 queue word check | Yes | Yes | m_i2c_sfty_bus | `alm_bus_edc` | Alarm only; the word stays in the queue |
 
 **Safe state:** all pad output enables are 0. It starts 2 core cycles after the alarm bit and lasts while one of `alm_dcls_eng`, `alm_dcls_host`, `alm_pad` and `alm_wdt` is set. Another device may still hold the bus low.
 
-**Lockstep.** The second copy of a block gets every input of the main copy 2 cycles later, and its reset is released 2 cycles later. The outputs of the main copy are delayed by 2 cycles only for the compare. The compare takes two steps: one flop holds the result of four compared bits, and one flop holds the result of the block. Each copy gets the inputs of its own main block, so `dcls_grp` names the block that failed first. Registers, queues, synchronizers, library cells and the detector stay outside; SM-07, SM-08, SM-10, SM-11 and SM-14 cover them.
+**Lockstep.** The second copy of a block gets every input of the main copy 2 cycles later, and its reset is released 2 cycles later. The outputs of the main copy are delayed by 2 cycles only for the compare. The compare takes two steps: one flop holds the result of four compared bits, and one flop holds the result of the block. Each copy gets the inputs of its own main block, so `dcls_grp` names the block that failed first. Registers, queues, synchronizers, library cells and the detector stay outside; SM-07, SM-08, SM-10, SM-11, SM-14 and SM-18 cover them.
+
+**Way of a written queue word.** The APB code (SM-11) ends in m_i2c_sfty_bus, and the queue CRC (SM-07) starts at the push. Between them are the write data capture and the write decode of u_csr, the registers `i2c_cmd`, `i2c_tx` and `i2c_t_tx`, and the port decode of the host. SM-18 covers this gap: it takes the word and its strobe from the write stage of the queue, behind the place where the CRC is made, and compares them with the held access, which is still stable then. The two checks overlap, so no part of the way is without a check.
 
 ### 5.2 Block diagram
 
@@ -922,7 +926,7 @@ SM numbers are those of REF-007. SM-01 to SM-06 are the parity, state, time-out 
       "signals": "out: o_rst_n_core_mon, o_rst_n_apb_mon"
     }
   ],
-  "legend_note": "Clocks and resets reach every block and are not drawn after the reset synchronizers. These wires are also not drawn: the state errors and status through u_glue, and between u_sfty_mon and the checkers the alarm events, injections, stop and safe state. u_sfty_bus, u_sfty_mon and u_sfty_dcls exist only with PARA_ASIL_TARGET above 0. Every box is an instance or a group of library instances; the top holds connections only.",
+  "legend_note": "Clocks and resets reach every block and are not drawn after the reset synchronizers. These wires are also not drawn: the state errors and status through u_glue, and between u_sfty_mon and the checkers the alarm events, injections, stop and safe state, and the queue words from u_host to u_sfty_bus. u_sfty_bus, u_sfty_mon and u_sfty_dcls exist only with PARA_ASIL_TARGET above 0. Every box is an instance or a group of library instances; the top holds connections only.",
   "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
 }
 ```
@@ -959,6 +963,7 @@ SM numbers are those of REF-007. SM-01 to SM-06 are the parity, state, time-out 
 | INV-010 | Outside reset `o_safety_alarm_p` and `o_safety_alarm_n` have opposite levels. |
 | INV-011 | No access with a wrong code reaches the register block of a safety build. |
 | INV-012 | Every input of m_i2c_sfty_dcls comes from a flop of CLK-CORE, directly or through logic. |
+| INV-013 | In a safety build a write of `i2c_cmd`, `i2c_tx` or `i2c_t_tx` that the register block takes gives one word in the queue of that register, or the event `que_ovf`. |
 
 ## 6. External interfaces and ports
 
@@ -1046,6 +1051,7 @@ SM numbers are those of REF-007. SM-01 to SM-06 are the parity, state, time-out 
 | APB register access | Aligned 32-bit access | Partial strobe or misaligned address | Behavior of the register generator, section 11.4 | REQ-CLK-001 |
 | APB access with parity | Correct odd parity in the setup phase | Wrong parity | The access is not made; `o_apb_pslverr` = 1 in the first access cycle; event `s_apb_par` | REQ-SAFE-001 |
 | APB access with code, safety build | Right `i_apb_pcode` in the setup phase | Wrong code | The access is not made; `o_apb_pslverr` = 1 at the end of the access; `alm_bus_edc` | REQ-SAFE-006 |
+| Write of a queue register, safety build | The queue gets the word of the access two core cycles after the register block has taken it | Another word, no word, an extra word, or a word in another queue | `alm_bus_edc`; no PSLVERR, because the access is already done | REQ-SAFE-018 |
 | I2C bit | Lines open drain, SDA stable while SCL is high | SCL held low for too long | Error 0x5, both lines released | REQ-FUNC-003, REQ-ERR-001 |
 | Arbitration | SDA is compared with each sent 1 while SCL is high, also in the acknowledge of a read | SDA is 0 | Both lines released in the same bit; repeat or error 0x3 | REQ-FUNC-004, REQ-FUNC-005 |
 | High-speed transfer | Controller code at the earlier speed, not acknowledged, then a repeated START | The code is acknowledged | The frame goes on; REF-001 allows no device to do this | REQ-FUNC-006 |
@@ -3270,14 +3276,14 @@ One access is in the state machine at a time, because the APB manager waits for 
 | OP-017 | Fault detection and self-test | Parity built, or `loop_en` = 1 | Queue words are checked when they are read, registers in every cycle | Bit in `i2c_s_irq_raw`; error 0xB for a transmit word | Register fault: at most 3 core cycles | WF-025, WF-026 |
 | OP-018 | Abort | `abort` = 1, a command runs | The running byte is finished, then STOP; a wait for a queue ends at once | Response with error 0x9, then `abort_done` | At most one byte plus STOP | WF-031 |
 | OP-019 | APB access in a safety build | `PARA_ASIL_TARGET` above 0 | The access crosses to CLK-CORE, its code is checked, then the register block is accessed. The answer returns with its code | As OP-016; a wrong code gives PSLVERR and `alm_bus_edc` | 8 core cycles and 5 APB cycles (estimate) | WF-032, WF-033, WF-034 |
-| OP-020 | Safety check and alarm | `PARA_ASIL_TARGET` above 0 | All checkers work in every cycle and cannot be turned off | Bit in `i2c_sfty_raw`, both alarm outputs, safe state where section 5.1 says so | Lockstep: alarm outputs 7 core cycles after the wrong output | WF-035, WF-036, WF-037, WF-039, WF-040, WF-041, WF-043 |
+| OP-020 | Safety check and alarm | `PARA_ASIL_TARGET` above 0 | All checkers work in every cycle and cannot be turned off | Bit in `i2c_sfty_raw`, both alarm outputs, safe state where section 5.1 says so | Lockstep: alarm outputs 7 core cycles after the wrong output | WF-035, WF-036, WF-037, WF-039, WF-040, WF-041, WF-043, WF-044 |
 | OP-021 | Error injection | Key written, no frame running | One bit of `i2c_sfty_inj` or `i2c_inj` makes one error in front of its checker | Alarm of that checker; the bit reads 0 again | One use | WF-038, WF-042 |
 
 Every operation ends with a STOP, a repeated START, or a release of both lines. A time-out, an arbitration loss and an abort can end each operation of the controller; section 12 gives the result.
 
 ### 10.3 Cycle-level behavior
 
-**Waveform plan.** The user confirmed WF-001 to WF-026 and asked for corner cases on 2026-12-24 (DEC-009). The author chose WF-027 to WF-031 as the corner cases. WF-032 to WF-043 belong to the safety builds; the user confirmed 8 figures and 4 corner cases on 2026-12-26 (DEC-030). The cells of a figure show the order of events; the times are in the table after the figures.
+**Waveform plan.** The user confirmed WF-001 to WF-026 and asked for corner cases on 2026-12-24 (DEC-009). The author chose WF-027 to WF-031 as the corner cases. WF-032 to WF-043 belong to the safety builds; the user confirmed 8 figures and 4 corner cases on 2026-12-26 (DEC-030). WF-044 was added by the author with SM-18 (DEC-033). The cells of a figure show the order of events; the times are in the table after the figures.
 
 | Waveform ID | Function / operation | Scenario (success / error / corner) | Signals shown | Figure | Confirmed by user |
 |---|---|---|---|---|---|
@@ -3324,6 +3330,7 @@ Every operation ends with a STOP, a repeated START, or a release of both lines. 
 | WF-041 | OP-020 set and clear | corner | i_clk_core, event, write 1, i2c_sfty_raw bit, o_safety_alarm_p, o_safety_alarm_n | [WF-041](figures/i2c_wf_sfty_setclr.svg) | 2026-12-26 |
 | WF-042 | OP-021 refused injection | corner | frame, bus busy, key_open, access, inj_pad, inj_armed, inj_ref, alm_pad | [WF-042](figures/i2c_wf_sfty_injbusy.svg) | 2026-12-26 |
 | WF-043 | OP-020 two detectors | corner | frame, SCL held low, hold, first, hold, second, o_wake_req, core clock, compare, alm_wake, o_safety_alarm_p, o_safety_alarm_n | [WF-043](figures/i2c_wf_sfty_wake.svg) | 2026-12-26 |
+| WF-044 | OP-020 queue word | error: the register holds another word than the access | i_clk_core, o_wr_take, held word, register, i_que_wr, i_que_wdata, compare flop, o_ev_edc, alm_bus_edc, o_safety_alarm_p | [WF-044](figures/i2c_wf_sfty_word.svg) | 2026-12-28 |
 
 ![WF-001: reset release, enable and first START](figures/i2c_wf_reset_enable.svg)
 
@@ -6844,6 +6851,90 @@ Every operation ends with a STOP, a repeated START, or a release of both lines. 
 }
 ```
 
+![WF-044: error: a wrong word reaches the transmit queue](figures/i2c_wf_sfty_word.svg)
+
+```wavedrom
+{
+ "signal": [
+  [
+   "Clock",
+   {
+    "name": "i_clk_core",
+    "wave": "p........"
+   }
+  ],
+  [
+   "m_i2c_sfty_bus",
+   {
+    "name": "o_wr_take",
+    "wave": "010......"
+   },
+   {
+    "name": "held word",
+    "wave": "=........",
+    "data": [
+     "0x44332211"
+    ]
+   }
+  ],
+  [
+   "Way of the word",
+   {
+    "name": "register i2c_tx",
+    "wave": "=.=......",
+    "data": [
+     "old",
+     "0x44332210"
+    ]
+   },
+   {
+    "name": "i_que_wr",
+    "wave": "0..10...."
+   },
+   {
+    "name": "i_que_wdata",
+    "wave": "=..=.....",
+    "data": [
+     "old",
+     "0x44332210"
+    ]
+   }
+  ],
+  [
+   "Compare",
+   {
+    "name": "compare flop",
+    "wave": "0...10..."
+   },
+   {
+    "name": "o_ev_edc",
+    "wave": "0....10.."
+   }
+  ],
+  [
+   "Alarm",
+   {
+    "name": "alm_bus_edc",
+    "wave": "0.....1.."
+   },
+   {
+    "name": "o_safety_alarm_p",
+    "wave": "0.......1"
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-044: error: a wrong word reaches the transmit queue"
+ },
+ "foot": {
+  "text": "The register block takes the write in cell 1. The queue gets the word in cell 3, and the alarm bit is set in cell 6."
+ },
+ "config": {
+  "hscale": 2
+ }
+}
+```
+
 | Cycle / event | Input condition | State/action | Output condition |
 |---|---|---|---|
 | Command written to an empty queue, bus free | `o_reg_wr_en` for `i2c_cmd` | Host 7 cycles, command engine 2, bit engine 2, pad stage 1 (from the waveform of test 1) | SDA enable 12 core cycles after `o_reg_wr_en` |
@@ -6858,6 +6949,7 @@ Every operation ends with a STOP, a repeated START, or a release of both lines. 
 | Wake-up | Falling edge of SCL after the eighth bit | SCL held low by the detector without a core clock | Core request follows; the detector is released 4 to 6 cycles later |
 | Lockstep difference | An output of the two copies differs | 2 cycles compare, 1 cycle to the latched bit, 2 cycles to the outputs; the wrong output itself is 2 cycles old | Alarm outputs and safe state 7 cycles after the wrong output |
 | Watchdog | Limit reached | Next cycle | `w_sfty_stop` and `alm_wdt`; lines released 2 cycles later |
+| Wrong queue word | The word at the write stage of a queue differs from the held access | 2 cycles to the write stage, 1 for the compare, 1 for the event, 1 for the alarm bit, 2 to the outputs | `alm_bus_edc` 5 cycles and the alarm outputs 7 cycles after the register block took the write |
 
 The cycles are core clock cycles.
 
@@ -7672,6 +7764,7 @@ What the hardware does and what software does:
 | `inj_apb_par` | The next APB access; it is refused | `alm_apb_par`, `s_apb_par`, PSLVERR |
 | `inj_fsm` | None; the command engine is idle | `alm_fsm`, `s_fsm` |
 | `inj_ext` | A loopback transfer with a clock extension | Error 0x6 or STOP entry 0x7; no alarm bit |
+| `inj_word` | The next write of `i2c_cmd`, `i2c_tx` or `i2c_t_tx` that reaches its queue; the word itself is right and stays in the queue | `alm_bus_edc`; no PSLVERR |
 
 A missing reaction means that the mechanism is lost. The IP is then not used for a safety function. The line check of SM-10 needs real lines and is not tested in loopback.
 
@@ -7736,6 +7829,7 @@ If software writes a field in the cycle in which hardware loads it, the generate
 | Parity error only in the access phase | The access goes on with the values of the setup phase; event `s_apb_par` |
 | Safety build, right code | The access crosses to CLK-CORE and is checked there, then the register block is accessed. PREADY comes after the answer has crossed back |
 | Safety build, wrong code | The register block does not see the access. PSLVERR = 1 with PREADY, read data 0 with a right code; `alm_bus_edc` |
+| Safety build, write of `i2c_cmd`, `i2c_tx` or `i2c_t_tx` | As every write. The word at the queue is compared with the access; a difference sets `alm_bus_edc` after the access is done, without PSLVERR |
 | Safety build, parity error in the setup phase | As without the safety build: refused in CLK-APB, and `o_apb_prcode` is the code of the address with data 0 |
 | Read of a `wo` field | Returns 0 |
 | Reserved bits | Read as 0; a write is ignored |
@@ -7772,6 +7866,7 @@ If software writes a field in the cycle in which hardware loads it, the generate
 | ERR-025 | Watchdog limit reached | Error 0xC in the controller, STOP entry 0x7 in the target; safe state | `alm_wdt`, alarm outputs | Clear, then section 11.2.12 | Timers 0 |
 | ERR-026 | Register and its copy differ | Alarm only | `alm_csr_shadow`, alarm outputs | Core reset, then all settings again | Both reset values |
 | ERR-027 | Results of the two detectors differ | Alarm only; the frame is taken with the byte of the first detector that holds SCL | `alm_wake`, alarm outputs | Software drops the message | Not armed |
+| ERR-028 | A word that software wrote reaches its queue wrong, or it is lost, extra or in the wrong queue | Alarm only; the word is used | `alm_bus_edc`, alarm outputs | Software clears the queues and the alarm, then repeats the command | No compare without a write |
 
 - **Halt:** after an error the engine takes no command until software writes `resume`. The commands that wait belong to the same message in most cases, so they are not run without the decision of software.
 - **Data after an error:** hardware does not empty the data queues. Software clears them before `resume`.
@@ -7789,7 +7884,7 @@ No cell library has been chosen, so area and power have no hard limits yet. All 
 | PPA-001 | Maximum frequency | 600 MHz for CLK-CORE and CLK-APB | All configurations, slow corner | STA with section 17.1 | Hard |
 | PPA-002 | Area, CFG-FULL | Estimate: 4000 flops in queues, 900 in registers, 700 in engines | Default sizes | Cell area after synthesis | Goal |
 | PPA-003 | Area, CFG-MIN | Estimate: 600 flops in queues, 500 in registers, 250 in engines | Queues of 4 | Cell area after synthesis | Goal |
-| PPA-005 | Area, CFG-ASILB and CFG-ASILD | Estimate of REF-007: 34 and 67 percent more than CFG-SAFE with software address resolution | Default sizes | Cell area after synthesis | Goal |
+| PPA-005 | Area, CFG-ASILB and CFG-ASILD | Estimate of REF-007 from the RTL: 36 and 105 percent on top of the function with its parity and queue code, with software address resolution | Default sizes | Cell area after synthesis | Goal |
 | PPA-004 | Dynamic power | Storage flops of idle queues do not toggle; the core clock can stop | Bus idle | Gate-level activity | Goal |
 | PERF-001 | SCL rate | At most 100 kHz, 400 kHz, 1 MHz, 3.4 MHz, 5 MHz | Values of section 11.2.1, core clock of section 7.1 | Simulation | Hard |
 | PERF-002 | Command to START | At most 12 core cycles | Bus free, queue empty before | Simulation | Hard |
@@ -7828,6 +7923,7 @@ The user set the limit as a number of gates: fewer than 16 between two flops. Th
 | DP-014 | Second read multiplexer, 61 words, and read code | Register values -> code | 19 (multiplexer 13, XOR tree 6; counted) | FREQ-001 | Split: the decoded address is registered in the CHECK state, then the word, then the code is made | 1 cycle in the access | REQ-SAFE-006 |
 | DP-015 | Lockstep compare, up to about 440 outputs of one block | Copy -> error flop | 23 (output of the copy 13, XOR 1, OR tree 9; measured) | FREQ-001 | Split: one flop for four compared bits, then one error flop for each block, then the alarm bit | Part of the 7 cycles of OP-020 | REQ-SAFE-008, REQ-SAFE-009 |
 | DP-016 | Compare of about 480 register bits with their copy | Registers -> event | 11 (XOR 1, OR tree 9; counted) | FREQ-001 | Split: one flop for each register, then an OR tree and a flop | Event 2 to 3 cycles after the fault | REQ-SAFE-007 |
+| DP-017 | Compare of a queue word of 32 bits with the held access | Write stage of the queue, held access -> error flop | 9 (XOR 1, OR tree 6, enable 2; counted) | FREQ-001 | Result is registered for each queue, then joined with the other bus events and registered again | Event 4 cycles after the register block took the write | REQ-SAFE-018 |
 
 **Measured depth.** The RTL was mapped with yosys (2026-12-25) in the default configuration, first to generic two-input gates, then to the cells `VLSIT_CELL_*` of `000_Common`. The table lists every path group above the limit of 15 in one of the two mappings. The cells of `000_Common` have no delay data and no timing tool was available, so these are counts and not a timing result. A cell with 3 or 4 inputs is slower than a two-input gate.
 
@@ -7874,7 +7970,7 @@ The hierarchy has 12 modules for this IP: the top, the generated register block 
 | m_i2c_tgt_wake | Wake-up detector; separate because it has other clocks | m_i2c_top/u_tgt_wake; with `PARA_ASIL_TARGET` = 2 also u_tgt_wake_c | CLK-SCL, CLK-SDA | Pin clocks, hold | new | [M05](modules/M05_m_i2c_tgt_wake.md) |
 | m_i2c_pad | Pad stage and bus events; separate because all pad rules are proved here and both roles use it | m_i2c_top/u_pad | CLK-CORE | Pads, filtered lines | new | [M06](modules/M06_m_i2c_pad.md) |
 | m_i2c_glue | APB parity check, controller status and joined events; one module for the small logic that belongs to no other block | m_i2c_top/u_glue | CLK-APB, CLK-CORE | APB4, status, events | new | [M07](modules/M07_m_i2c_glue.md) |
-| m_i2c_sfty_bus | APB crossing, code check, second read path and register copy; separate because it has two clocks and stands between glue logic and register block | m_i2c_top/u_sfty_bus | CLK-APB, CLK-CORE | APB4, codes, register values | new | [M08](modules/M08_m_i2c_sfty_bus.md) |
+| m_i2c_sfty_bus | APB crossing, code check, second read path, queue word check and register copy; separate because it has two clocks and stands between glue logic and register block | m_i2c_top/u_sfty_bus | CLK-APB, CLK-CORE | APB4, codes, register values | new | [M08](modules/M08_m_i2c_sfty_bus.md) |
 | m_i2c_sfty_dcls | Second copies and compare; separate so that the border of the lockstep is a module border inside one clock domain | m_i2c_top/u_sfty_dcls | CLK-CORE | Inputs and outputs of the main copies | new | [M09](modules/M09_m_i2c_sfty_dcls.md) |
 | m_i2c_sfty_mon | Alarms, injection, watchdogs, pad monitor and detector compare; separate from the logic that it watches | m_i2c_top/u_sfty_mon | CLK-CORE | Events, fields, alarm outputs | new | [M10](modules/M10_m_i2c_sfty_mon.md) |
 | m_vlsit_sfifo_top | Synchronous queue | m_i2c_host/u_fifo_* | CLK-CORE | Push and pop | reused | N/A: 002_SyncFIFO, DEP-002 |
@@ -7956,6 +8052,7 @@ Every random test prints its seed. A second instance of the IP is used as the ot
 | TEST-035 | REQ-SAFE-013, REQ-SAFE-016 | Each alarm alone and two in one cycle; clear in the cycle of a new alarm; stuck-at on each rail; reset | No alarm is lost; rails opposite outside reset; reset outputs follow the resets | Directed, fault injection | CFG-ASILB, CFG-ASILD |
 | TEST-036 | REQ-SAFE-014, REQ-SAFE-004 | Section 11.2.17 for every injection; the same without the key and during a frame | Table of 11.2.17; refused requests set `inj_ref` and make no error | Directed | CFG-ASILB, CFG-ASILD |
 | TEST-037 | REQ-SAFE-015 | Comparison of the design with `PARA_ASIL_TARGET` = 0 with the RTL before the update | Equal in all configurations | Equivalence check | CFG-FULL, CFG-SAFE, CFG-CTRL, CFG-TGT, CFG-MIN |
+| TEST-038 | REQ-SAFE-018 | Each bit of the three queue registers wrong after a write; a write with no strobe, with the strobe of another queue, and a strobe without a write; writes to a full queue; `inj_word`; random writes to all three queues at clock ratios from 1:12 to 12:1 | `alm_bus_edc` for each fault, no other alarm bit from this check; none for a right word and none for `que_ovf` | Fault injection, random | CFG-ASILB, CFG-ASILD |
 
 ### 15.3 Assertions and coverage
 
@@ -8075,10 +8172,8 @@ Maximum transition, capacitance and fanout come from the library.
 | Secure clearing / zeroization | Limited. A queue clear resets the pointers and not the stored words. The words cannot be read through registers afterwards; scan can still read them | TEST-016 |
 | Information leakage / side channels | Data on the bus is not encrypted, as in the bus standards | Review |
 | ECC/parity and fault detection | Required with `PARA_DATA_PAR_EN` = 1 and `PARA_APB_PAR_EN` = 1: single bit faults are detected, not corrected | TEST-024, TEST-025, SVA-010 |
-| Safety goal / integrity level | With `PARA_ASIL_TARGET` = 0 none is claimed. With `PARA_ASIL_TARGET` = 2 the IP is an element out of context for ASIL D, with 1 for ASIL B, both with the assumed goals of REF-007. The subsection below is generated from the model for the higher level; the ASIL B set reaches SPFM 92.52 percent (limit 90), LFM 97.21 percent (limit 60) and PMHF 0.2286 FIT. The analysis passes both levels as an estimate only: failure rates are placeholders and no fault injection has been run | REF-007, TEST-028 to TEST-036 |
+| Safety goal / integrity level | With `PARA_ASIL_TARGET` = 0 none is claimed. With `PARA_ASIL_TARGET` = 2 the IP is an element out of context for ASIL D, with 1 for ASIL B, both with the assumed goals of REF-007. The subsection below is generated from the model for the higher level; the ASIL B set reaches SPFM 94.00 percent (limit 90), LFM 97.22 percent (limit 60) and PMHF 0.1549 FIT for its weakest goal and passes as an estimate. The ASIL D set passes as an estimate with little evidence behind it: SPFM for permanent faults is 99.39 percent for its weakest goal (limit 99), and 98.96 percent as one total over all goals, see OPN-003. Failure rates are placeholders and no fault campaign has been run | REF-007, TEST-028 to TEST-036, TEST-038 |
 | Diagnostics, fail-safe state, recovery | Required. Reset releases all lines. In a safety build section 5.1 defines the safe state and section 11.2.18 the recovery. Loopback and fault injection test the detection at start-up | TEST-022, TEST-025, TEST-026 |
-
-REF-007 was written before the registers had their names. Its `ERR_INJ.x` is the field `i2c_sfty_inj.inj_x`; `ERR_INJ.csr` is `inj_csr_shadow` and `ERR_INJ.bus_edc` is `inj_bus_wr` with `inj_bus_rd`.
 
 **Duties of the SoC in a safety build** (REF-007; the results of the analysis count them):
 
@@ -8088,27 +8183,27 @@ REF-007 was written before the registers had their names. Its `ERR_INJ.x` is the
 | Reset monitor, SM-16 | Watches both reset inputs, `o_rst_n_core_mon` and `o_rst_n_apb_mon` | AOU-05 |
 | Start-up LBIST, SM-17 | Runs before the first transfer; software then does section 11.2.17 | AOU-06 |
 | APB manager | Makes `i_apb_pcode` and the parity, and checks `o_apb_prcode` and the parity of each answer, for both levels | AOU-12 |
+| APB time limit | Ends an APB access that gets no PREADY and reports it within 1 ms; the IP does not see this fault, and the results do not count it | AOU-16 |
 | Alarm | Connects both rails; equal rails are an alarm | AOU-13 |
 | Bus | Uses the PEC, or a check by software, for each safety message; a message with PEC ends within 8 ms | AOU-08, AOU-09 |
 
-<!-- VLSIT_SAFETY_START model=../../safety/i2c_asil_d_safety.json sha256=2b891239d5591bcb71ac4034b334d13225b950de1faf673ec04eee6bf9988594 -->
+<!-- VLSIT_SAFETY_START model=../../safety/i2c_asil_d_safety.json sha256=cc95ee4ab8af5b55db6e5405dba65c93430420f6bccae6cbc6b6e923e17cc9f0 -->
 ### 18.1 Functional safety analysis
 
-Generated by `vlsit_safety_link.py` from the safety model; change the model, not this subsection. Target **ASIL D**, selected configuration **CFG-4 ASIL D set**, evidence level **ESTIMATE**.
+Generated by `vlsit_safety_link.py` from the safety model; change the model, not this subsection. Target **ASIL D**, selected configuration **CFG-8 ASIL D set**, evidence level **ESTIMATE**.
 
 The values are estimates from assumed sizes, failure rates or coverages. They support the choice of the architecture and are not evidence for a sign-off.
 
 | Configuration | SPFM permanent | SPFM transient | LFM | PMHF (FIT) | Area | Result | Failed gates |
 |---|---|---|---|---|---|---|---|
-| CFG-0 No mechanism | 8.02 % | 6.25 % | 62.45 % | 3.3773 | 0.00 % | FAIL (estimate) | SPFM permanent, SPFM transient, LFM, PMHF |
-| CFG-1 RTL as built | 40.02 % | 54.86 % | 60.35 % | 1.6569 | 0.00 % | FAIL (estimate) | SPFM permanent, SPFM transient, LFM, PMHF |
-| CFG-2 ASIL B without lockstep | 81.86 % | 90.32 % | 94.11 % | 0.4597 | 16.31 % | FAIL (estimate) | SPFM permanent, SPFM transient, PMHF |
-| CFG-3 ASIL B set without SM-11 | 88.37 % | 94.31 % | 97.17 % | 0.3097 | 32.37 % | FAIL (estimate) | SPFM permanent, SPFM transient, PMHF |
-| CFG-4 ASIL D set (selected) | 99.17 % | 99.40 % | 97.33 % | 0.0392 | 66.78 % | PASS (estimate) | none |
-| CFG-5N ASIL B set, SoC part missing | 92.49 % | 95.73 % | 96.26 % | 0.2305 | 33.89 % | FAIL (estimate) | SPFM permanent, SPFM transient, PMHF |
-| CFG-4N ASIL D set, SoC part missing | 99.14 % | 99.37 % | 97.31 % | 0.0411 | 66.78 % | PASS (estimate) | none |
-| CFG-5 ASIL B set | 92.52 % | 95.76 % | 97.22 % | 0.2286 | 33.89 % | FAIL (estimate) | SPFM permanent, SPFM transient, PMHF |
-| CFG-6 ASIL B set with SM-08, not SM-11 | 96.55 % | 97.11 % | 97.34 % | 0.1628 | 44.59 % | FAIL (estimate) | SPFM permanent, SPFM transient, PMHF |
+| CFG-0 No mechanism | 41.15 % | 39.41 % | 85.14 % | 1.5243 | 0.00 % | FAIL (estimate) | SPFM permanent, SPFM transient, LFM, PMHF |
+| CFG-1 Parity and time-outs only | 61.69 % | 70.49 % | 76.85 % | 0.7359 | 0.00 % | FAIL (estimate) | SPFM permanent, SPFM transient, LFM, PMHF |
+| CFG-5 ASIL B set of version 0.2 | 95.20 % | 97.57 % | 96.36 % | 0.1747 | 89.88 % | FAIL (estimate) | SPFM permanent, SPFM transient, PMHF |
+| CFG-9 ASIL B set | 96.17 % | 97.82 % | 96.39 % | 0.1548 | 89.88 % | FAIL (estimate) | SPFM permanent, SPFM transient, PMHF |
+| CFG-9N ASIL B set, SoC part missing | 96.14 % | 97.79 % | 95.77 % | 0.1567 | 89.88 % | FAIL (estimate) | SPFM permanent, SPFM transient, PMHF |
+| CFG-4 ASIL D set of version 0.2 | 98.69 % | 99.29 % | 96.67 % | 0.0578 | 104.86 % | FAIL (estimate) | SPFM permanent |
+| CFG-8 ASIL D set (selected) | 99.39 % | 99.45 % | 96.68 % | 0.0440 | 104.86 % | PASS (estimate) | none |
+| CFG-8N ASIL D set, SoC part missing | 99.36 % | 99.42 % | 96.67 % | 0.0459 | 104.86 % | PASS (estimate) | none |
 
 SPFM is the single-point fault metric, LFM the latent fault metric, PMHF the probabilistic metric for random hardware failures.
 
@@ -8121,26 +8216,27 @@ SPFM is the single-point fault metric, LFM the latent fault metric, PMHF the pro
 
 | Mechanism | Name | Protects | Hardware | Alarm | Error injection by software | Hardware safety requirement | HDS requirement |
 |---|---|---|---|---|---|---|---|
-| SM-01 | APB parity | u_glue, u_apb_event, u_tie | no block of its own | PSLVERR, i2c_s_irq_raw.s_apb_par | absent | HSR-01 | REQ-SAFE-001 |
-| SM-02 | Queue word parity | command queue, own logic of u_host, receive queue, response queue, target receive queue, target transmit queue, transmit queue | no block of its own | error 0xB for a command or transmit word, i2c_s_irq_raw.s_que_par | i2c_inj.inj_que (partial) | HSR-02 | REQ-SAFE-002 |
-| SM-03 | Register parity | u_csr | no block of its own | i2c_s_irq_raw.s_reg_par | i2c_inj.inj_reg (partial) | HSR-06 | REQ-SAFE-002, REQ-SAFE-007 |
-| SM-04 | Illegal state detection | u_ctrl_bit, u_ctrl_cmd, u_tgt | no block of its own | i2c_s_irq_raw.s_fsm | i2c_s_irq_inj, bit s_fsm (partial) | HSR-11 | REQ-SAFE-017 |
-| SM-05 | SCL low and extend time-outs | u_ctrl_bit, u_ctrl_cmd, u_pad, u_tgt, u_tgt_wake | no block of its own | error 0x5 or 0x6, STOP entry of the target | i2c_inj.inj_scl (partial) | HSR-12 | REQ-ERR-001 |
-| SM-06 | Packet error code (PEC) | u_ctrl_bit, u_ctrl_cmd, u_pad, u_tgt | no block of its own | error 0x4, NACK, PEC result in the STOP entry | i2c_inj.inj_pec with i2c_config.loop_en (implemented) | HSR-04 | REQ-FUNC-011 |
-| SM-07 | Queue CRC with sequence count | command queue, own logic of u_host, receive queue, response queue, target receive queue, target transmit queue, transmit queue | u_que_crc_gen, CRC bits of the queues, u_que_crc_chk | alm_que_crc, command refused or word marked | ERR_INJ.que_crc | HSR-03 | REQ-SAFE-005 |
-| SM-08 | Register shadow copy | u_csr | u_csr_shadow | alm_csr_shadow | ERR_INJ.csr | HSR-06 | REQ-SAFE-002, REQ-SAFE-007 |
-| SM-09A | Engine lockstep (DCLS) | u_ctrl_bit, u_ctrl_cmd, u_tgt | engines, second copy, engines, delay and compare | alm_dcls_eng, bus released | ERR_INJ.dcls_eng | HSR-07 | REQ-SAFE-008 |
-| SM-09B | Host and pad lockstep (DCLS) | own logic of u_host, u_pad | host and pad logic, second copy, host and pad, delay and compare | alm_dcls_host | ERR_INJ.dcls_host | HSR-08 | REQ-SAFE-009 |
-| SM-10 | Pad output monitor | u_pad | u_pad_monitor | alm_pad | ERR_INJ.pad | HSR-09 | REQ-SAFE-010 |
-| SM-11 | APB code behind the registers | u_csr, u_glue, u_apb_event, u_tie | u_bus_edc | alm_bus_edc, PSLVERR | ERR_INJ.bus_edc | HSR-05 | REQ-SAFE-006 |
-| SM-12 | Alarm collector and error injection | latent faults only | u_fault, u_err_inj | o_safety_alarm_p/n | ERR_INJ.all fields, one after the other | HSR-14, HSR-15 | REQ-SAFE-013, REQ-SAFE-014 |
-| SM-13 | Transaction watchdogs | command queue, own logic of u_host, receive queue, response queue, target receive queue, target transmit queue, transmit queue, u_csr, u_ctrl_bit, u_ctrl_cmd, u_glue, u_apb_event, u_tie, u_pad, u_tgt, u_tgt_wake | u_wdt | alm_wdt, both lines released | ERR_INJ.wdt | HSR-13 | REQ-SAFE-012 |
-| SM-14 | Duplicate wake-up detector | u_pad, u_tgt_wake | u_tgt_wake, second copy | alm_wake | ERR_INJ.wake | HSR-10 | REQ-SAFE-011 |
+| SM-01 | APB parity | u_glue, u_apb_event, u_tie | no block of its own | alm_apb_par, PSLVERR | i2c_sfty_inj.inj_apb_par (implemented) | HSR-01 | REQ-SAFE-001 |
+| SM-02 | Queue word parity | command queue, own logic of u_host, receive queue, response queue, target receive queue, target transmit queue, transmit queue | no block of its own | alm_que_par, error 0xB for a command or transmit word | i2c_inj.inj_que (partial) | HSR-02 | REQ-SAFE-002 |
+| SM-03 | Register parity | u_csr | no block of its own | alm_reg_par | i2c_inj.inj_reg (partial) | HSR-06 | REQ-SAFE-002, REQ-SAFE-007 |
+| SM-04 | Illegal state detection | u_ctrl_bit, u_ctrl_cmd, u_sfty_bus, u_tgt | no block of its own | alm_fsm | i2c_sfty_inj.inj_fsm (partial) | HSR-11 | REQ-SAFE-017 |
+| SM-05 | SCL low and extend time-outs | gen_wake, gen_wake_c, u_ctrl_bit, u_ctrl_cmd, u_pad and pin cells, u_tgt | no block of its own | error 0x5 or 0x6, STOP entry of the target | i2c_inj.inj_scl, i2c_sfty_inj.inj_ext (implemented) | HSR-12 | REQ-ERR-001 |
+| SM-06 | Packet error code (PEC) | u_ctrl_bit, u_ctrl_cmd, u_pad and pin cells, u_tgt | no block of its own | error 0x4, NACK, PEC result in the STOP entry | i2c_inj.inj_pec with i2c_config.loop_en (implemented) | HSR-04 | REQ-FUNC-011 |
+| SM-07 | Queue CRC with sequence count | command queue, own logic of u_host, receive queue, response queue, target receive queue, target transmit queue, transmit queue | no block of its own | alm_que_crc with que_id; a command or transmit word is refused, a word to software is still given | i2c_sfty_inj.inj_que_crc with que_sel (implemented) | HSR-03 | REQ-SAFE-005 |
+| SM-08 | Register shadow copy | u_csr | no block of its own | alm_csr_shadow | i2c_sfty_inj.inj_csr_shadow (implemented) | HSR-06 | REQ-SAFE-002, REQ-SAFE-007 |
+| SM-09A | Engine lockstep (DCLS) | u_ctrl_bit, u_ctrl_cmd, u_tgt | u_copy_cmd, u_copy_bit, u_copy_tgt, u_sfty_dcls, own logic | alm_dcls_eng with dcls_grp, safe state | i2c_sfty_inj.inj_dcls_eng (partial) | HSR-07 | REQ-SAFE-008 |
+| SM-09B | Host and pad lockstep (DCLS) | own logic of u_host, u_pad and pin cells | u_copy_host, u_copy_pad | alm_dcls_host with dcls_grp, safe state | i2c_sfty_inj.inj_dcls_host (partial) | HSR-08 | REQ-SAFE-009 |
+| SM-10 | Pad output monitor | u_pad and pin cells | no block of its own | alm_pad, safe state | i2c_sfty_inj.inj_pad (partial) | HSR-09 | REQ-SAFE-010 |
+| SM-11 | APB code behind the crossing | u_csr, u_glue, u_apb_event, u_tie, u_sfty_bus | u_sfty_bus | alm_bus_edc, PSLVERR; read errors are seen by the APB manager | i2c_sfty_inj.inj_bus_wr and inj_bus_rd (implemented) | HSR-05 | REQ-SAFE-006 |
+| SM-12 | Alarm collector and error injection | latent faults only | u_sfty_mon | o_safety_alarm_p/n, i2c_sfty_raw | all bits of i2c_sfty_inj and i2c_inj, one after the other (implemented) | HSR-14, HSR-15 | REQ-SAFE-013, REQ-SAFE-014 |
+| SM-13 | Transaction watchdogs | command queue, gen_wake, gen_wake_c, own logic of u_host, receive queue, response queue, target receive queue, target transmit queue, transmit queue, u_csr, u_ctrl_bit, u_ctrl_cmd, u_glue, u_apb_event, u_tie, u_pad and pin cells, u_sfty_mon, u_tgt | no block of its own | alm_wdt with wdt_src, error 0xC, both lines released | i2c_sfty_inj.inj_wdt with wdt_sel (implemented) | HSR-13 | REQ-SAFE-012 |
+| SM-14 | Duplicate wake-up detector | gen_wake, gen_wake_c | gen_wake_c | alm_wake | i2c_sfty_inj.inj_wake (implemented) | HSR-10 | REQ-SAFE-011 |
+| SM-18 | Queue word check | own logic of u_host, u_csr | no block of its own | alm_bus_edc | i2c_sfty_inj.inj_word (implemented) | HSR-18 | REQ-SAFE-018 |
 | SM-15 | External clock monitor | u_rst_core, u_rst_apb | no block of its own | SoC clock alarm, not through the IP | by the integrator (AOU-04) | HSR-16 | REQ-SAFE-016 |
 | SM-16 | External reset monitor | u_rst_core, u_rst_apb | no block of its own | SoC reset alarm, not through the IP | by the integrator (AOU-05) | HSR-16 | REQ-SAFE-016 |
 | SM-17 | External start-up LBIST | latent faults only | no block of its own | SoC self-test result | by the integrator (AOU-06) | HSR-16 | REQ-SAFE-016 |
 
-**Implemented at integration, outside this IP, and credited in the result above:** SM-15 External clock monitor (AOU-04), SM-16 External reset monitor (AOU-05), SM-17 External start-up LBIST (AOU-06). The credit is valid only when the integrator fulfils the named assumption of use. Without it the IP alone has the result PASS, score 95.2.
+**Implemented at integration, outside this IP, and credited in the result above:** SM-15 External clock monitor (AOU-04), SM-16 External reset monitor (AOU-05), SM-17 External start-up LBIST (AOU-06). The credit is valid only when the integrator fulfils the named assumption of use. Without it the IP alone has the result PASS, score 93.3.
 
 | Hardware safety requirement | Text | HDS requirement |
 |---|---|---|
@@ -8148,7 +8244,7 @@ SPFM is the single-point fault metric, LFM the latent fault metric, PMHF the pro
 | HSR-02 | Each queue word shall carry a parity bit for each byte from the push to the output stage. | REQ-SAFE-002 |
 | HSR-03 | Each queue word shall carry a CRC-8 with a sequence count from the push to the place of use, for PARA_ASIL_TARGET 1 and 2. | REQ-SAFE-005 |
 | HSR-04 | The PEC shall be available for each SMBus message of both roles. | REQ-FUNC-011 |
-| HSR-05 | Address and data of each APB access shall be checked behind the register crossing, for PARA_ASIL_TARGET 1 and 2. | REQ-SAFE-006 |
+| HSR-05 | Address and data of each APB access shall be checked behind the APB crossing, for PARA_ASIL_TARGET 1 and 2. | REQ-SAFE-006 |
 | HSR-06 | The configuration registers shall be protected by parity, and by a second copy for PARA_ASIL_TARGET 2. | REQ-SAFE-002, REQ-SAFE-007 |
 | HSR-07 | The engines shall run in lockstep in i_clk_core for PARA_ASIL_TARGET 1 and 2. No synchroniser, clock cell or signal of another clock domain shall be inside. | REQ-SAFE-008 |
 | HSR-08 | The control logic of u_host and the pad logic behind the synchronisers shall run in lockstep in i_clk_core for PARA_ASIL_TARGET 2, with the same boundary rule. | REQ-SAFE-009 |
@@ -8161,44 +8257,39 @@ SPFM is the single-point fault metric, LFM the latent fault metric, PMHF the pro
 | HSR-15 | Software shall be able to inject one error into each checker. The injection needs a key and an idle bus, works once, and shows its armed state. | REQ-SAFE-014 |
 | HSR-16 | The SoC shall monitor both clocks and both resets, and shall run LBIST at start-up (AOU-04 to AOU-06). | REQ-SAFE-016 |
 | HSR-17 | With PARA_ASIL_TARGET 0 the IP shall behave cycle for cycle like the present RTL. | REQ-SAFE-015 |
+| HSR-18 | Each word that software writes to a queue shall be compared at the queue with the held APB access, for PARA_ASIL_TARGET 1 and 2, and this check shall have its own injection. | REQ-SAFE-018 |
 
 Assumptions of use for the integrator:
 
 | ID | Assumption |
 |---|---|
 | AOU-01 | The integrator confirms SG-01 to SG-04, their ASIL, the FTTI of 10 ms and 50 ms and the IP share of 1 % against the hazard analysis of the item. |
-| AOU-02 | Software sets all four bits of i2c_s_irq_en before the first transfer; their reset value is 0. Without this SM-01 to SM-04 give no alarm in the RTL as built. |
-| AOU-03 | Software sets the SCL low limit and both extend limits to values above 0 and at most 35 ms. A limit of 0 turns SM-05 off. |
+| AOU-02 | Not needed for the safety alarms any more: they are latched in i2c_sfty_raw without an enable (m_i2c_sfty_mon.sv:208). Software still sets i2c_s_irq_en when it wants o_int_safe as a second report. |
+| AOU-03 | Software sets the SCL low limit and both extend limits to values above 0 and at most 35 ms. A limit of 0 turns SM-05 off. SM-05 has no alarm bit, so software reads the error in the response and in the STOP entry. |
 | AOU-04 | The IP has no clock monitor. The SoC monitors i_clk_apb and i_clk_core at the pins of the IP for stop and for a frequency outside the allowed range, against an independent clock. The alarm comes within 1 ms, goes straight to the fault manager, and covers at least 90 % of the clock faults. The SoC tests the monitor at each start-up. While the core clock is gated on purpose for the wake-up function, the monitor accepts the stop. |
-| AOU-05 | The IP has no reset monitor. The SoC monitors both reset inputs and both synchronised resets, which the IP brings out as observation outputs when PARA_ASIL_TARGET is 1 or 2. A reset without a request, or a missing reset, raises an alarm within 1 ms that does not pass through the IP. It covers at least 90 % and is tested at each start-up. |
+| AOU-05 | The IP has no reset monitor. The SoC monitors both reset inputs and both synchronised resets at o_rst_n_core_mon and o_rst_n_apb_mon. A reset without a request, or a missing reset, raises an alarm within 1 ms that does not pass through the IP. It covers at least 90 % and is tested at each start-up. |
 | AOU-06 | The SoC runs LBIST on the IP at each power-up before the first transfer, with a stuck-at coverage of at least 90 % and within 100 ms. Software then injects one error into each checker and reads the alarm back. |
 | AOU-07 | The SoC monitors the supply and the temperature of the IP. This is not in the score, but the lockstep depends on it (DFI-03). |
 | AOU-08 | Faults of the wires, the pull-ups and the other devices are outside the IP. Safety messages use the PEC, or software adds its own CRC and message counter to the data. |
 | AOU-09 | A safety message with PEC ends within 8 ms, because the PEC is only checked at its end. At 100 kHz this is at most 80 bytes; a longer block is split. |
 | AOU-10 | Software reads a safety register of a device back after it wrote it. In Ultra Fast-mode there is no acknowledge, so this mode needs another check. |
 | AOU-11 | Software waits for a response with a time limit of 50 ms and treats a missing response as an error. |
-| AOU-12 | The APB manager makes and checks the parity. For PARA_ASIL_TARGET 1 and 2 it also makes the code of address and write data and checks the code of the read data (SM-11). |
-| AOU-13 | The SoC connects both rails of the alarm, treats equal rails as an alarm, and reaches the safe state within the FTTI. |
-| AOU-14 | i_scan_mode is tied to 0 in the mission mode by logic that a single fault cannot switch without an alarm. |
+| AOU-12 | The APB manager makes and checks the parity. It also makes i_apb_pcode for address, write flag, strobes and write data, and checks o_apb_prcode for address and read data (SM-11). It drives i_apb_pprot right, because PPROT is only in the parity and not in the code. |
+| AOU-13 | The SoC connects o_safety_alarm_p and o_safety_alarm_n, treats equal levels as an alarm, and reaches the safe state within the FTTI. After alm_que_crc software discards all received data since the last good check, because a wrong received word is still given to software. |
+| AOU-14 | i_dft_scan_mode is tied to 0 in the mission mode by logic that a single fault cannot switch without an alarm. |
 | AOU-15 | The lifetime is 10 000 operating hours. |
+| AOU-16 | The APB manager or the interconnect ends an access that gets no PREADY and reports it to the fault manager within 1 ms. The IP does not see this fault. It is not credited in the score. |
 
 Open recommendations:
 
 | ID | Priority | Finding | Change | Status |
 |---|---|---|---|---|
-| REC-01 | must | The parity of a queue word does not see a lost, repeated or stale word, ends at the output stage, and a bad received word or response is still delivered (m_i2c_host.sv:356). | Add SM-07: CRC-8 with a sequence count from the push to the place of use, for all six queues. Mark a bad received word so that software cannot take it as good. | proposed |
-| REC-02 | must | The three engines have no redundancy. Only unused state codes are seen (m_i2c_ctrl_cmd.sv:1051, m_i2c_ctrl_bit.sv:225, m_i2c_tgt.sv:1045). | Add SM-09A in i_clk_core. Move u_sync_hold (m_i2c_tgt.sv:1136) out of u_tgt first, and pass the byte of the wake detector through a stage in i_clk_core, so that no signal of another domain enters the lockstep. | proposed |
-| REC-03 | must | The safety interrupt has one rail and is off after reset, because all bits of i2c_s_irq_en reset to 0 (m_vlsit_csr_i2c.sv:2678, m_i2c_host.sv:730). | Add SM-12: alarm collector without an enable, two rails, alarm status register. Until then software sets the enables (AOU-02). | proposed |
-| REC-04 | must | The time-outs are off when their limit is 0, and nothing limits a command that waits for a queue (m_i2c_ctrl_bit.sv:616, m_i2c_tgt.sv:1021). | Add SM-13: watchdogs with an upper limit of 40 ms that software cannot turn off, on their own tick counter. | proposed |
-| REC-05 | must | Register parity is made from the stored value, so a wrong write is not seen, and the decode and the read multiplexer have no check (m_i2c_host.sv:650). | Add SM-08 for target 2: inverted copy with its own decode and read multiplexer. | proposed |
-| REC-06 | must | The APB parity ends in u_glue; the way from there to the queues and back has no code (m_i2c_glue.sv:131). | Add SM-11 for target 1 and 2: code checked behind the register crossing, read code made at the source, in front of the read multiplexer. The word between the registers and the queues is only covered by SM-08, so it stays open for target 1. | accepted |
-| REC-07 | must | The output of the engines is not checked behind the last cell, and a sent 0 that reads as 1 is not seen (m_i2c_ctrl_bit.sv:259, m_i2c_pad.sv:472). | Add SM-10: compare both output enables behind the cells, and a driven low with the line. | proposed |
-| REC-08 | must | The injection bits need no key and are taken while a transfer runs. SM-01 has none, SM-02 has one for the transmit queue only, SM-03 for the timing registers only, SM-04 only sets the interrupt flag, and SM-05 has none for the extend limits. | Move all injections into u_err_inj with a key and an idle check. Add: one bit of the APB parity compare, one parity bit in each queue, one parity bit for each register, one forced unused state for each engine, one short limit for each extend timer. | proposed |
-| REC-09 | must | The levels, output stages and interrupts of u_host and the filters and timers of u_pad have no redundancy. | Add SM-09B for target 2 in i_clk_core. Move u_sync_scl, u_sync_sda and u_sync_alert and the clock cells of the wake detector out of u_pad first. | proposed |
-| REC-10 | must | The wake detector works alone while the core clock is off, and a missed address gives no report (m_i2c_tgt_wake.sv:172). | Add SM-14 for target 2: a second detector on its own clock cells, compared after the clock runs. It is not a lockstep, because it is not in i_clk_core. | proposed |
-| REC-11 | must | The IP cannot see a failed clock or reset, and this function stays outside the IP by decision. | SoC integrator: build SM-15, SM-16 and SM-17 as in AOU-04 to AOU-06. IP: bring out both synchronised resets. | proposed |
+| REC-08 | should | The key and the idle check exist, but some checkers are only partly reached: SM-02 in the transmit queue only, SM-03 in 10 of 31 registers, SM-04 in the command engine only, SM-09A in the compare of the command engine only, SM-10 for SCL only and without the line check, SM-09B in the compare of the host logic only. | Add a select field like que_sel: queue for inj_que, register group for inj_reg, engine for inj_fsm, compare group for inj_dcls_eng and inj_dcls_host, line for inj_pad. | proposed |
+| REC-11 | must | The IP cannot see a failed clock or reset, and this function stays outside the IP by decision. | SoC integrator: build SM-15, SM-16 and SM-17 as in AOU-04 to AOU-06. The IP part is done: both synchronised resets are outputs (m_i2c_top.sv:132). | proposed |
 | REC-12 | should | The PEC is optional for each command, and it is checked only at the end of the message. | Software uses the PEC for each safety message and keeps the message within 8 ms (AOU-08, AOU-09). | proposed |
-| REC-13 | must | The ASIL B set without SM-11 (CFG-3) misses the SPFM for permanent faults: 88.36 % against 90 %. The largest part comes from u_csr: read multiplexer, write decode and APB crossing have no check in that set. | Add SM-11 to the ASIL B set (CFG-5): 92.52 % and 1.5 points more area. The APB manager must then make and check the code for target 1 too. | accepted |
+| REC-15 | should | An APB access that never gets PREADY is not seen by the IP. The bus stage reports only an unused state (m_i2c_sfty_bus.sv:459). | SoC integrator: time limit for each APB access (AOU-16). | proposed |
+| REC-16 | should | The write event check compares only events that come. A write that reaches no register is not reported (m_i2c_sfty_bus.sv:391), and the 13 action bits and 34 raw interrupt bits have no check. | Compare i2c_ctrl_act and i2c_t_ack in the cycle after the write with the held data, report a bit that is set without a write, and report an accepted write without a write event. Trial with 99 % coverage: SPFM permanent 99.56 %. | proposed |
+| REC-17 | could | The safe state releases the lines in u_pad, but the hold of the wake detector is added behind it (m_i2c_top.sv:1828). A detector with a stuck hold keeps SCL low, and the IP can only report it. | Gate the hold of the detectors with the safe state. | proposed |
 
 Details: [Safety model](../../safety/i2c_asil_d_safety.json), [Safety specification](../../safety/i2c_asil_d_safety_spec.md), [FMEDA workbook](../../safety/i2c_asil_d_fmeda.xlsx), [Protection diagrams](../../safety/i2c_asil_d_safety.drawio).
 <!-- VLSIT_SAFETY_END -->
@@ -8252,6 +8343,7 @@ The entries are the plan. The simulation tests that exist and their results are 
 | REQ-SAFE-015 | All modules | TEST-037 | Equivalence check | CFG-FULL, CFG-SAFE, CFG-CTRL, CFG-TGT, CFG-MIN |
 | REQ-SAFE-016 | m_i2c_top | TEST-035 | Directed | CFG-ASILB, CFG-ASILD |
 | REQ-SAFE-017 | Each state machine | TEST-025, TEST-036, SVA-012 | Fault injection, formal | All |
+| REQ-SAFE-018 | m_i2c_sfty_bus, m_i2c_host | TEST-038, TEST-036 | Fault injection, random | CFG-ASILB, CFG-ASILD |
 
 ## 20. Assumptions, dependencies, and decisions
 
@@ -8298,8 +8390,12 @@ The entries are the plan. The simulation tests that exist and their results are 
 | DEC-029 | Decision | The pin synchronizers, output cells and scan clock cells move from m_i2c_pad, and the synchronizer of the detector hold from m_i2c_tgt, to the top as instances. The lockstep then has no other clock inside. | Section 14.2, module files M04 and M06; the inverted scan mode for the output cells is the new output `o_scan_off` of m_i2c_pad, and in a safety build the detector byte is taken in m_i2c_sfty_mon, so the top keeps connections only. The function does not change (TEST-037) | Follows from the user rule of 2026-12-25 on lockstep |
 | DEC-030 | Decision | The waveform plan gets WF-032 to WF-043: 8 figures and 4 corner cases for the safety builds. | Section 10.3 | Decided by the user 2026-12-26 |
 | DEC-031 | Decision | `i2c_version` stays 2.0. Software finds the safety level in `i2c_cap.asil`. | Section 11 | Decided by the user 2026-12-26 |
+| DEC-032 | Decision | The queue word check SM-18 is added. It closes the gap between SM-11 and SM-07 that version 0.2 of REF-007 found. The sets of DEC-026 with SM-18 are CFG-9 (ASIL B) and CFG-8 (ASIL D). | REQ-SAFE-018; REC-14 of REF-007 | Decided by the user 2026-12-28 |
+| DEC-033 | Decision | Details of SM-18: it is built for both levels; it uses the write stage of the queue and no new output of m_i2c_host; it shares `alm_bus_edc` with SM-11, so no alarm bit is added; it reports and does not remove the word; its injection is `i2c_sfty_inj.inj_word`, bit 12. | Sections 5.1, 10.3, 11 and 12, module files M08 and M10 | Author choice 2026-12-28 |
 | OPN-001 | Closed | The RTL, the SDC file and the generated register block contain FEAT-013. | None | Closed 2026-12-26 |
-| OPN-002 | Open | REF-007 was made before this update. It takes SM-11 with the read code made in m_i2c_host, and its block sizes are estimates. | The analysis is repeated from the RTL; the ASIL B set has a small margin (92.52 percent against 90) | After the RTL |
+| OPN-002 | Closed | REF-007 is written again from the RTL of 2026-12-27 (version 0.2). It has the read code in m_i2c_sfty_bus and the sizes of the RTL scan. | None | Closed 2026-12-27 |
+| OPN-003 | Open | The estimate for ASIL D rests on inputs that are not confirmed. With SM-18 in the RTL each goal passes; the weakest has SPFM 99.39 percent for permanent faults against 99. The function alone, without the hardware of the mechanisms, reaches 98.05 percent; with equal shares for all failure modes of a block the result is 96.74 percent; the total over all goals is 98.96 percent. No failure rate of a foundry, no size after synthesis and no measured coverage exists. | OI-14 and OI-15 of REF-007: review the goals of each failure mode, complete the model and measure the coverage of SM-07 and SM-08 first. REC-16 (compare both action registers `i2c_ctrl_act` and `i2c_t_ack` with the held access) adds margin: a trial calculation gives 99.56 percent | Before a claim for ASIL D |
+| OPN-004 | Open | The injections do not reach every compare, which REQ-SAFE-014 asks for: parity of five queues and 21 registers, the state check of two engines, four of the five lockstep groups, and SDA with the line check of the pad monitor. | REC-08 of REF-007: a select field for these injections, or a limit of REQ-SAFE-014 that leaves these parts to the LBIST | Before a safety build is used |
 
 ## 21. Glossary
 

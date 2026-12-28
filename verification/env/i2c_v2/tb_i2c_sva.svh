@@ -76,7 +76,7 @@
   end
   // ---- safety build (SVA-013 to SVA-017), sampled at the core clock
 `ifdef TB_ASIL
-  logic [11:0] l_raw = 0; logic [17:0] l_inj = 0; logic l_open = 0, l_fb = 0, l_mv = 0; logic [2:0] l_sf = 0; logic [1:0] l_rw = 0;
+  logic [11:0] l_raw = 0; logic [18:0] l_inj = 0; logic l_open = 0, l_fb = 0, l_mv = 0; logic [2:0] l_sf = 0; logic [1:0] l_rw = 0;
   wire [60:0] w_held = {dut.gen_sfty.u_sfty_bus.reg_acc.code, dut.gen_sfty.u_sfty_bus.reg_acc.addr, dut.gen_sfty.u_sfty_bus.reg_acc.write, dut.gen_sfty.u_sfty_bus.reg_acc.strb, dut.gen_sfty.u_sfty_bus.reg_acc.wdata};
   always @(posedge clk) if (rst_n && dut.w_rst_n_core) begin
     A(44, "SVA-013 no enable in the safe state", &l_sf, !dut.w_scl_oe && !dut.w_sda_oe);

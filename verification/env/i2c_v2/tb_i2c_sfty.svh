@@ -1,4 +1,4 @@
-  // Safety tests of the builds with P_ASIL 1 and 2 (TEST-028 to TEST-036). Faults are made with changed flops and with
+  // Safety tests of the builds with P_ASIL 1 and 2 (TEST-028 to TEST-036, TEST-038). Faults are made with changed flops and with
   // forced nets. The expected results come from sections 6.4, 9 and 11.2.17 of the specification.
   localparam logic [31:0] KEY = 32'h5AFEC0DE;
   localparam int A_CRC='h001, A_EDC='h002, A_ENG='h004, A_PAD='h008, A_WDT='h010, A_SHD='h020, A_HOST='h040, A_WAKE='h080, A_APB='h100, A_REG='h200, A_QPAR='h400, A_FSM='h800;
@@ -240,7 +240,7 @@
   task automatic t_sinj();
     logic [31:0] q; bit x; tname = "injection"; lb_on(); alm(0, "SS01");
     // without the key: refused
-    for (int b = 0; b < 12; b++) begin inj(b, (1 << 20) | (1 << 16)); rd(SFSTS, st); eq(st[2:0], 4, $sformatf("injection %0d without the key", b)); rd(SFINJ, q); eq(q[11:0], 0, "request cleared"); end
+    for (int b = 0; b < 13; b++) begin inj(b, (1 << 20) | (1 << 16)); rd(SFSTS, st); eq(st[2:0], 4, $sformatf("injection %0d without the key", b)); rd(SFINJ, q); eq(q[12:0], 0, "request cleared"); end
     for (int b = 0; b < 6; b++) begin wr(FINJ, 1 << b); cyc(4); rd(SFSTS, st); eq(st[2:0], 4, $sformatf("i2c_inj %0d without the key", b)); exp_rd(FINJ, 0, "request cleared"); end
     lb_xfer(0, 0, "after refused requests"); alm(0, "refused");
     wr(SFKEY, KEY ^ 1); rd(SFSTS, st); eq(st[0], 0, "wrong key"); wr(SFKEY, KEY); exp_rd(SFKEY, 0, "the key reads 0"); rd(SFSTS, st); eq(st[0], 1, "key_open");
@@ -251,6 +251,7 @@
     // bus stage
     inj(1, 0); wr(TICK, 'h55); eq(apb_err_seen, 1, "inj_bus_wr PSLVERR"); alm(A_EDC, "inj_bus_wr"); alm_clr(); exp_rd(TICK, 100, "write refused");
     inj(2, 0); rd(TICK, q); rc_exp = 1; rd(0, q); rc_exp = 0; eq(rc_err, 1, "inj_bus_rd"); rd(0, q); alm(0, "inj_bus_rd");
+    inj(12, 0); lb_xfer(0, 0, "inj_word, the word itself is right"); alm(A_EDC, "inj_word"); alm_clr();
     // lockstep, pads, copy
     inj(3, 0); alm(A_ENG, "inj_dcls_eng"); chk(st[18:16] >= 1 && st[18:16] <= 3, "group"); alm_clr(); act_clr();
     inj(7, 0); alm((P_ASIL > 1) ? A_HOST : 0, "inj_dcls_host"); alm_clr(); act_clr();
@@ -277,9 +278,73 @@
     inj(0, 2 << 16); inj(1, 0); wr(SFKEY, 0); eq(apb_err_seen, 1, "inj_bus_wr hits the key write"); wr(SFKEY, 0); rd(SFSTS, st); eq(st[1:0], 0, "closed and dropped"); alm(A_EDC, "end"); alm_clr(); act_clr(); lb_drain(); lb_xfer(0, 0, "SS10"); alm(0, "SS10");
   endtask
 
+  // T29 TEST-038 REQ-SAFE-018: words that software writes to the queues. Both roles are off, so the words stay in the queues
+  // A fault acts in the cycle in which the register block takes the write: kind 1 changes the captured write data, kind 2 the register one
+  // cycle later, kind 3 the address that the host decodes
+  localparam int QA[3] = '{CMD, TX, TTX};
+  task automatic que_clr(); wr(ACT, 'h3F0); poll(ACT, 'h3F0, 0, 1e5, "queues cleared"); wr(RAW, '1); wr(TRAW, '1); endtask
+  task automatic wr_flt(input int ad, input logic [31:0] d, input int kind, input logic [31:0] m);
+    fork wr(ad, d); begin
+      wait (dut.w_wr_take); @(negedge clk);
+      case (kind)
+        1: dut.u_csr.reg_wdata = dut.u_csr.reg_wdata ^ m;
+        2: begin @(negedge clk); case (ad)
+          CMD: begin dut.u_csr.reg_i2c_cmd_len = dut.u_csr.reg_i2c_cmd_len ^ m[31:16]; dut.u_csr.reg_i2c_cmd_addr = dut.u_csr.reg_i2c_cmd_addr ^ m[10:1]; dut.u_csr.reg_i2c_cmd_rnw = dut.u_csr.reg_i2c_cmd_rnw ^ m[0];
+            dut.u_csr.reg_i2c_cmd_blk = dut.u_csr.reg_i2c_cmd_blk ^ m[15]; dut.u_csr.reg_i2c_cmd_hs = dut.u_csr.reg_i2c_cmd_hs ^ m[14]; dut.u_csr.reg_i2c_cmd_pec = dut.u_csr.reg_i2c_cmd_pec ^ m[13];
+            dut.u_csr.reg_i2c_cmd_stop = dut.u_csr.reg_i2c_cmd_stop ^ m[12]; dut.u_csr.reg_i2c_cmd_addr10 = dut.u_csr.reg_i2c_cmd_addr10 ^ m[11]; end
+          TX: dut.u_csr.reg_i2c_tx_wdata = dut.u_csr.reg_i2c_tx_wdata ^ m;
+          default: begin dut.u_csr.reg_i2c_t_tx_t_wdata = dut.u_csr.reg_i2c_t_tx_t_wdata ^ m[7:0]; dut.u_csr.reg_i2c_t_tx_t_last = dut.u_csr.reg_i2c_t_tx_t_last ^ m[8]; end endcase end
+        3: begin fv = m; force dut.w_wr_addr = fv[15:0]; @(negedge clk); release dut.w_wr_addr; end
+        default: ;
+      endcase
+    end join
+    eq(apb_err_seen, 0, "the write itself has no error");
+  endtask
+  task automatic edc(input int want, input string s); logic [31:0] q; cyc(10); rd(SFRAW, q); eq(q, want, s); if (q != 0) begin wr(SFRAW, '1); cyc(10); end endtask
+  task automatic t_sword();
+    logic [31:0] q, d; int w[3]; real r6[6]; tname = "queue word"; w = '{32, 32, 9}; r6 = '{0.0834, 0.3, 0.97, 1.7, 5.3, 12.0};
+    // one wrong bit of the captured data or of the register
+    for (int k = 0; k < 3; k++) for (int b = 0; b < w[k]; b++) for (int e = 1; e < 3; e++) begin
+      d = $urandom; wr_flt(QA[k], d, e, 32'd1 << b); edc(A_EDC, $sformatf("queue %0d bit %0d wrong in stage %0d", k, b, e));
+      wr(QA[k], d); edc(0, "right word"); if (b % 4 == 3) que_clr();
+    end
+    // a reserved bit is not stored and is not compared
+    for (int b = 9; b < 32; b++) begin wr(TTX, 32'd1 << b); edc(0, "reserved bit of i2c_t_tx"); end que_clr();
+    // lost word, word in another queue, word without a write, and word next to a write of another register
+    for (int k = 0; k < 3; k++) begin
+      wr_flt(QA[k], 32'h5A, 3, 0); edc(A_EDC, $sformatf("lost word of queue %0d", k)); rd(RAW, q); eq(q[5], 0, "a lost word is no overflow");
+      for (int j = 0; j < 3; j++) if (j != k) begin wr_flt(QA[k], 32'h5A, 3, QA[j]); edc(A_EDC, $sformatf("word of queue %0d in queue %0d", k, j)); end
+      @(negedge clk); fv = QA[k]; force dut.w_wr_addr = fv[15:0]; @(negedge clk); release dut.w_wr_addr; edc(A_EDC, $sformatf("queue %0d without a write", k));
+      wr_flt(RAW, 0, 3, QA[k]); edc(A_EDC, $sformatf("queue %0d with a write of another register", k)); que_clr();
+    end
+    // full queue and clearing queue: the overflow event and no alarm
+    for (int k = 0; k < 3; k++) begin
+      repeat ((k < 2) ? 20 : 68) wr(QA[k], $urandom);
+      edc(0, $sformatf("full queue %0d", k)); rd(RAW, q); eq(q[5], 1, "que_ovf"); que_clr();
+      repeat (8) begin wr(ACT, 'h3F0); wr(QA[k], $urandom); end
+      edc(0, $sformatf("clearing queue %0d", k)); que_clr();
+    end
+    // software sets que_ovf by injection before a lost word: the injection does not hide it
+    wr(INJ, 32'h20); wr_flt(TX, 32'h77, 3, 0); edc(A_EDC, "lost word after que_ovf by injection"); wr(INJ, 0); que_clr();
+    // random writes at all clock ratios, then one fault at each ratio
+    foreach (r6[i]) begin
+      t_core = 10.0; t_apb = 10.0 * r6[i]; reset_ip(); alm_seen = 0;
+      for (int n = 0; n < 60; n++) begin wr(QA[$urandom_range(0, 2)], $urandom); if ($urandom & 1) wr(TICK, 100); if (n % 12 == 11) que_clr(); end
+      edc(0, "random writes"); eq(alm_seen, 0, "no alarm pulse"); que_clr();
+      wr_flt(TX, 32'h12345678, 1, 32'h80); edc(A_EDC, $sformatf("wrong word at ratio %0d", i)); que_clr();
+    end
+    // injection for each queue: it needs a free bus, so the roles are on for a moment
+    t_apb = 8; reset_ip(); lb_on(); #5000; wr(CFG, 32'h140); wr(SFKEY, KEY);
+    for (int k = 0; k < 3; k++) begin
+      inj(12, 0); rd(SFSTS, st); eq(st[2:0], 3, "inj_word armed"); wr(TICK, 100); edc(0, "another register does not use it"); rd(SFSTS, st); eq(st[1], 1, "still armed");
+      wr(QA[k], 32'h1A5); eq(apb_err_seen, 0, "no PSLVERR"); alm(A_EDC, "inj_word"); rd(SFINJ, q); eq(q[12:0], 0, "used once"); alm_clr(); wr(QA[k], 32'h1A5); edc(0, "after inj_word"); que_clr();
+    end
+    wr(SFKEY, 0); alm(0, "end");
+  endtask
+
   task automatic run_sfty(input int t);
     case (t)
-      20: t_sque(); 21: t_sbus(); 23: t_slock(); 24: t_spad(); 26: t_swdt(); 27: t_salm(); 28: t_sinj();
+      20: t_sque(); 21: t_sbus(); 23: t_slock(); 24: t_spad(); 26: t_swdt(); 27: t_salm(); 28: t_sinj(); 29: t_sword();
 `ifdef TB_ASIL_D
       22: t_sshd(); 25: t_swake();
 `endif

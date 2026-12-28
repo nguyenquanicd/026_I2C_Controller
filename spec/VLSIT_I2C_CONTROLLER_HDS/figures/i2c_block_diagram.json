@@ -659,6 +659,6 @@
       "signals": "out: o_rst_n_core_mon, o_rst_n_apb_mon"
     }
   ],
-  "legend_note": "Clocks and resets reach every block and are not drawn after the reset synchronizers. These wires are also not drawn: the state errors and status through u_glue, and between u_sfty_mon and the checkers the alarm events, injections, stop and safe state. u_sfty_bus, u_sfty_mon and u_sfty_dcls exist only with PARA_ASIL_TARGET above 0. Every box is an instance or a group of library instances; the top holds connections only.",
+  "legend_note": "Clocks and resets reach every block and are not drawn after the reset synchronizers. These wires are also not drawn: the state errors and status through u_glue, and between u_sfty_mon and the checkers the alarm events, injections, stop and safe state, and the queue words from u_host to u_sfty_bus. u_sfty_bus, u_sfty_mon and u_sfty_dcls exist only with PARA_ASIL_TARGET above 0. Every box is an instance or a group of library instances; the top holds connections only.",
   "library_sha256": "15DFB183E267D2A94F8CAB316E01EB3D2E9D2F9C006DC816790A394F4123506C"
 }
