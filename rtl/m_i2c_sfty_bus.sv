@@ -11,11 +11,11 @@
  *                protected registers and compares it in every cycle. The second word is stored at
  *                the same clock edge at which the register block stores its own, so a status bit
  *                that changes cannot give a wrong code. Each word that software writes to a queue
- *                is compared at the queue with the held access (DEC-032, DEC-033). The bits of the
- *                two action registers are compared in every cycle with the value that follows from
- *                the held access and from the clears of hardware (DEC-034, DEC-035). Specification:
- *                VLSIT_I2C_CONTROLLER_HDS, module file M08 and section 10.1, FSM Safety bus
- *                access. The address, mask and reset tables come from the workbook.
+ *                is compared at the queue with the held access (DEC-032, DEC-033). The action
+ *                bits and the raw interrupt bits are compared in every cycle with the value that
+ *                follows from the held access and from the loads of hardware (DEC-034 to DEC-037).
+ *                Specification: VLSIT_I2C_CONTROLLER_HDS, module file M08 and section 10.1, FSM
+ *                Safety bus access. The address, mask and reset tables come from the workbook.
  */
 `timescale 1ns/1ps
 
@@ -38,12 +38,20 @@ module m_i2c_sfty_bus #(
   localparam logic [LPARA_QUE_NUM-1:0][8:0] LPARA_QUE_ADDR = {9'h0C0, 9'h0B8, 9'h0B0},
   localparam logic [LPARA_QUE_NUM-1:0][31:0] LPARA_QUE_MASK = {
     32'h000001FF, 32'hFFFFFFFF, 32'hFFFFFFFF},
-  // Action bits, last one first: ack_val and go of i2c_t_ack, and the ten bits of i2c_ctrl_act.
-  // After reset only ack_val is 1.
-  localparam logic [31:0] LPARA_ACT_NUM = 12,
-  localparam logic [11:0] LPARA_ACT_RST = 12'h800,
+  // Action bits, last one first: alert_req of i2c_t_alert, arm of i2c_t_wake, ack_val and go of
+  // i2c_t_ack, and the ten bits of i2c_ctrl_act. After reset only ack_val is 1.
+  localparam logic [31:0] LPARA_ACT_NUM = 14,
+  localparam logic [LPARA_ACT_NUM-1:0] LPARA_ACT_RST = 14'h0800,
   localparam logic [15:0] LPARA_ADR_CTRL_ACT = 16'h0018,
   localparam logic [15:0] LPARA_ADR_T_ACK = 16'h00CC,
+  localparam logic [15:0] LPARA_ADR_T_WAKE = 16'h00D4,
+  localparam logic [15:0] LPARA_ADR_T_ALERT = 16'h00D8,
+  // Raw interrupt bits, last one first: 4 of i2c_s_irq_raw, 16 of i2c_t_irq_raw and 14 of
+  // i2c_irq_raw. All of them are 0 after reset.
+  localparam logic [31:0] LPARA_IRQ_NUM = 34,
+  localparam logic [15:0] LPARA_ADR_IRQ_RAW = 16'h0040,
+  localparam logic [15:0] LPARA_ADR_T_IRQ_RAW = 16'h0050,
+  localparam logic [15:0] LPARA_ADR_S_IRQ_RAW = 16'h0060,
   // Address of each readable register, in address order, last one first.
   localparam logic [LPARA_RD2_NUM-1:0][8:0] LPARA_RD2_ADDR = {
     9'h140, 9'h13C, 9'h134, 9'h130, 9'h120, 9'h11C, 9'h118,
@@ -153,6 +161,10 @@ module m_i2c_sfty_bus #(
   input  wire  [LPARA_ACT_NUM-1:0]        i_act_data,
   input  wire  [LPARA_ACT_NUM-1:0]        i_act_clr,
 
+  // Raw interrupt bits of the register block, and the set of each bit by hardware
+  input  wire  [LPARA_IRQ_NUM-1:0]        i_irq_data,
+  input  wire  [LPARA_IRQ_NUM-1:0]        i_irq_set,
+
   // Values of the readable registers in the order of LPARA_RD2_ADDR
   input  wire  [LPARA_RD2_NUM-1:0][31:0]  i_rd2_data,
 
@@ -238,11 +250,18 @@ module m_i2c_sfty_bus #(
   logic w_wr_bad;
   logic w_take_act;
   logic w_take_ack;
+  logic w_take_wake;
+  logic w_take_alert;
   logic [LPARA_ACT_NUM-1:0] w_act_we;
   logic [LPARA_ACT_NUM-1:0] w_act_wdata;
   logic [LPARA_ACT_NUM-1:0] reg_act_exp;
   logic reg_act_take;
   logic w_act_inj;
+  logic w_take_irq;
+  logic w_take_t_irq;
+  logic w_take_s_irq;
+  logic [LPARA_IRQ_NUM-1:0] w_irq_clr;
+  logic [LPARA_IRQ_NUM-1:0] reg_irq_exp;
   logic reg_act_bad;
   logic [LPARA_QUE_NUM-1:0] reg_que_exp;
   logic [LPARA_QUE_NUM-1:0] reg_word_bad;
@@ -428,22 +447,36 @@ module m_i2c_sfty_bus #(
   // Action register check: next value of the action bits, made a second time. A clear of hardware
   // comes first, as in the register block; a taken write loads the held data; else a bit keeps its
   // value. The injection inverts one compared bit after the next write of an action register.
-  assign w_take_act  = o_wr_take & (reg_acc.addr == LPARA_ADR_CTRL_ACT);
-  assign w_take_ack  = o_wr_take & (reg_acc.addr == LPARA_ADR_T_ACK);
-  assign w_act_we    = {{2{w_take_ack}}, {10{w_take_act}}};
-  assign w_act_wdata = {reg_acc.wdata[1:0], reg_acc.wdata[9:0]};
-  assign w_act_inj   = i_inj_word & reg_act_take;
+  assign w_take_act   = o_wr_take & (reg_acc.addr == LPARA_ADR_CTRL_ACT);
+  assign w_take_ack   = o_wr_take & (reg_acc.addr == LPARA_ADR_T_ACK);
+  assign w_take_wake  = o_wr_take & (reg_acc.addr == LPARA_ADR_T_WAKE);
+  assign w_take_alert = o_wr_take & (reg_acc.addr == LPARA_ADR_T_ALERT);
+  assign w_act_we     = {w_take_alert, w_take_wake, {2{w_take_ack}}, {10{w_take_act}}};
+  assign w_act_wdata  = {{2{reg_acc.wdata[0]}}, reg_acc.wdata[1:0], reg_acc.wdata[9:0]};
+  assign w_act_inj    = i_inj_word & reg_act_take;
 
-  // Expected action bits, and the flop of their compare in the next cycle.
+  // Raw interrupt check: a taken write of 1 clears a bit, and a set of hardware comes first, as in
+  // the register block.
+  assign w_take_irq   = o_wr_take & (reg_acc.addr == LPARA_ADR_IRQ_RAW);
+  assign w_take_t_irq = o_wr_take & (reg_acc.addr == LPARA_ADR_T_IRQ_RAW);
+  assign w_take_s_irq = o_wr_take & (reg_acc.addr == LPARA_ADR_S_IRQ_RAW);
+  assign w_irq_clr    = {reg_acc.wdata[3:0] & {4{w_take_s_irq}},
+                         reg_acc.wdata[15:0] & {16{w_take_t_irq}},
+                         reg_acc.wdata[13:0] & {14{w_take_irq}}};
+
+  // Expected action and interrupt bits, and the common flop of their compare in the next cycle.
   always_ff @(posedge i_clk_core, negedge i_rst_n_core) begin : p_ff_act_chk
     if (!i_rst_n_core) begin
       reg_act_exp  <= LPARA_ACT_RST;
+      reg_irq_exp  <= '0;
       reg_act_take <= 1'b0;
       reg_act_bad  <= 1'b0;
     end else begin
       reg_act_exp  <= ((w_act_we & w_act_wdata) | (~w_act_we & i_act_data)) & ~i_act_clr;
-      reg_act_take <= w_take_act | w_take_ack;
-      reg_act_bad  <= (i_act_data != (reg_act_exp ^ {11'd0, w_act_inj}));
+      reg_irq_exp  <= i_irq_set | (i_irq_data & ~w_irq_clr);
+      reg_act_take <= w_take_act | w_take_ack | w_take_wake | w_take_alert;
+      reg_act_bad  <= ({i_irq_data, i_act_data} != {reg_irq_exp, reg_act_exp[LPARA_ACT_NUM-1:1],
+                                                    reg_act_exp[0] ^ w_act_inj});
     end
   end
 

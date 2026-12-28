@@ -14,7 +14,7 @@ This file is one part of the IP specification. The [TOP specification](../VLSIT_
 |---|---|
 | Module | `m_i2c_sfty_bus` |
 | Parent and instance names | m_i2c_top / u_sfty_bus |
-| Purpose | Moves each APB access to the core clock, checks its code there, and makes the code of the answer from a second read path. It also checks the words that software writes to the queues, and the action registers. |
+| Purpose | Moves each APB access to the core clock, checks its code there, and makes the code of the answer from a second read path. It also checks the words that software writes to the queues, the action registers and the raw interrupt bits. |
 | TOP requirements implemented | REQ-SAFE-006, REQ-SAFE-007, REQ-SAFE-014, REQ-SAFE-018, REQ-SAFE-019, REQ-CLK-001 |
 | Clock and reset domains | CLK-APB with `i_rst_n_apb`; CLK-CORE with `i_rst_n_core` |
 
@@ -29,7 +29,7 @@ The module stands between u_glue and u_csr. The register block then gets `i_clk_
 | MF-03 | Read code from a second read multiplexer | `PARA_ASIL_TARGET` = 1 or 2 | REQ-SAFE-006 |
 | MF-04 | Inverted copy of the protected registers with its own write decoder | `PARA_ASIL_TARGET` = 2 | REQ-SAFE-007 |
 | MF-05 | Check of each word that software writes to a queue | `PARA_ASIL_TARGET` = 1 or 2 | REQ-SAFE-018 |
-| MF-06 | Check of the action registers `i2c_ctrl_act` and `i2c_t_ack` | `PARA_ASIL_TARGET` = 1 or 2 | REQ-SAFE-019 |
+| MF-06 | Check of the action registers `i2c_ctrl_act`, `i2c_t_ack`, `i2c_t_wake` and `i2c_t_alert`, and of the raw interrupt bits | `PARA_ASIL_TARGET` = 1 or 2 | REQ-SAFE-019 |
 
 ## 3. Functions
 
@@ -41,7 +41,7 @@ The module stands between u_glue and u_csr. The register block then gets `i_clk_
 | MFN-04 | Make the read code | Read access | CRC over address and second word | 2 | REQ-SAFE-006 |
 | MFN-05 | Compare the register copy | Every cycle | `o_ev_shadow` | 2 | REQ-SAFE-007 |
 | MFN-06 | Check a queue word | Taken write of `i2c_cmd`, `i2c_tx` or `i2c_t_tx`, or a word written to one of their queues | `o_ev_edc` when the word is wrong, lost, extra or in the wrong queue | 4 after the taken write | REQ-SAFE-018 |
-| MFN-07 | Check the action registers | Every cycle | `o_ev_edc` when a bit differs from the value that follows from the held access and the clears of hardware | 2 | REQ-SAFE-019 |
+| MFN-07 | Check the action and raw interrupt bits | Every cycle | `o_ev_edc` when a bit differs from the value that follows from the held access and the sets and clears of hardware | 2 | REQ-SAFE-019 |
 
 Latency counts cycles of the clock domain of the function.
 
@@ -57,13 +57,13 @@ Latency counts cycles of the clock domain of the function.
 | Code check | function | Makes the CRC over the held address, control and data and compares it with the held code (DP-013). | Result flop | reg_acc (APB capture); port group INJ | w_code_ok (Access control) |
 | Access control | function | State machine that makes the access at the register block (section 7) and checks the reported write event. | State (3), acknowledge toggle | w_req_new (u_sync_req, u_sync_ack); w_code_ok (Code check) | w_acc_addr, w_code_en (Second read path); port group CSR; port group EVT |
 | Second read path | function | Selects the word of the held address a second time and makes the read code (DP-014). For ASIL D it reads the inverted copy where one exists. | Second word (32), code (8) | w_acc_addr, w_code_en (Access control); reg_copy_n (Register copy); port group VAL | None |
-| Software write check | function | Compares each word that software writes to a queue, at the write stage of the queue, with the held access, and checks that the right queue gets exactly one word (DP-017). It also makes the next value of the action bits a second time and compares it in every cycle (DP-018). | Expected queue (3), results (6), expected action bits (12), result, delay flops (2) | o_wr_take, o_csr_paddr, o_csr_pwdata (Access control); port groups QUE and ACT | Results (Access control, not drawn) |
+| Software write check | function | Compares each word that software writes to a queue, at the write stage of the queue, with the held access, and checks that the right queue gets exactly one word (DP-017). It also makes the next value of the action bits and of the raw interrupt bits a second time and compares it in every cycle (DP-018). | Expected queue (3), results (6), expected action bits (14), expected interrupt bits (34), result, delay flops (2) | o_wr_take, o_csr_paddr, o_csr_pwdata (Access control); port groups QUE and ACT | Results (Access control, not drawn) |
 
 The port groups are listed in section 5.2. The answer from the second read path to the APB capture and the events of the register copy and of the software write check to the access control, and the register select from the second read path to the access control, are not drawn.
 
 ### 4.2 Block diagram
 
-![Block diagram of the module](figures/m_i2c_sfty_bus_block_diagram.svg)
+![Block diagram of the module.](figures/m_i2c_sfty_bus_block_diagram.svg)
 
 ```json
 {
@@ -201,7 +201,7 @@ The port groups are listed in section 5.2. The answer from the second read path 
       "row": 2,
       "col": 2,
       "row_name": "Software write check (function)",
-      "function": "Compares each word that software writes to a queue, at the write stage of the queue, with the held access, and checks that the right queue gets exactly one word (DP-017). It also makes the next value of the action bits a second time and compares it in every cycle (DP-018).",
+      "function": "Compares each word that software writes to a queue, at the write stage of the queue, with the held access, and checks that the right queue gets exactly one word (DP-017). It also makes the next value of the action bits and of the raw interrupt bits a second time and compares it in every cycle (DP-018).",
       "source": "Section 4.1",
       "block_type": "function"
     }
@@ -470,7 +470,7 @@ The port groups are listed in section 5.2. The answer from the second read path 
       "name": "Action registers",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_act_data, i_act_clr"
+      "signals": "in: i_act_data, i_act_clr, i_irq_data, i_irq_set"
     }
   ],
   "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn. The answer from the second read path to the APB capture and the events of the register copy and of the software write check to the access control, and the register select from the second read path to the access control, are not drawn.",
@@ -517,8 +517,10 @@ The port groups are listed in section 5.2. The answer from the second read path 
 | `i_que_wr` | input | 3 | pulse, 1 cycle each | CLK-CORE | 0 | A word is written to the command, transmit or target transmit queue (bit 0, 1, 2) | u_host `o_qmem_wr` |
 | `i_que_wdata` | input | 3 x 32 | data, valid with que_wr | CLK-CORE | 0 | The three words, without parity and code | u_host `o_qmem_wr` |
 | `i_que_ovf` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Software wrote a queue that takes no word; in the cycle in which `i_que_wr` would be 1 | u_host `o_irq_set[5]` |
-| `i_act_data` | input | 12 | level | CLK-CORE | 0 | Action bits: `ack_val` (11), `go` (10), `i2c_ctrl_act` (9:0) | u_csr outputs |
-| `i_act_clr` | input | 12 | pulse, 1 cycle each | CLK-CORE | 0 | Clear of the same bit by hardware; bit 11 is always 0 | u_host `o_done_que_clr`, u_ctrl_cmd, u_tgt |
+| `i_act_data` | input | 14 | level | CLK-CORE | 0 | Action bits: `alert_req` (13), `arm` (12), `ack_val` (11), `go` (10), `i2c_ctrl_act` (9:0) | u_csr outputs |
+| `i_act_clr` | input | 14 | pulse, 1 cycle each | CLK-CORE | 0 | Clear of the same bit by hardware; bit 11 is always 0 | u_host `o_done_que_clr`, u_ctrl_cmd, u_tgt |
+| `i_irq_data` | input | 34 | level | CLK-CORE | 0 | Raw interrupt bits: `i2c_s_irq_raw` (33:30), `i2c_t_irq_raw` (29:14), `i2c_irq_raw` (13:0) | u_csr outputs |
+| `i_irq_set` | input | 34 | pulse or level | CLK-CORE | 0 | Set of the same bit by hardware | u_host `o_s_irq_set`, `o_t_irq_set`, `o_irq_set` |
 | `o_wr_take` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | The register block takes a write in this cycle | u_host, u_sfty_mon `i_reg_wr_en` |
 | `o_wr_addr` | output | 16 | data, valid with wr_take | CLK-CORE | 0 | Address of this write, 0 without a write | u_host, u_sfty_mon `i_reg_wr_addr` |
 | `i_rd2_data` | input | 57 x 32 | level | CLK-CORE | Workbook | Value of each readable register, in address order | u_csr outputs, u_host read ports, status signals |
@@ -555,7 +557,7 @@ The port groups are listed in section 5.2. The answer from the second read path 
 | VAL, Register values | `i_rd2_data` | Peer | Level; the word of the held address is taken once |
 | LOAD, Hardware loads | `i_prot_data`, `i_ctrl_en_we`, `i_ctrl_en_wdata`, `i_tgt_en_we`, `i_tgt_en_wdata`, `i_arp_we`, `i_arp_en`, `i_arp_addr`, `i_arp_av`, `i_arp_ar` | Peer | One-cycle pulses |
 | QUE, Queue writes | `i_que_wr`, `i_que_wdata`, `i_que_ovf` | Peer | One-cycle pulses with their word, two cycles after `o_wr_take` |
-| ACT, Action registers | `i_act_data`, `i_act_clr` | Peer | Level; a clear changes the bit at the next clock edge |
+| ACT, Action registers | `i_act_data`, `i_act_clr`, `i_irq_data`, `i_irq_set` | Peer | Level; a set or a clear changes the bit at the next clock edge |
 
 - **Crossing (CDC-010):** `reg_acc` is stable from the request toggle to the acknowledge toggle, because the APB manager waits for PREADY.
 - **Refused by u_glue:** while no access runs, `o_apb_prcode` holds the code of the present address with data 0. So an answer that u_glue makes alone also has the right code.
@@ -753,6 +755,7 @@ Figures with a WF number belong to the TOP specification.
 | WF-034 | MFN-04 | TOP section 10.3: APB read with code | APB, state, second word | [WF-034](../figures/i2c_wf_sfty_bus_rd.svg) |
 | WF-044 | MFN-06 | TOP section 10.3: a wrong word reaches a queue | o_wr_take, register, i_que_wr, o_ev_edc | [WF-044](../figures/i2c_wf_sfty_word.svg) |
 | WF-045 | MFN-07 | TOP section 10.3: an action bit is set without a write | o_wr_take, bit, expected value, o_ev_edc | [WF-045](../figures/i2c_wf_sfty_act.svg) |
+| WF-046 | MFN-07 | TOP section 10.3: an interrupt event is not stored | set of hardware, bit, expected value, o_ev_edc | [WF-046](../figures/i2c_wf_sfty_irq.svg) |
 
 ![MWF-01: a flipped register bit differs from its inverted copy](figures/m_i2c_sfty_bus_wf_shadow.svg)
 
@@ -826,7 +829,7 @@ Figures with a WF number belong to the TOP specification.
 | CLK-CORE | 600 MHz | 15 gates | Second read multiplexer with CRC, DP-014: 19 levels in one step, 13 after the split, counted from the structure | Split into two states |
 | CLK-APB | 600 MHz | 15 gates | CRC of the present address: about 5 levels, counted from the structure | Within target |
 
-Area estimate from the RTL scan of the safety analysis: about 320 flops and 5800 gates for ASIL B, 1350 flops and 25300 gates for ASIL D.
+Area estimate from the RTL scan of the safety analysis: about 360 flops and 6400 gates for ASIL B, 1385 flops and 25900 gates for ASIL D.
 
 ## 11. Reset, errors and corner cases
 
@@ -844,6 +847,8 @@ Area estimate from the RTL scan of the safety analysis: about 320 flops and 5800
 - A taken write of a read-only register or of an empty address gives no write event and no alarm. The registers that can be written and read are marked in `LPARA_RD2_WR`; an address entry that is not built is left out.
 - `i2c_sfty_key` reads 0 and is not in the second read path, so a lost key write gives no alarm. Software sees it in `key_open`.
 - A clear of hardware and a write of the same action bit in one cycle: the clear wins, in the register block and in the expected value.
+- A set of hardware and a write of 1 to the same raw interrupt bit in one cycle: the set wins, in the register block and in the expected value.
+- An injection that waits (`i_inj_word`) is not used by a write of a raw interrupt register.
 - After reset the expected value is the reset value of the registers: `ack_val` = 1 and all other bits 0. The first cycle after the reset gives no event.
 - After a difference the expected value follows the register again, so one flip gives one event. A bit that hardware cannot clear gives an event as long as the clear stays.
 - `i_inj_word` also inverts bit 0 of the expected value in the compare after the next write of an action register. The action itself stays right.
@@ -858,7 +863,7 @@ Area estimate from the RTL scan of the safety analysis: about 320 flops and 5800
 | MFN-04 | Fault injection: TEST-029 | Wrong read multiplexer output has a wrong code |
 | MFN-05 | Fault injection: TEST-030 | Each bit of register and copy |
 | MFN-06 | Fault injection: TEST-038 | Wrong, lost, extra and misplaced words; no alarm for `que_ovf` |
-| MFN-07 | Fault injection: TEST-039 | Wrong data, flips, stuck bits, blocked clears; no alarm for right writes |
+| MFN-07 | Fault injection: TEST-039, TEST-040 | Wrong data, flips, stuck bits, blocked clears; no alarm for right writes |
 | Corner cases of section 11 | Simulation, assertions | Each statement holds |
 
 The test IDs are in TOP section 15.2. The results are in `verification/docs/dv_spec.md`.

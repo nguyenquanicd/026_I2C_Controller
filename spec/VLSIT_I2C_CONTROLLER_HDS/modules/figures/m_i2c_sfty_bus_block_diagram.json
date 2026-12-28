@@ -133,7 +133,7 @@
       "row": 2,
       "col": 2,
       "row_name": "Software write check (function)",
-      "function": "Compares each word that software writes to a queue, at the write stage of the queue, with the held access, and checks that the right queue gets exactly one word (DP-017). It also makes the next value of the action bits a second time and compares it in every cycle (DP-018).",
+      "function": "Compares each word that software writes to a queue, at the write stage of the queue, with the held access, and checks that the right queue gets exactly one word (DP-017). It also makes the next value of the action bits and of the raw interrupt bits a second time and compares it in every cycle (DP-018).",
       "source": "Section 4.1",
       "block_type": "function"
     }
@@ -402,7 +402,7 @@
       "name": "Action registers",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_act_data, i_act_clr"
+      "signals": "in: i_act_data, i_act_clr, i_irq_data, i_irq_set"
     }
   ],
   "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn. The answer from the second read path to the APB capture and the events of the register copy and of the software write check to the access control, and the register select from the second read path to the access control, are not drawn.",

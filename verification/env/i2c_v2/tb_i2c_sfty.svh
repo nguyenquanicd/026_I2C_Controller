@@ -1,4 +1,4 @@
-  // Safety tests of the builds with P_ASIL 1 and 2 (TEST-028 to TEST-036, TEST-038, TEST-039). Faults are made with changed flops and with
+  // Safety tests of the builds with P_ASIL 1 and 2 (TEST-028 to TEST-036, TEST-038 to TEST-040). Faults are made with changed flops and with
   // forced nets. The expected results come from sections 6.4, 9 and 11.2.17 of the specification.
   localparam logic [31:0] KEY = 32'h5AFEC0DE;
   localparam int A_CRC='h001, A_EDC='h002, A_ENG='h004, A_PAD='h008, A_WDT='h010, A_SHD='h020, A_HOST='h040, A_WAKE='h080, A_APB='h100, A_REG='h200, A_QPAR='h400, A_FSM='h800;
@@ -342,7 +342,7 @@
     wr(SFKEY, 0); alm(0, "end");
   endtask
 
-  // T30 TEST-039 REQ-SAFE-019, 006: action bits, bit 0 to 9 of i2c_ctrl_act, then go and ack_val of i2c_t_ack, and lost write events
+  // T30 TEST-039 REQ-SAFE-019, 006: action bits, bit 0 to 9 of i2c_ctrl_act, go and ack_val of i2c_t_ack, arm, alert_req, and lost write events
   // kind 0 changes the bit once, 1 and 2 hold it at 0 and 1, 3 ends this
   task automatic act_bit(input int b, input int kind);
     case (b)
@@ -358,15 +358,17 @@
       9: case (kind) 0: dut.u_csr.reg_i2c_ctrl_act_t_rx_clr = ~dut.u_csr.reg_i2c_ctrl_act_t_rx_clr; 1: force dut.u_csr.reg_i2c_ctrl_act_t_rx_clr = 1'b0; 2: force dut.u_csr.reg_i2c_ctrl_act_t_rx_clr = 1'b1; default: release dut.u_csr.reg_i2c_ctrl_act_t_rx_clr; endcase
       10: case (kind) 0: dut.u_csr.reg_i2c_t_ack_go = ~dut.u_csr.reg_i2c_t_ack_go; 1: force dut.u_csr.reg_i2c_t_ack_go = 1'b0; 2: force dut.u_csr.reg_i2c_t_ack_go = 1'b1; default: release dut.u_csr.reg_i2c_t_ack_go; endcase
       11: case (kind) 0: dut.u_csr.reg_i2c_t_ack_ack_val = ~dut.u_csr.reg_i2c_t_ack_ack_val; 1: force dut.u_csr.reg_i2c_t_ack_ack_val = 1'b0; 2: force dut.u_csr.reg_i2c_t_ack_ack_val = 1'b1; default: release dut.u_csr.reg_i2c_t_ack_ack_val; endcase
+      12: case (kind) 0: dut.u_csr.reg_i2c_t_wake_arm = ~dut.u_csr.reg_i2c_t_wake_arm; 1: force dut.u_csr.reg_i2c_t_wake_arm = 1'b0; 2: force dut.u_csr.reg_i2c_t_wake_arm = 1'b1; default: release dut.u_csr.reg_i2c_t_wake_arm; endcase
+      13: case (kind) 0: dut.u_csr.reg_i2c_t_alert_req = ~dut.u_csr.reg_i2c_t_alert_req; 1: force dut.u_csr.reg_i2c_t_alert_req = 1'b0; 2: force dut.u_csr.reg_i2c_t_alert_req = 1'b1; default: release dut.u_csr.reg_i2c_t_alert_req; endcase
       default: ;
     endcase
   endtask
-  function automatic int act_ad(input int b); return (b < 10) ? ACT : TACK; endfunction
-  function automatic logic [31:0] act_m(input int b); return 32'd1 << ((b < 10) ? b : b - 10); endfunction
+  function automatic int act_ad(input int b); return (b < 10) ? ACT : (b < 12) ? TACK : (b == 12) ? TWAKE : TALERT; endfunction
+  function automatic logic [31:0] act_m(input int b); return 32'd1 << ((b < 10) ? b : (b < 12) ? b - 10 : 0); endfunction
   task automatic act_idle(); reset_ip(); wr(TICK, 100); endtask
   // like edc, but the bits of ign can also be set: ack_val has register parity and in ASIL D a copy, and forced outputs of a block
   // are seen by its lockstep. The copy of ASIL D takes a write by itself, so it also sees a lost one. Writing again makes the parity right
-  localparam int I_ACK = 'h220, I_COPY = 'h020, I_LOCK = 'h044;
+  localparam int I_ACK = 'h220, I_COPY = 'h020, I_LOCK = 'h044, I_HOST = 'h004;
   task automatic edci(input int want, input int ign, input string s); logic [31:0] q; cyc(10); rd(SFRAW, q); eq(q & ~ign, want, s); if (q != 0) begin wr(SFRAW, '1); cyc(10); end endtask
   task automatic act_zero(input string s); wr(TACK, 0); cyc(4); wr(SFRAW, '1); cyc(10); edc(0, s); endtask
   // write with the write event of the register block missing
@@ -374,27 +376,27 @@
     fork wr(ad, d); begin wait (dut.w_wr_take); force dut.w_reg_wr_en = 1'b0; @(posedge clk); @(negedge clk); release dut.w_reg_wr_en; end join
   endtask
   task automatic t_sact();
-    logic [31:0] q; bit ro; real r6[6]; tname = "action registers"; r6 = '{0.0834, 0.3, 0.97, 1.7, 5.3, 12.0}; act_idle();
+    logic [31:0] q; bit ro; real r6[6]; int ia[4]; tname = "action registers"; ia = '{ACT, TACK, TWAKE, TALERT}; r6 = '{0.0834, 0.3, 0.97, 1.7, 5.3, 12.0}; act_idle();
     // right writes, one bit and random
-    for (int b = 0; b < 12; b++) begin wr(act_ad(b), act_m(b)); edc(0, $sformatf("right write of bit %0d", b)); wr(act_ad(b), 0); edc(0, "right write of 0"); end
+    for (int b = 0; b < 14; b++) begin wr(act_ad(b), act_m(b)); edc(0, $sformatf("right write of bit %0d", b)); wr(act_ad(b), 0); edc(0, "right write of 0"); end
     act_idle();
     // wrong write data: an action that nobody asked for, and a lost one
-    for (int b = 0; b < 12; b++) for (int v = 0; v < 2; v++) begin
+    for (int b = 0; b < 14; b++) for (int v = 0; v < 2; v++) begin
       wr_flt(act_ad(b), v ? act_m(b) : 0, 1, act_m(b)); edci(A_EDC, (b == 11) ? I_ACK : 0, $sformatf("bit %0d wrong in a write of %0d", b, v)); act_zero("after the fault");
     end
     act_idle();
     // a bit changes without a write, from 0 and, where a bit stays, from 1
-    for (int b = 0; b < 12; b++) begin @(negedge clk); act_bit(b, 0); edci(A_EDC, (b == 11) ? I_ACK : 0, $sformatf("bit %0d changes", b)); act_zero("after the change"); end
+    for (int b = 0; b < 14; b++) begin @(negedge clk); act_bit(b, 0); edci(A_EDC, (b == 11) ? I_ACK : 0, $sformatf("bit %0d changes", b)); act_zero("after the change"); end
     wr(TACK, 2); edc(0, "ack_val is 1"); @(negedge clk); act_bit(11, 0); edci(A_EDC, I_ACK, "ack_val falls"); act_idle();
     // stuck bits: no action after a write, and a bit that nothing can clear
-    for (int b = 0; b < 12; b++) begin
+    for (int b = 0; b < 14; b++) begin
       wr(TACK, 0); act_bit(b, 1); cyc(4); edc(0, "stuck at 0 is not seen before a write"); wr(act_ad(b), act_m(b)); edci(A_EDC, (b == 11) ? I_ACK : 0, $sformatf("bit %0d stuck at 0", b)); act_bit(b, 3); act_idle();
       wr(act_ad(b), act_m(b)); act_bit(b, 2); wr(act_ad(b), 0); cyc(10); rd(SFRAW, q); eq(q & ~((b == 11) ? I_ACK : 0), A_EDC, $sformatf("bit %0d stuck at 1", b)); act_bit(b, 3); act_idle(); edc(0, "after the stuck bit");
     end
     // a clear of hardware in the cycle of the write wins on both sides
-    for (int k = 0; k < 3; k++) begin
-      fork wr((k == 2) ? TACK : ACT, (k == 2) ? 1 : 'h3FF); begin wait (dut.w_wr_take); case (k) 0: force dut.w_done_que_clr = 6'h3F; 1: force dut.w_done_abort = 1'b1; default: force dut.w_done_go = 1'b1; endcase
-        @(posedge clk); @(negedge clk); case (k) 0: release dut.w_done_que_clr; 1: release dut.w_done_abort; default: release dut.w_done_go; endcase end join
+    for (int k = 0; k < 5; k++) begin
+      fork wr((k == 4) ? TALERT : (k == 3) ? TWAKE : (k == 2) ? TACK : ACT, (k >= 2) ? 1 : 'h3FF); begin wait (dut.w_wr_take); case (k) 0: force dut.w_done_que_clr = 6'h3F; 1: force dut.w_done_abort = 1'b1; 2: force dut.w_done_go = 1'b1; 3: force dut.w_done_arm = 1'b1; default: force dut.w_done_alert = 1'b1; endcase
+        @(posedge clk); @(negedge clk); case (k) 0: release dut.w_done_que_clr; 1: release dut.w_done_abort; 2: release dut.w_done_go; 3: release dut.w_done_arm; default: release dut.w_done_alert; endcase end join
       edci(0, I_LOCK, $sformatf("clear in the cycle of the write %0d", k));
     end
     act_idle();
@@ -409,21 +411,99 @@
     // random writes at all clock ratios, then one fault at each ratio
     foreach (r6[i]) begin
       t_core = 10.0; t_apb = 10.0 * r6[i]; act_idle(); alm_seen = 0;
-      for (int n = 0; n < 60; n++) begin case ($urandom_range(0, 3)) 0: wr(TACK, $urandom); 1: wr(TICK, 100); default: wr(ACT, $urandom); endcase end
+      for (int n = 0; n < 60; n++) begin case ($urandom_range(0, 5)) 0: wr(TACK, $urandom); 1: wr(TICK, 100); 2: wr(TWAKE, $urandom); 3: wr(TALERT, $urandom); default: wr(ACT, $urandom); endcase end
       edc(0, "random writes"); eq(alm_seen, 0, "no alarm pulse"); wr_flt(ACT, 0, 1, 32'h10); edc(A_EDC, $sformatf("wrong action at ratio %0d", i));
     end
-    // injection with both registers
+    // injection with each register
     t_apb = 8; reset_ip(); lb_on(); #5000; wr(CFG, 32'h140); wr(SFKEY, KEY);
-    for (int k = 0; k < 2; k++) begin
+    foreach (ia[k]) begin
       inj(12, 0); rd(SFSTS, st); eq(st[2:0], 3, "inj_word armed"); wr(TICK, 100); edc(0, "another register does not use it"); rd(SFSTS, st); eq(st[1], 1, "still armed");
-      wr(k ? TACK : ACT, 0); eq(apb_err_seen, 0, "no PSLVERR"); alm(A_EDC, "inj_word"); rd(SFINJ, q); eq(q[12:0], 0, "used once"); alm_clr(); wr(k ? TACK : ACT, 0); edc(0, "after inj_word");
+      wr(ia[k], 0); eq(apb_err_seen, 0, "no PSLVERR"); alm(A_EDC, "inj_word"); rd(SFINJ, q); eq(q[12:0], 0, "used once"); alm_clr(); wr(ia[k], 0); edc(0, "after inj_word");
     end
     wr(SFKEY, 0); alm(0, "end");
   endtask
 
+  // T31 TEST-040 REQ-SAFE-019: raw interrupt bits, 0 to 13 of i2c_irq_raw, 14 to 29 of i2c_t_irq_raw, 30 to 33 of i2c_s_irq_raw
+  task automatic irq_bit(input int b, input int kind);
+    case (b)
+      0: case (kind) 0: dut.u_csr.reg_i2c_irq_raw_resp_rdy = ~dut.u_csr.reg_i2c_irq_raw_resp_rdy; 1: force dut.u_csr.reg_i2c_irq_raw_resp_rdy = 1'b0; 2: force dut.u_csr.reg_i2c_irq_raw_resp_rdy = 1'b1; default: release dut.u_csr.reg_i2c_irq_raw_resp_rdy; endcase
+      1: case (kind) 0: dut.u_csr.reg_i2c_irq_raw_resp_err = ~dut.u_csr.reg_i2c_irq_raw_resp_err; 1: force dut.u_csr.reg_i2c_irq_raw_resp_err = 1'b0; 2: force dut.u_csr.reg_i2c_irq_raw_resp_err = 1'b1; default: release dut.u_csr.reg_i2c_irq_raw_resp_err; endcase
+      2: case (kind) 0: dut.u_csr.reg_i2c_irq_raw_cmd_empty = ~dut.u_csr.reg_i2c_irq_raw_cmd_empty; 1: force dut.u_csr.reg_i2c_irq_raw_cmd_empty = 1'b0; 2: force dut.u_csr.reg_i2c_irq_raw_cmd_empty = 1'b1; default: release dut.u_csr.reg_i2c_irq_raw_cmd_empty; endcase
+      3: case (kind) 0: dut.u_csr.reg_i2c_irq_raw_tx_req = ~dut.u_csr.reg_i2c_irq_raw_tx_req; 1: force dut.u_csr.reg_i2c_irq_raw_tx_req = 1'b0; 2: force dut.u_csr.reg_i2c_irq_raw_tx_req = 1'b1; default: release dut.u_csr.reg_i2c_irq_raw_tx_req; endcase
+      4: case (kind) 0: dut.u_csr.reg_i2c_irq_raw_rx_req = ~dut.u_csr.reg_i2c_irq_raw_rx_req; 1: force dut.u_csr.reg_i2c_irq_raw_rx_req = 1'b0; 2: force dut.u_csr.reg_i2c_irq_raw_rx_req = 1'b1; default: release dut.u_csr.reg_i2c_irq_raw_rx_req; endcase
+      5: case (kind) 0: dut.u_csr.reg_i2c_irq_raw_que_ovf = ~dut.u_csr.reg_i2c_irq_raw_que_ovf; 1: force dut.u_csr.reg_i2c_irq_raw_que_ovf = 1'b0; 2: force dut.u_csr.reg_i2c_irq_raw_que_ovf = 1'b1; default: release dut.u_csr.reg_i2c_irq_raw_que_ovf; endcase
+      6: case (kind) 0: dut.u_csr.reg_i2c_irq_raw_que_unf = ~dut.u_csr.reg_i2c_irq_raw_que_unf; 1: force dut.u_csr.reg_i2c_irq_raw_que_unf = 1'b0; 2: force dut.u_csr.reg_i2c_irq_raw_que_unf = 1'b1; default: release dut.u_csr.reg_i2c_irq_raw_que_unf; endcase
+      7: case (kind) 0: dut.u_csr.reg_i2c_irq_raw_arb_lost = ~dut.u_csr.reg_i2c_irq_raw_arb_lost; 1: force dut.u_csr.reg_i2c_irq_raw_arb_lost = 1'b0; 2: force dut.u_csr.reg_i2c_irq_raw_arb_lost = 1'b1; default: release dut.u_csr.reg_i2c_irq_raw_arb_lost; endcase
+      8: case (kind) 0: dut.u_csr.reg_i2c_irq_raw_low_to = ~dut.u_csr.reg_i2c_irq_raw_low_to; 1: force dut.u_csr.reg_i2c_irq_raw_low_to = 1'b0; 2: force dut.u_csr.reg_i2c_irq_raw_low_to = 1'b1; default: release dut.u_csr.reg_i2c_irq_raw_low_to; endcase
+      9: case (kind) 0: dut.u_csr.reg_i2c_irq_raw_ext_to = ~dut.u_csr.reg_i2c_irq_raw_ext_to; 1: force dut.u_csr.reg_i2c_irq_raw_ext_to = 1'b0; 2: force dut.u_csr.reg_i2c_irq_raw_ext_to = 1'b1; default: release dut.u_csr.reg_i2c_irq_raw_ext_to; endcase
+      10: case (kind) 0: dut.u_csr.reg_i2c_irq_raw_rec_done = ~dut.u_csr.reg_i2c_irq_raw_rec_done; 1: force dut.u_csr.reg_i2c_irq_raw_rec_done = 1'b0; 2: force dut.u_csr.reg_i2c_irq_raw_rec_done = 1'b1; default: release dut.u_csr.reg_i2c_irq_raw_rec_done; endcase
+      11: case (kind) 0: dut.u_csr.reg_i2c_irq_raw_rec_fail = ~dut.u_csr.reg_i2c_irq_raw_rec_fail; 1: force dut.u_csr.reg_i2c_irq_raw_rec_fail = 1'b0; 2: force dut.u_csr.reg_i2c_irq_raw_rec_fail = 1'b1; default: release dut.u_csr.reg_i2c_irq_raw_rec_fail; endcase
+      12: case (kind) 0: dut.u_csr.reg_i2c_irq_raw_alert = ~dut.u_csr.reg_i2c_irq_raw_alert; 1: force dut.u_csr.reg_i2c_irq_raw_alert = 1'b0; 2: force dut.u_csr.reg_i2c_irq_raw_alert = 1'b1; default: release dut.u_csr.reg_i2c_irq_raw_alert; endcase
+      13: case (kind) 0: dut.u_csr.reg_i2c_irq_raw_abort_done = ~dut.u_csr.reg_i2c_irq_raw_abort_done; 1: force dut.u_csr.reg_i2c_irq_raw_abort_done = 1'b0; 2: force dut.u_csr.reg_i2c_irq_raw_abort_done = 1'b1; default: release dut.u_csr.reg_i2c_irq_raw_abort_done; endcase
+      14: case (kind) 0: dut.u_csr.reg_i2c_t_irq_raw_t_match = ~dut.u_csr.reg_i2c_t_irq_raw_t_match; 1: force dut.u_csr.reg_i2c_t_irq_raw_t_match = 1'b0; 2: force dut.u_csr.reg_i2c_t_irq_raw_t_match = 1'b1; default: release dut.u_csr.reg_i2c_t_irq_raw_t_match; endcase
+      15: case (kind) 0: dut.u_csr.reg_i2c_t_irq_raw_t_stop = ~dut.u_csr.reg_i2c_t_irq_raw_t_stop; 1: force dut.u_csr.reg_i2c_t_irq_raw_t_stop = 1'b0; 2: force dut.u_csr.reg_i2c_t_irq_raw_t_stop = 1'b1; default: release dut.u_csr.reg_i2c_t_irq_raw_t_stop; endcase
+      16: case (kind) 0: dut.u_csr.reg_i2c_t_irq_raw_t_rx_req = ~dut.u_csr.reg_i2c_t_irq_raw_t_rx_req; 1: force dut.u_csr.reg_i2c_t_irq_raw_t_rx_req = 1'b0; 2: force dut.u_csr.reg_i2c_t_irq_raw_t_rx_req = 1'b1; default: release dut.u_csr.reg_i2c_t_irq_raw_t_rx_req; endcase
+      17: case (kind) 0: dut.u_csr.reg_i2c_t_irq_raw_t_tx_req = ~dut.u_csr.reg_i2c_t_irq_raw_t_tx_req; 1: force dut.u_csr.reg_i2c_t_irq_raw_t_tx_req = 1'b0; 2: force dut.u_csr.reg_i2c_t_irq_raw_t_tx_req = 1'b1; default: release dut.u_csr.reg_i2c_t_irq_raw_t_tx_req; endcase
+      18: case (kind) 0: dut.u_csr.reg_i2c_t_irq_raw_t_ack_req = ~dut.u_csr.reg_i2c_t_irq_raw_t_ack_req; 1: force dut.u_csr.reg_i2c_t_irq_raw_t_ack_req = 1'b0; 2: force dut.u_csr.reg_i2c_t_irq_raw_t_ack_req = 1'b1; default: release dut.u_csr.reg_i2c_t_irq_raw_t_ack_req; endcase
+      19: case (kind) 0: dut.u_csr.reg_i2c_t_irq_raw_t_tx_wait = ~dut.u_csr.reg_i2c_t_irq_raw_t_tx_wait; 1: force dut.u_csr.reg_i2c_t_irq_raw_t_tx_wait = 1'b0; 2: force dut.u_csr.reg_i2c_t_irq_raw_t_tx_wait = 1'b1; default: release dut.u_csr.reg_i2c_t_irq_raw_t_tx_wait; endcase
+      20: case (kind) 0: dut.u_csr.reg_i2c_t_irq_raw_t_ovf = ~dut.u_csr.reg_i2c_t_irq_raw_t_ovf; 1: force dut.u_csr.reg_i2c_t_irq_raw_t_ovf = 1'b0; 2: force dut.u_csr.reg_i2c_t_irq_raw_t_ovf = 1'b1; default: release dut.u_csr.reg_i2c_t_irq_raw_t_ovf; endcase
+      21: case (kind) 0: dut.u_csr.reg_i2c_t_irq_raw_t_pec_err = ~dut.u_csr.reg_i2c_t_irq_raw_t_pec_err; 1: force dut.u_csr.reg_i2c_t_irq_raw_t_pec_err = 1'b0; 2: force dut.u_csr.reg_i2c_t_irq_raw_t_pec_err = 1'b1; default: release dut.u_csr.reg_i2c_t_irq_raw_t_pec_err; endcase
+      22: case (kind) 0: dut.u_csr.reg_i2c_t_irq_raw_t_arb = ~dut.u_csr.reg_i2c_t_irq_raw_t_arb; 1: force dut.u_csr.reg_i2c_t_irq_raw_t_arb = 1'b0; 2: force dut.u_csr.reg_i2c_t_irq_raw_t_arb = 1'b1; default: release dut.u_csr.reg_i2c_t_irq_raw_t_arb; endcase
+      23: case (kind) 0: dut.u_csr.reg_i2c_t_irq_raw_t_low_to = ~dut.u_csr.reg_i2c_t_irq_raw_t_low_to; 1: force dut.u_csr.reg_i2c_t_irq_raw_t_low_to = 1'b0; 2: force dut.u_csr.reg_i2c_t_irq_raw_t_low_to = 1'b1; default: release dut.u_csr.reg_i2c_t_irq_raw_t_low_to; endcase
+      24: case (kind) 0: dut.u_csr.reg_i2c_t_irq_raw_t_ext_to = ~dut.u_csr.reg_i2c_t_irq_raw_t_ext_to; 1: force dut.u_csr.reg_i2c_t_irq_raw_t_ext_to = 1'b0; 2: force dut.u_csr.reg_i2c_t_irq_raw_t_ext_to = 1'b1; default: release dut.u_csr.reg_i2c_t_irq_raw_t_ext_to; endcase
+      25: case (kind) 0: dut.u_csr.reg_i2c_t_irq_raw_t_wake = ~dut.u_csr.reg_i2c_t_irq_raw_t_wake; 1: force dut.u_csr.reg_i2c_t_irq_raw_t_wake = 1'b0; 2: force dut.u_csr.reg_i2c_t_irq_raw_t_wake = 1'b1; default: release dut.u_csr.reg_i2c_t_irq_raw_t_wake; endcase
+      26: case (kind) 0: dut.u_csr.reg_i2c_t_irq_raw_t_alert_ok = ~dut.u_csr.reg_i2c_t_irq_raw_t_alert_ok; 1: force dut.u_csr.reg_i2c_t_irq_raw_t_alert_ok = 1'b0; 2: force dut.u_csr.reg_i2c_t_irq_raw_t_alert_ok = 1'b1; default: release dut.u_csr.reg_i2c_t_irq_raw_t_alert_ok; endcase
+      27: case (kind) 0: dut.u_csr.reg_i2c_t_irq_raw_t_host_ntf = ~dut.u_csr.reg_i2c_t_irq_raw_t_host_ntf; 1: force dut.u_csr.reg_i2c_t_irq_raw_t_host_ntf = 1'b0; 2: force dut.u_csr.reg_i2c_t_irq_raw_t_host_ntf = 1'b1; default: release dut.u_csr.reg_i2c_t_irq_raw_t_host_ntf; endcase
+      28: case (kind) 0: dut.u_csr.reg_i2c_t_irq_raw_t_arp_addr = ~dut.u_csr.reg_i2c_t_irq_raw_t_arp_addr; 1: force dut.u_csr.reg_i2c_t_irq_raw_t_arp_addr = 1'b0; 2: force dut.u_csr.reg_i2c_t_irq_raw_t_arp_addr = 1'b1; default: release dut.u_csr.reg_i2c_t_irq_raw_t_arp_addr; endcase
+      29: case (kind) 0: dut.u_csr.reg_i2c_t_irq_raw_t_arp_rst = ~dut.u_csr.reg_i2c_t_irq_raw_t_arp_rst; 1: force dut.u_csr.reg_i2c_t_irq_raw_t_arp_rst = 1'b0; 2: force dut.u_csr.reg_i2c_t_irq_raw_t_arp_rst = 1'b1; default: release dut.u_csr.reg_i2c_t_irq_raw_t_arp_rst; endcase
+      30: case (kind) 0: dut.u_csr.reg_i2c_s_irq_raw_s_apb_par = ~dut.u_csr.reg_i2c_s_irq_raw_s_apb_par; 1: force dut.u_csr.reg_i2c_s_irq_raw_s_apb_par = 1'b0; 2: force dut.u_csr.reg_i2c_s_irq_raw_s_apb_par = 1'b1; default: release dut.u_csr.reg_i2c_s_irq_raw_s_apb_par; endcase
+      31: case (kind) 0: dut.u_csr.reg_i2c_s_irq_raw_s_reg_par = ~dut.u_csr.reg_i2c_s_irq_raw_s_reg_par; 1: force dut.u_csr.reg_i2c_s_irq_raw_s_reg_par = 1'b0; 2: force dut.u_csr.reg_i2c_s_irq_raw_s_reg_par = 1'b1; default: release dut.u_csr.reg_i2c_s_irq_raw_s_reg_par; endcase
+      32: case (kind) 0: dut.u_csr.reg_i2c_s_irq_raw_s_que_par = ~dut.u_csr.reg_i2c_s_irq_raw_s_que_par; 1: force dut.u_csr.reg_i2c_s_irq_raw_s_que_par = 1'b0; 2: force dut.u_csr.reg_i2c_s_irq_raw_s_que_par = 1'b1; default: release dut.u_csr.reg_i2c_s_irq_raw_s_que_par; endcase
+      33: case (kind) 0: dut.u_csr.reg_i2c_s_irq_raw_s_fsm = ~dut.u_csr.reg_i2c_s_irq_raw_s_fsm; 1: force dut.u_csr.reg_i2c_s_irq_raw_s_fsm = 1'b0; 2: force dut.u_csr.reg_i2c_s_irq_raw_s_fsm = 1'b1; default: release dut.u_csr.reg_i2c_s_irq_raw_s_fsm; endcase
+      default: ;
+    endcase
+  endtask
+  function automatic int irq_ad(input int b); return (b < 14) ? RAW : (b < 30) ? TRAW : SRAW; endfunction
+  function automatic logic [31:0] irq_m(input int b); return 32'd1 << ((b < 14) ? b : (b < 30) ? b - 14 : b - 30); endfunction
+  // set of one bit by its test register, which is 8 above the raw register, and clear of all bits
+  task automatic irq_set(input int b); wr(irq_ad(b) + 8, irq_m(b)); wr(irq_ad(b) + 8, 0); endtask
+  task automatic irq_clr(); wr(RAW, '1); wr(TRAW, '1); wr(SRAW, '1); endtask
+  task automatic t_sirq();
+    logic [31:0] q; real r6[6]; tname = "raw interrupts"; r6 = '{0.0834, 0.3, 0.97, 1.7, 5.3, 12.0}; act_idle();
+    // hardware sets tx_req and t_tx_req again while the level is below the threshold (reset value 8), so the thresholds are 0 here
+    wr(THR, 0); wr(TTHR, 0); cyc(10);
+    for (int b = 0; b < 34; b++) begin
+      // set by hardware and cleared by software: no alarm
+      irq_clr(); irq_set(b); rd(irq_ad(b), q); eq((q & irq_m(b)) != 0, 1, $sformatf("bit %0d is set", b)); edc(0, "set of hardware");
+      wr(irq_ad(b), ~irq_m(b)); rd(irq_ad(b), q); eq((q & irq_m(b)) != 0, 1, "other bits cleared"); edc(0, "clear of other bits");
+      wr(irq_ad(b), irq_m(b)); rd(irq_ad(b), q); eq(q & irq_m(b), 0, "cleared"); edc(0, "clear of software");
+      // an event that nobody made, and a lost one
+      @(negedge clk); irq_bit(b, 0); edc(A_EDC, $sformatf("bit %0d rises", b)); irq_clr();
+      irq_set(b); edc(0, "set again"); @(negedge clk); irq_bit(b, 0); edc(A_EDC, $sformatf("bit %0d falls", b)); irq_clr();
+      // stuck bits
+      irq_bit(b, 1); cyc(4); edc(0, "stuck at 0 is not seen before an event"); irq_set(b); edc(A_EDC, $sformatf("bit %0d stuck at 0", b)); irq_bit(b, 3); irq_clr(); edc(0, "after stuck at 0");
+      irq_set(b); irq_bit(b, 2); wr(irq_ad(b), irq_m(b)); edc(A_EDC, $sformatf("bit %0d stuck at 1", b)); irq_bit(b, 3); irq_clr(); edc(0, "after stuck at 1");
+      // wrong write data: a clear that nobody asked for, and a lost one
+      irq_set(b); wr_flt(irq_ad(b), 0, 1, irq_m(b)); edc(A_EDC, $sformatf("bit %0d cleared by a write of 0", b)); irq_clr();
+      irq_set(b); wr_flt(irq_ad(b), irq_m(b), 1, irq_m(b)); edc(A_EDC, $sformatf("bit %0d kept in a write of 1", b)); irq_clr(); edc(0, "after the fault");
+    end
+    // an event in the cycle of the clear wins on both sides: the test registers set the bits at each distance to the write
+    for (int d = 0; d < 40; d++) begin
+      act_idle(); irq_clr();
+      fork wr(RAW, '1); begin repeat (d) @(posedge clk); #0.1; force dut.w_irq_inj = 14'h3FFF; repeat (3) @(posedge clk); #0.1; release dut.w_irq_inj; end join
+      edci(0, I_LOCK | I_HOST, $sformatf("event %0d cycles after the start of the clear", d));
+    end
+    // random events and clears at all clock ratios, then one fault at each ratio
+    foreach (r6[i]) begin
+      t_core = 10.0; t_apb = 10.0 * r6[i]; act_idle(); alm_seen = 0;
+      for (int n = 0; n < 40; n++) begin case ($urandom_range(0, 5)) 0: wr(RAW, $urandom); 1: wr(TRAW, $urandom); 2: wr(SRAW, $urandom); 3: wr(INJ, $urandom); 4: wr(TINJ, $urandom); default: wr(SINJ, $urandom); endcase end
+      edc(0, "random events"); eq(alm_seen, 0, "no alarm pulse"); wr(TINJ, 0); irq_clr(); @(negedge clk); irq_bit(14 + i, 0); edc(A_EDC, $sformatf("wrong event at ratio %0d", i));
+    end
+  endtask
+
   task automatic run_sfty(input int t);
     case (t)
-      20: t_sque(); 21: t_sbus(); 23: t_slock(); 24: t_spad(); 26: t_swdt(); 27: t_salm(); 28: t_sinj(); 29: t_sword(); 30: t_sact();
+      20: t_sque(); 21: t_sbus(); 23: t_slock(); 24: t_spad(); 26: t_swdt(); 27: t_salm(); 28: t_sinj(); 29: t_sword(); 30: t_sact(); 31: t_sirq();
 `ifdef TB_ASIL_D
       22: t_sshd(); 25: t_swake();
 `endif

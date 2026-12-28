@@ -4,12 +4,12 @@ For the integrator of this element. The analysis behind it is in the safety spec
 
 | Item | Value |
 |---|---|
-| Version / date | 0.5 / 2026-12-28 |
+| Version / date | 0.6 / 2026-12-28 |
 | Capability | ASIL B |
 | Development | Safety Element out of Context (SEooC) |
 | Configuration | CFG-10 ASIL B set |
 | Result | PASS (estimate, not for sign-off) |
-| PMHF of the weakest goal | 0.1487 FIT |
+| PMHF of the weakest goal | 0.1387 FIT |
 | Share of the item target used as budget | 1.00 % |
 | Operating hours | 10000 |
 | Multiple-point fault detection interval | 12 h |
@@ -74,7 +74,7 @@ Collector: MON (u_sfty_mon) with i2c_sfty_raw in the register block; SoC fault m
 | SM-12 | Alarm collector and error injection | o_safety_alarm_p/n, i2c_sfty_raw | 51 | 1 | - |
 | SM-13 | Transaction watchdogs | alm_wdt with wdt_src, error 0xC, both lines released | 40 | 1 | - |
 | SM-18 | Queue word check | alm_bus_edc | 0.001 | 0.01 | - |
-| SM-19 | Action register check | alm_bus_edc | 0.001 | 0.01 | - |
+| SM-19 | Action and interrupt register check | alm_bus_edc | 0.001 | 0.01 | - |
 | SM-15 | External clock monitor | SoC clock alarm, not through the IP | 1 | 1 | - |
 | SM-16 | External reset monitor | SoC reset alarm, not through the IP | 1 | 1 | - |
 | SM-17 | External start-up LBIST | SoC self-test result | 100 | 1 | - |
@@ -96,7 +96,7 @@ Collector: MON (u_sfty_mon) with i2c_sfty_raw in the register block; SoC fault m
 | SM-12 | Alarm collector and error injection | startup | 12 | all bits of i2c_sfty_inj and i2c_inj, one after the other | o_safety_alarm_p/n, i2c_sfty_raw | hardware clears the bit after one use; software clears the alarm and runs a good transfer | reset value off, one shot; accepted only while the lock is open (key 0x5AFEC0DE) and no frame runs (m_i2c_sfty_mon.sv:268); the armed state and a refused request can be read; an injection without a request changes the check side only and gives a false alarm |
 | SM-13 | Transaction watchdogs | continuous | - | i2c_sfty_inj.inj_wdt with wdt_sel | alm_wdt and wdt_src | hardware clears the bit after one use; software clears the alarm and runs a good transfer | reset value off, one shot; accepted only while the lock is open (key 0x5AFEC0DE) and no frame runs (m_i2c_sfty_mon.sv:268); the armed state and a refused request can be read; an injection without a request changes the check side only and gives a false alarm |
 | SM-18 | Queue word check | continuous | - | i2c_sfty_inj.inj_word | alm_bus_edc | hardware clears the bit after one use; software clears the alarm and runs a good transfer | reset value off, one shot; accepted only while the lock is open (key 0x5AFEC0DE) and no frame runs (m_i2c_sfty_mon.sv:268); the armed state and a refused request can be read; an injection without a request changes the check side only and gives a false alarm |
-| SM-19 | Action register check | continuous | - | i2c_sfty_inj.inj_word | alm_bus_edc | hardware clears the bit after one use; software clears the alarm and runs a good transfer | reset value off, one shot; accepted only while the lock is open (key 0x5AFEC0DE) and no frame runs (m_i2c_sfty_mon.sv:268); the armed state and a refused request can be read; an injection without a request changes the check side only and gives a false alarm |
+| SM-19 | Action and interrupt register check | continuous | - | i2c_sfty_inj.inj_word | alm_bus_edc | hardware clears the bit after one use; software clears the alarm and runs a good transfer | reset value off, one shot; accepted only while the lock is open (key 0x5AFEC0DE) and no frame runs (m_i2c_sfty_mon.sv:268); the armed state and a refused request can be read; an injection without a request changes the check side only and gives a false alarm |
 
 For each row with an error injection: bring the element into the state that the guard requires, clear the status, activate the control, wait for the expected reaction, return to normal and check that no alarm is left. Treat a missing reaction as a failure of the mechanism.
 
@@ -106,12 +106,12 @@ For each row with an error injection: bring the element into the state that the 
 |---|---|---|---|---|---|
 | CFG-0 | none | FAIL | 0.00 % | 1.5243 | reference point |
 | CFG-1 | SM-01, SM-02, SM-03, SM-04, SM-05, SM-06, SM-15, SM-16 | FAIL | 0.00 % | 0.7359 | mechanisms of a build with PARA_ASIL_TARGET = 0; comparison only, the check bits of the queues are still counted |
-| CFG-9 | SM-01, SM-02, SM-03, SM-04, SM-05, SM-06, SM-07, SM-09A, SM-10, SM-11, SM-12, SM-13, SM-15, SM-16, SM-17, SM-18 | PASS | 35.82 % | 0.1549 | without SM-19; comparison |
-| CFG-10 (this manual) | SM-01, SM-02, SM-03, SM-04, SM-05, SM-06, SM-07, SM-09A, SM-10, SM-11, SM-12, SM-13, SM-15, SM-16, SM-17, SM-18, SM-19 | PASS | 35.82 % | 0.1487 | PARA_ASIL_TARGET = 1, with the external monitors and LBIST of the SoC |
-| CFG-10N | SM-01, SM-02, SM-03, SM-04, SM-05, SM-06, SM-07, SM-09A, SM-10, SM-11, SM-12, SM-13, SM-18, SM-19 | PASS | 35.82 % | 0.1506 | when the integrator leaves out SM-15, SM-16 and SM-17 |
-| CFG-8 | SM-01, SM-02, SM-03, SM-04, SM-05, SM-06, SM-07, SM-08, SM-09A, SM-09B, SM-10, SM-11, SM-12, SM-13, SM-14, SM-15, SM-16, SM-17, SM-18 | PASS | 105.16 % | 0.0441 | without SM-19; comparison |
-| CFG-11 | SM-01, SM-02, SM-03, SM-04, SM-05, SM-06, SM-07, SM-08, SM-09A, SM-09B, SM-10, SM-11, SM-12, SM-13, SM-14, SM-15, SM-16, SM-17, SM-18, SM-19 | PASS | 105.16 % | 0.0380 | PARA_ASIL_TARGET = 2, with the external monitors and LBIST of the SoC |
-| CFG-11N | SM-01, SM-02, SM-03, SM-04, SM-05, SM-06, SM-07, SM-08, SM-09A, SM-09B, SM-10, SM-11, SM-12, SM-13, SM-14, SM-18, SM-19 | PASS | 105.16 % | 0.0399 | when the integrator leaves out SM-15, SM-16 and SM-17 |
+| CFG-9 | SM-01, SM-02, SM-03, SM-04, SM-05, SM-06, SM-07, SM-09A, SM-10, SM-11, SM-12, SM-13, SM-15, SM-16, SM-17, SM-18 | PASS | 36.32 % | 0.1549 | SM-19 not credited; comparison |
+| CFG-10 (this manual) | SM-01, SM-02, SM-03, SM-04, SM-05, SM-06, SM-07, SM-09A, SM-10, SM-11, SM-12, SM-13, SM-15, SM-16, SM-17, SM-18, SM-19 | PASS | 36.32 % | 0.1387 | PARA_ASIL_TARGET = 1, with the external monitors and LBIST of the SoC |
+| CFG-10N | SM-01, SM-02, SM-03, SM-04, SM-05, SM-06, SM-07, SM-09A, SM-10, SM-11, SM-12, SM-13, SM-18, SM-19 | PASS | 36.32 % | 0.1406 | when the integrator leaves out SM-15, SM-16 and SM-17 |
+| CFG-8 | SM-01, SM-02, SM-03, SM-04, SM-05, SM-06, SM-07, SM-08, SM-09A, SM-09B, SM-10, SM-11, SM-12, SM-13, SM-14, SM-15, SM-16, SM-17, SM-18 | PASS | 105.66 % | 0.0441 | SM-19 not credited; comparison |
+| CFG-11 | SM-01, SM-02, SM-03, SM-04, SM-05, SM-06, SM-07, SM-08, SM-09A, SM-09B, SM-10, SM-11, SM-12, SM-13, SM-14, SM-15, SM-16, SM-17, SM-18, SM-19 | PASS | 105.66 % | 0.0280 | PARA_ASIL_TARGET = 2, with the external monitors and LBIST of the SoC |
+| CFG-11N | SM-01, SM-02, SM-03, SM-04, SM-05, SM-06, SM-07, SM-08, SM-09A, SM-09B, SM-10, SM-11, SM-12, SM-13, SM-14, SM-18, SM-19 | PASS | 105.66 % | 0.0299 | when the integrator leaves out SM-15, SM-16 and SM-17 |
 
 ## 6. Failure modes at the boundary
 
@@ -119,17 +119,17 @@ The rate is the total of the goals that the failure can violate. It must not be 
 
 | Port | Failure mode | Goals | Residual rate of these goals (FIT, upper bound) | How the integrator sees it |
 |---|---|---|---|---|
-| o_apb_prdata | wrong data | SG-01, SG-03 | 0.1487 | o_apb_prcode does not fit; the APB manager has to check it (AOU-12) |
-| o_apb_pslverr | error answer lost | SG-01, SG-02, SG-03 | 0.1487 | none for this port alone; software reads i2c_sfty_raw |
-| o_apb_pready | access never ends | SG-04 | 0.0259 | none from the IP; time limit of the interconnect (AOU-16) |
-| o_int_ctrl, o_int_tgt, o_int_safe | interrupt lost or late | SG-01, SG-02, SG-03 | 0.1487 | a lost raw event has no alarm; time limit of software (AOU-11) |
-| o_dma_*_req | request lost | SG-04 | 0.0259 | queue wait limit of SM-13 |
-| o_pad_scl_oe, o_pad_sda_oe | line released or driven by mistake | SG-02, SG-03 | 0.1487 | alarm of SM-10; PEC at the receiver |
-| o_pad_scl_oe, o_pad_sda_oe | line stays low | SG-04 | 0.0259 | alarm of SM-10 or SM-13; a hold by a broken wake detector cannot be released by the IP |
-| o_wake_req | no wake-up after the own address | SG-04 | 0.0259 | none in the ASIL B set; the controller on the bus sees a missing acknowledge |
-| o_clk_core_idle | 1 while the core clock is needed | SG-04 | 0.0259 | clock monitor of the SoC, when it does not accept the stop (AOU-04) |
-| o_safety_alarm_p, o_safety_alarm_n | alarm not raised | SG-01, SG-02, SG-03, SG-04 | 0.1487 | equal levels on both rails; else only the start-up test |
-| o_rst_n_core_mon, o_rst_n_apb_mon | wrong level to the reset monitor | SG-01, SG-02, SG-03, SG-04 | 0.1487 | self-test of the reset monitor (AOU-05) |
+| o_apb_prdata | wrong data | SG-01, SG-03 | 0.1387 | o_apb_prcode does not fit; the APB manager has to check it (AOU-12) |
+| o_apb_pslverr | error answer lost | SG-01, SG-02, SG-03 | 0.1387 | none for this port alone; software reads i2c_sfty_raw |
+| o_apb_pready | access never ends | SG-04 | 0.0260 | none from the IP; time limit of the interconnect (AOU-16) |
+| o_int_ctrl, o_int_tgt, o_int_safe | interrupt lost or late | SG-01, SG-02, SG-03 | 0.1387 | a lost raw event has no alarm; time limit of software (AOU-11) |
+| o_dma_*_req | request lost | SG-04 | 0.0260 | queue wait limit of SM-13 |
+| o_pad_scl_oe, o_pad_sda_oe | line released or driven by mistake | SG-02, SG-03 | 0.1387 | alarm of SM-10; PEC at the receiver |
+| o_pad_scl_oe, o_pad_sda_oe | line stays low | SG-04 | 0.0260 | alarm of SM-10 or SM-13; a hold by a broken wake detector cannot be released by the IP |
+| o_wake_req | no wake-up after the own address | SG-04 | 0.0260 | none in the ASIL B set; the controller on the bus sees a missing acknowledge |
+| o_clk_core_idle | 1 while the core clock is needed | SG-04 | 0.0260 | clock monitor of the SoC, when it does not accept the stop (AOU-04) |
+| o_safety_alarm_p, o_safety_alarm_n | alarm not raised | SG-01, SG-02, SG-03, SG-04 | 0.1387 | equal levels on both rails; else only the start-up test |
+| o_rst_n_core_mon, o_rst_n_apb_mon | wrong level to the reset monitor | SG-01, SG-02, SG-03, SG-04 | 0.1387 | self-test of the reset monitor (AOU-05) |
 
 ## 7. Failure rate assumptions
 
@@ -143,7 +143,7 @@ The rate is the total of the goals that the failure can violate. It must not be 
 | Soft error conditions | sea level assumed; no derating by altitude, shielding or operating time |
 | Package | not included; the integrator adds the share of the package |
 | Scaling to the target conditions | none |
-| Transients of combinational logic | not counted, because no data exist. This is an open point and not a proof that they are small: the core clock is up to 600 MHz. With an added rate the B set passes up to about 151 FIT per million gates (section 8) |
+| Transients of combinational logic | not counted, because no data exist. This is an open point and not a proof that they are small: the core clock is up to 600 MHz. With an added rate the B set passes up to about 166 FIT per million gates (section 8) |
 | logic_permanent_per_mgate = 2 FIT | placeholder; replace with foundry data (assumed) |
 | memory_permanent_per_mbit = 1 FIT | placeholder; replace with foundry data (assumed) |
 | flop_transient_per_mflop = 500 FIT | placeholder; replace with foundry data (assumed) |

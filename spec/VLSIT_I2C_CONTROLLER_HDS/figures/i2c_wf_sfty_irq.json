@@ -1,0 +1,58 @@
+{
+ "signal": [
+  [
+   "Clock",
+   {
+    "name": "i_clk_core",
+    "wave": "p............."
+   }
+  ],
+  [
+   "Interrupt bit",
+   {
+    "name": "set of hardware",
+    "wave": "010....10....."
+   },
+   {
+    "name": "o_wr_take, data 1",
+    "wave": "0...10........"
+   },
+   {
+    "name": "raw bit",
+    "wave": "0.1..0........"
+   },
+   {
+    "name": "expected value",
+    "wave": "0.1..0..10...."
+   }
+  ],
+  [
+   "Compare",
+   {
+    "name": "compare flop",
+    "wave": "0........10..."
+   },
+   {
+    "name": "o_ev_edc",
+    "wave": "0.........10.."
+   }
+  ],
+  [
+   "Alarm",
+   {
+    "name": "alm_bus_edc",
+    "wave": "0..........1.."
+   },
+   {
+    "name": "o_safety_alarm_p",
+    "wave": "0............1"
+   }
+  ]
+ ],
+ "head": {
+  "text": "WF-046: error: an interrupt event is not stored"
+ },
+ "foot": {
+  "text": "Cells 1 to 5: a right event and its clear by software. Cell 7: the register does not store the event."
+ }
+}
