@@ -1,17 +1,12 @@
 `timescale 1ns/1ns
 
-//------------------------------------------------------------------------------
-// Copyright (c) 2026 [original rights holder]. All rights reserved.
-//
-// This RTL source code and the associated design are the proprietary
-// and confidential information of [original rights holder].
-// Any unauthorized use, reproduction, or disclosure is strictly prohibited.
-//------------------------------------------------------------------------------
-// Description:
-//     - Synchronizes the external I2C SCL and SDA inputs.
-//     - Preserves the legacy majority filter when TIMING_EN is clear.
-//     - Provides programmable TSP stable-time filtering when TIMING_EN is set.
-//------------------------------------------------------------------------------
+// Project     : VLSIT_OPEN_IP_CORE
+// Author      : VLSI Technology (VLSIT)
+// Module      : i2c_input_filter
+// Description : - Synchronizes the external I2C SCL and SDA inputs.
+//               - Preserves the legacy majority filter when TIMING_EN is clear.
+//               - Provides programmable TSP stable-time filtering when TIMING_EN is set.
+
 module i2c_input_filter
 (
     input  logic        clk,

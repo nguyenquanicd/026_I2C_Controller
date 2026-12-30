@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Final documentation update: formal (bounded), gate-level, M16, reference check, coverage."""
-root = r'C:\HQuan\002_LEGACY\003_LEGACY_IPDesign\015_I2C'
+root = r'references/002_legacy/003_legacy_IPDesign/015_I2C'
 p = root + r'\verification\sys\sys_verification_report.md'
 t = open(p, encoding='utf-8').read()
 

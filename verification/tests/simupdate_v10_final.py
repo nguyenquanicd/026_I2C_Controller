@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Final documentation update: port properties of the DMA handshake and the arbitration logic proved by k-induction."""
-root = r'C:\HQuan\002_LEGACY\003_LEGACY_IPDesign\015_I2C'
+root = r'references/002_legacy/003_legacy_IPDesign/015_I2C'
 p = root + r'\verification\sys\sys_verification_report.md'
 t = open(p, encoding='utf-8').read()
 
@@ -28,7 +28,7 @@ assert a in s
 s = s.replace(a, "the six FSM `default:` branches proved unreachable, the two port properties of the DMA handshake and the arbitration detection and reaction of the master controllers proved by k-induction)", 1)
 open(p2, 'w', encoding='utf-8').write(s)
 
-m = r'C:\Users\PC\.claude\projects\C--HQuan-102-MyGithub\memory\i2c-ip-burst-tests-and-diagram.md'
+m = r'tools/.claude/projects/project/memory/i2c-ip-burst-tests-and-diagram.md'
 u = open(m, encoding='utf-8').read()
 a3 = "cdc port properties only bounded (depth 32);"
 if a3 in u:

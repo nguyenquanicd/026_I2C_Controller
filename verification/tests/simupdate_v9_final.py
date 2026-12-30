@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Final documentation update: M11 proof, unreachable defaults proof, metastability model, report-based inventory."""
 import re
-root = r'C:\HQuan\002_LEGACY\003_LEGACY_IPDesign\015_I2C'
+root = r'references/002_legacy/003_legacy_IPDesign/015_I2C'
 p = root + r'\verification\sys\sys_verification_report.md'
 t = open(p, encoding='utf-8').read()
 
@@ -49,7 +49,7 @@ assert a2 in s
 s = s.replace(a2, "20 of 21 hand-made mutants detected, the 21st proved equivalent;", 1)
 open(p2, 'w', encoding='utf-8').write(s)
 
-m = r'C:\Users\PC\.claude\projects\C--HQuan-102-MyGithub\memory\i2c-ip-burst-tests-and-diagram.md'
+m = r'tools/.claude/projects/project/memory/i2c-ip-burst-tests-and-diagram.md'
 u = open(m, encoding='utf-8').read()
 a3 = "`verification\\sys\\formal` = bounded sby checks of the DMA handshake (cdc depth 32 pass, M11 miter depth 24 no difference, k-induction NOT closed)."
 if a3 in u:

@@ -19,7 +19,7 @@ scan = json.load(open(W + r'\scan.json', encoding='utf-8'))
 base = json.load(open(W + r'\baseline_regs.json', encoding='utf-8'))
 mod = json.load(open(W + r'\regs.json', encoding='utf-8'))
 mer = open(W + r'\mermaid.md', encoding='utf-8-sig').read()
-LOGICAL = r'C:\HQuan\002_LEGACY\003_LEGACY_IPDesign\015_I2C\logical'
+LOGICAL = r'logical'
 
 
 def code_lines(path):
@@ -118,8 +118,8 @@ R.append('| Top module | `m_legacy_i2c_wrap` (confirmed by the user, 2026-11-18;
 R.append('| Specification | Not supplied: behavior derived from the RTL; comparison with a written old specification was unavailable |')
 R.append('| CSR workbook | Not supplied: register map derived from the RTL (`apb_i2c.sv`) |')
 R.append('| Requirement source | User prompt of 2026-11-18: (1) analyze whether the design needs a command-enable write after every byte and remove that need so the IP behaves like a commercial I2C controller; (2) propose further simple, useful features of commercial I2C controllers; follow-up of 2026-11-18: study how commercial MCU I2C controllers transfer, and list the bug fixes and design updates for review |')
-R.append('| Task-start snapshot | `C:\\HQuan\\002_LEGACY\\003_LEGACY_IPDesign\\015_I2C\\work\\snapshot_baseline` (11 files copied by `vlsit_rtl_change_metrics.py snapshot`, which includes `emacs\\m_legacy_i2c_wrap.sv`) |')
-R.append('| Tools available | Python 3.12 (`C:\\Users\\PC\\AppData\\Local\\Programs\\Python\\Python312\\python.exe`). Lint and simulation tools are detected at step 9 after approval (RSC-022 forbids running executable checks now) |')
+R.append('| Task-start snapshot | `work/snapshot_baseline` (11 files copied by `vlsit_rtl_change_metrics.py snapshot`, which includes `emacs\\m_legacy_i2c_wrap.sv`) |')
+R.append('| Tools available | Python 3.12 (`tools/Programs/Python/Python312/python.exe`). Lint and simulation tools are detected at step 9 after approval (RSC-022 forbids running executable checks now) |')
 R.append('| Analysis limits | Text-level scan; compiler directives and generate blocks are not elaborated (no generate block exists); no simulation was run; the scan was repeated on a copy of the ten main-directory files because the `emacs\\` copy of the wrapper would otherwise replace the real one |')
 R.append('| Pre-existing working-tree changes | The folder is not under git. The evolution-history comments of `apb_i2c.sv` (versions 0.1 to 0.3, dated 2026-10-28 to 2026-11-03) show earlier edits; they are part of the baseline |')
 R.append('| Baseline RTL code lines | %d (nonblank, non-comment, ten `.sv` files; `%s`) |' % (BASE_LINES, ', '.join('%s %d' % (k, v) for k, v in tot.items())))
@@ -287,7 +287,7 @@ R.append('| BUG-004 | `i2c_master_bit_ctrl.sv:636-639` | A comment "FIXME ANTONI
 R.append('\nProposed decisions: BUG-001 to BUG-003 CONFIRMED as corrective items C1 to C3 (fixes in 8.1); BUG-004 REJECTED (a comment only). None of these is fixed by this plan unless you confirm it.\nNone of these is fixed by this plan. A confirmed defect becomes its own corrective item with its own approval and tests (RSC-123). The burst feature does not depend on them: it stalls on a full RX FIFO and an empty TX FIFO, so BUG-001 cannot occur inside a burst.\n')
 
 R.append('### 8.10 Test plan\n')
-R.append('Tests live in `C:\\HQuan\\002_LEGACY\\003_LEGACY_IPDesign\\015_I2C\\verification\\` (outside the RTL tree). Bench: APB master model, I2C slave model with programmable ACK/NACK and stretching, pad wired-AND model. Each bench prints `TB_RESULT: PASS <name>` or `TB_RESULT: FAIL <name>`. Expected values come from the register description of section 6, the approved requirement, or the observed baseline behavior, never from the modified RTL.\n')
+R.append('Tests live in `verification/` (outside the RTL tree). Bench: APB master model, I2C slave model with programmable ACK/NACK and stretching, pad wired-AND model. Each bench prints `TB_RESULT: PASS <name>` or `TB_RESULT: FAIL <name>`. Expected values come from the register description of section 6, the approved requirement, or the observed baseline behavior, never from the modified RTL.\n')
 R.append('| Test | Kind | What it checks | Requirement item | Expected on baseline | Expected on modified | Source of the expected value |\n|---|---|---|---|---|---|---|')
 tests = [
     ('tb_reset_regs', 'basic', 'Reset values and read-back of all 21 baseline registers', 'REQ-2', 'pass', 'pass', 'section 6 and `baseline_regs.json`'),

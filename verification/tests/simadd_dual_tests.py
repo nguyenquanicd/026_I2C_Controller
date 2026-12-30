@@ -2,7 +2,7 @@
 """Add the five dual-role tests to verification/tests.json and verification/logs/verilator/list.txt."""
 import json
 
-root = r'C:\HQuan\002_LEGACY\003_LEGACY_IPDesign\015_I2C\verification'
+root = r'verification'
 new = [
     ('tb_dual_master_legacy', 'basic', 'T_DUAL_MASTER_LEGACY'),
     ('tb_dual_self_addr', 'basic', 'T_DUAL_SELF_ADDR'),

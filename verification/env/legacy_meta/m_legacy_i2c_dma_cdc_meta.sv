@@ -1,21 +1,10 @@
-//------------------------------------------------------------------------------
-// Copyright (c) 2026 [original rights holder]. All rights reserved.
-//
-// This RTL source code and the associated design are the proprietary
-// and confidential information of [original rights holder].
-// Any unauthorized use, reproduction, or disclosure is strictly prohibited.
-//------------------------------------------------------------------------------
-// Author          : Phuong Le
-// Description     :
-//     - Presents FIFO DMA requests in the DMA clock domain.
-//     - Transfers one-cycle DMA clear pulses to the I2C clock domain with a
-//       toggle/acknowledge round trip. FIFO data still moves through APB.
-//
-// Evolution History:
-// -----------------------------------------------------------------------------
-// Date         Version    Author           Description
-// 2026-11-06   1.0        Phuong Le        Initial dual-clock DMA handshake.
-//------------------------------------------------------------------------------
+// Project     : VLSIT_OPEN_IP_CORE
+// Author      : VLSI Technology (VLSIT)
+// Module      : m_legacy_i2c_dma_cdc_meta
+// Description : - Presents FIFO DMA requests in the DMA clock domain.
+//               - Transfers one-cycle DMA clear pulses to the I2C clock domain with a
+//               toggle/acknowledge round trip. FIFO data still moves through APB.
+
 `timescale 1ps/1ps
 
 module m_legacy_i2c_dma_cdc (

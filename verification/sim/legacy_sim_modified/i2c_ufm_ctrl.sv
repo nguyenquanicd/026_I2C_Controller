@@ -1,18 +1,10 @@
-//------------------------------------------------------------------------------
-// Copyright (c) 2026 [original rights holder]. All rights reserved.
-//
-// Description:
-//     - Generates Ultra Fast-mode, push-pull Master-write transactions.
-//     - Drives SDA high on every ninth clock; no target ACK is sampled.
-//     - Uses the existing programmable Master timing register values.
-//     - Separates FSM next-state, state memory, and pad-output logic.
-//
-// Evolution History:
-// -----------------------------------------------------------------------------
-// Date         Version    Author           Description
-// 2026-11-03   1.0        Phuong Le        Add UFm Master transmit controller.
-// 2026-11-05   1.1        Phuong Le        Separate UFm FSM logic and register next values.
-//------------------------------------------------------------------------------
+// Project     : VLSIT_OPEN_IP_CORE
+// Author      : VLSI Technology (VLSIT)
+// Module      : i2c_ufm_ctrl
+// Description : - Generates Ultra Fast-mode, push-pull Master-write transactions.
+//               - Drives SDA high on every ninth clock; no target ACK is sampled.
+//               - Uses the existing programmable Master timing register values.
+//               - Separates FSM next-state, state memory, and pad-output logic.
 
 module i2c_ufm_ctrl (
     input  logic        clk,

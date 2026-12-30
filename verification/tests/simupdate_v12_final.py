@@ -2,7 +2,7 @@
 """Final numbers of the last full run (2026-11-19 22:43 to 23:21): gate 16/304, system 49/766, metastability 17/294, 22 mutants (21 killed), core 28;
 UM10204 inventory, tb_sys_timing2, STOP-only command finding."""
 import re
-root = r'C:\HQuan\002_LEGACY\003_LEGACY_IPDesign\015_I2C'
+root = r'references/002_legacy/003_legacy_IPDesign/015_I2C'
 p = root + r'\verification\sys\sys_verification_report.md'
 t = open(p, encoding='utf-8').read()
 

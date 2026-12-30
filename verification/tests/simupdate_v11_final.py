@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Final numbers of the last full run (2026-11-19 22:38): gate 16/304, system 48/754, metastability 17/294, 22 mutants (21 killed), core 28."""
 import re
-root = r'C:\HQuan\002_LEGACY\003_LEGACY_IPDesign\015_I2C'
+root = r'references/002_legacy/003_legacy_IPDesign/015_I2C'
 p = root + r'\verification\sys\sys_verification_report.md'
 t = open(p, encoding='utf-8').read()
 

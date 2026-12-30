@@ -2,12 +2,10 @@
 # Metastability-model simulation: the system tests that use the DMA handshake run with the simulation-only copy of
 # m_legacy_i2c_dma_cdc.sv (random resolution of the first synchronizer flops) and the real RTL of every other module.
 # list line: <name> <defines>; the seed and the aperture are macros META_SEED and META_APERTURE_PS.
-D=/c/HQuan/002_LEGACY/003_LEGACY_IPDesign/015_I2C/verification
-export PATH="/c/Users/PC/Tools/msys64/ucrt64/bin:/c/Users/PC/Tools/msys64/usr/bin:/c/Tools/oss-cad-suite/bin:/c/Tools/oss-cad-suite/lib:$PATH"
-export VERILATOR_ROOT=C:/Tools/oss-cad-suite/share/verilator
+D="$(cd "$(dirname "$0")/../../.." && pwd)"/verification
 L=$D/../logical
 cd $D/meta
-/c/Users/PC/AppData/Local/Programs/Python/Python312/python.exe make_meta_cdc.py > /dev/null
+python make_meta_cdc.py > /dev/null
 mkdir -p logs
 [ -z "$1" ] && : > summary.txt
 FILES=""
@@ -19,7 +17,7 @@ while read name defs; do
   mdir=$D/meta/obj_$name
   rm -rf $mdir
   verilator_bin.exe --binary --timing -Wno-fatal -Wno-lint -Wno-style -j 0 --top-module tb_sys --Mdir $mdir $dflags -I$L \
-    -MAKEFLAGS PYTHON3=C:/Users/PC/AppData/Local/Programs/Python/Python312/python.exe -CFLAGS -D_GLIBCXX_USE_CXX11_ABI=0 \
+    -MAKEFLAGS PYTHON3=tools/Programs/Python/Python312/python.exe -CFLAGS -D_GLIBCXX_USE_CXX11_ABI=0 \
     $FILES $D/meta/m_legacy_i2c_dma_cdc_meta.sv $D/sys/tb_sys.sv > logs/$name.build.log 2>&1
   if [ -f $mdir/Vtb_sys.exe ]; then
     ( cd $mdir && ./Vtb_sys.exe > $D/meta/logs/$name.run.log 2>&1 ); rc=$?

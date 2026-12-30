@@ -4,7 +4,7 @@ import json
 import re
 import sys
 
-root = r'C:\HQuan\002_LEGACY\003_LEGACY_IPDesign\015_I2C'
+root = r'references/002_legacy/003_legacy_IPDesign/015_I2C'
 p = root + r'\rtl_ip_report.md'
 mj = root + r'\verification\logs\matrix\verify_matrix.json'
 s = open(p, encoding='utf-8').read()

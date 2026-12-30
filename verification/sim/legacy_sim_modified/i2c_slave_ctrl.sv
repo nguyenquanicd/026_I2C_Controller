@@ -1,21 +1,16 @@
 `timescale 1ns/1ns
 
-//------------------------------------------------------------------------------
-// Copyright (c) 2026 [original rights holder]. All rights reserved.
-//
-// This RTL source code and the associated design are the proprietary
-// and confidential information of [original rights holder].
-// Any unauthorized use, reproduction, or disclosure is strictly prohibited.
-//------------------------------------------------------------------------------
-// Description:
-//     - I2C slave controller with programmable 7-bit/10-bit addressing.
-//     - Detects START/STOP on the shared filtered bus inputs.
-//     - Supports address matching, single-register RX/TX, ACK generation,
-//       and master ACK/NACK sampling.
-//     - Supports optional slave-generated clock stretching while received
-//       data is pending or transmit data is not ready.
-//     - Supports optional write-only General Call address recognition.
-//------------------------------------------------------------------------------
+// Project     : VLSIT_OPEN_IP_CORE
+// Author      : VLSI Technology (VLSIT)
+// Module      : i2c_slave_ctrl
+// Description : - I2C slave controller with programmable 7-bit/10-bit addressing.
+//               - Detects START/STOP on the shared filtered bus inputs.
+//               - Supports address matching, single-register RX/TX, ACK generation,
+//               and master ACK/NACK sampling.
+//               - Supports optional slave-generated clock stretching while received
+//               data is pending or transmit data is not ready.
+//               - Supports optional write-only General Call address recognition.
+
 module i2c_slave_ctrl
 (
     input  logic       clk,

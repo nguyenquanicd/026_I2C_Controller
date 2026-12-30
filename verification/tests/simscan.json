@@ -1,6 +1,6 @@
 {
   "root": [
-    "C:\\HQuan\\002_LEGACY\\003_LEGACY_IPDesign\\015_I2C\\work\\scan_src"
+    "work/scan_src"
   ],
   "top": "m_legacy_i2c_wrap",
   "top_candidates": [
