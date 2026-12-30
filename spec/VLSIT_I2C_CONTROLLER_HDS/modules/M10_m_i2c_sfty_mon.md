@@ -519,7 +519,7 @@ The table agrees with the RTL.
 - **Pad monitor, line:** when the IP pulls a line low, the filtered line must have been 0 at least once before the drive ends. The check waits for the synchronizer and the filter after the drive has ended. It is off in loopback and in Ultra Fast-mode.
 - **Detector armed or holding:** the SCL enable then depends on CLK-SCL, so both checks of SCL are off (TOP CDC-013).
 - **Injections that a build cannot use** (`inj_csr_shadow`, `inj_dcls_host` and `inj_wake` in an ASIL B build) are accepted and dropped at once. No alarm follows.
-- **Watchdogs:** the command limit counts from the start of a command to its response. The hold limit counts one hold of SCL by this IP. The queue limit counts one wait for a queue. A limit of 0 or above 40 works as 40.
+- **Watchdogs:** the command limit counts from the start of a command to its response. The hold limit counts one hold of SCL by this IP. The queue limit counts one wait for a queue. A limit N ends between N and N + 1 ms. A limit of 0 or above 39 works as 39, so the longest time is 40 ms.
 - **Detector compare:** the target engine gets the byte of the detector that holds SCL, and of the first one when both hold it. Both results are compared 4 cycles after the first hold was seen, so that both synchronizers have settled.
 
 ## 6. Parameters
@@ -650,7 +650,7 @@ Area estimate from the RTL scan of the safety analysis: about 180 flops and 3000
 |---|---|---|
 | MFN-01 | Simulation, formal: TEST-035, SVA-014, SVA-016 | Each alarm alone and in pairs |
 | MFN-02 | Fault injection: TEST-032 | Stuck cells and a stuck line |
-| MFN-03 | Simulation: TEST-034 | Limits of 1 ms, 40 ms and 0 |
+| MFN-03 | Simulation: TEST-034, TEST-044 | Limits of 1 ms, 39, 40, 63 and 0; each part of a millisecond |
 | MFN-04 | Simulation, formal: TEST-036, SVA-017 | With and without the key |
 | MFN-05 | Fault injection: TEST-033 | Fault in each detector |
 | MFN-06 | Formal: SVA-013 | No enable in the safe state |

@@ -1650,6 +1650,8 @@ Area and power estimate: about 170 flops, and about 60 flops and 400 gates more 
 - **Late decision.** The match of the address stays valid until the address has been answered.
 - **Option off during a wait.** If software clears the acknowledge option while the target waits, hardware gives the answer.
 - **`go` without a pending decision** is dropped.
+- **Clear in the cycle of a load.** A byte that its queue clears in this cycle is not taken; the target waits for the next byte or sends 0xFF, as `tx_empty_ff` says.
+- **Refused 10-bit address.** The entry does not own the address, so a read header after a repeated START is not answered. A refused read header keeps the owner until STOP or another address.
 - **Second byte of a 10-bit address** always counts as a write; it has no direction bit.
 - **High-speed code without `hs_tgt`.** The frame is ignored until the STOP.
 - **Host notify** takes exactly 3 bytes and has no checksum check.

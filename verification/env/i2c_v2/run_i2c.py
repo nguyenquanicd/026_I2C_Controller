@@ -13,14 +13,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.environ.get('I2C_ROOT') or os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 REPO = os.path.dirname(ROOT)
 CFG = {  # name: (build options, tests)
-    'fast': ([], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19]),
+    'fast': ([], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 32, 33]),
     'safe': (['-GP_APBP=1', '-GP_ARP=1'], [4, 7, 8, 9, 10, 12, 13, 14, 15, 18, 19]),
     'min': (['-GP_TGT=0', '-GP_HS=0', '-GP_UFM=0', '-GP_WAKE=0', '-GP_DPAR=0', '-GP_CD=4', '-GP_DD=4'], [1, 2, 3, 4, 11, 16, 18]),
     'ctrl': (['-GP_TGT=0', '-GP_WAKE=0'], [1, 2, 3, 4, 5, 6, 11, 16, 18]),
-    'tgt': (['-GP_CTRL=0', '-GP_WAKE=1', '-GP_UFM=0', '-GP_DPAR=0'], [7, 8, 9, 10, 18, 19]),
+    'tgt': (['-GP_CTRL=0', '-GP_WAKE=1', '-GP_UFM=0', '-GP_DPAR=0'], [7, 8, 9, 10, 18, 19, 33]),
     'syn': (['-GP_APBP=1', '+define+VLSIT_SYNTHESIS'], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19]),
-    'asilb': (['-GP_ASIL=1', '-GP_APBP=1', '+define+TB_ASIL'], [t for t in range(1, 32) if t not in (22, 25)]),
-    'asild': (['-GP_ASIL=2', '-GP_APBP=1', '+define+TB_ASIL', '+define+TB_ASIL_D'], list(range(1, 32))),
+    'asilb': (['-GP_ASIL=1', '-GP_APBP=1', '+define+TB_ASIL'], [t for t in range(1, 36) if t not in (22, 25)]),
+    'asild': (['-GP_ASIL=2', '-GP_APBP=1', '+define+TB_ASIL', '+define+TB_ASIL_D'], list(range(1, 36))),
 }
 FAULTS = [  # test, configuration, module, text, replacement, meaning
     (1, 'fast', 'm_i2c_ctrl_cmd', "  assign w_blk_first    = reg_blk & (reg_moved == '0);", "  assign w_blk_first    = 1'b0;", 'block count is not taken from the first byte'),
@@ -68,6 +68,13 @@ FAULTS = [  # test, configuration, module, text, replacement, meaning
     (31, 'asilb', 'm_i2c_sfty_bus', "{reg_irq_exp, reg_act_exp[LPARA_ACT_NUM-1:1],", "{i_irq_data, reg_act_exp[LPARA_ACT_NUM-1:1],", 'raw interrupt bits are not compared'),
     (31, 'asilb', 'm_i2c_sfty_bus', "i_irq_set | (i_irq_data & ~w_irq_clr)", "(i_irq_set | i_irq_data) & ~w_irq_clr", 'clear of software comes before a set in the expected interrupt bits'),
     (31, 'asilb', 'm_i2c_sfty_bus', "{16{w_take_t_irq}}", "{16{w_take_irq}}", 'target interrupt bits are cleared by a wrong register'),
+    (32, 'fast', 'm_i2c_ctrl_cmd', "w_st_load & w_cmd_vld & ~w_bus_err", "w_st_load & ~w_bus_err", 'a cleared command is still loaded'),
+    (32, 'fast', 'm_i2c_ctrl_cmd', "((reg_fsm_cmd_current_state != ENUM_ST_CMD_WRITE) | w_tx_vld)", "1'b1", 'a cleared transmit word of the controller is still sent'),
+    (32, 'fast', 'm_i2c_tgt', "(~reg_tx_que | w_t_tx_vld)", "1'b1", 'a cleared byte of the target is still sent'),
+    (33, 'fast', 'm_i2c_tgt', "({PARA_TGT_ADDR_NUM{reg_ack}} |", "({PARA_TGT_ADDR_NUM{1'b1}} |", 'a refused 10-bit address is still owned'),
+    (33, 'fast', 'm_i2c_tgt', "(reg_ten_own & {PARA_TGT_ADDR_NUM{~reg_ten_more}})", "'0", 'a refused read header drops the 10-bit address'),
+    (34, 'asild', 'm_i2c_top', ".B (w_wake_scl_on), .Z (w_scl_oe_hold)", ".B (w_wake_scl_any), .Z (w_scl_oe_hold)", 'the detector keeps SCL low in the safe state'),
+    (35, 'asild', 'm_i2c_sfty_mon', "LPARA_WD_MAX = 32'd39", "LPARA_WD_MAX = 32'd40", 'the longest watchdog time is 41 ms'),
 ]
 
 

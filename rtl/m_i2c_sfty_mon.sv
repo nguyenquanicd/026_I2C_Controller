@@ -3,7 +3,7 @@
  * Author       : VLSI Technology (user)
  * AI Flow      : VLSIT RTL Generator AI Automation Flow
  * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_RTL_Generator_AI_Model
- * Date         : 2026-12-28
+ * Date         : 2026-12-29
  * Description  : I2C 2.0 safety monitor (spec M10), built when PARA_ASIL_TARGET is not 0. It joins
  *                the events of all checkers to the alarm outputs and the safe state, locks and
  *                keeps the error injections, watches the pads, runs three watchdogs, and takes the
@@ -29,7 +29,7 @@ module m_i2c_sfty_mon #(
   localparam logic [31:0] LPARA_KEY = 32'h5AFEC0DE,
   localparam logic [31:0] LPARA_ADR_KEY = 32'h0138,
   localparam logic [31:0] LPARA_INJ_NUM = 19,
-  localparam logic [31:0] LPARA_WD_MAX = 32'd40,
+  localparam logic [31:0] LPARA_WD_MAX = 32'd39,
   localparam logic [31:0] LPARA_TICK_MIN = 32'd10,
   localparam logic [31:0] LPARA_MS_LAST = 32'd999,
   localparam logic [31:0] LPARA_LINE_ADD = 32'd8
@@ -399,11 +399,12 @@ module m_i2c_sfty_mon #(
   assign w_wd_inj_hit = (&reg_wd_inj_cnt) & (|w_wd_inj);
 
   for (genvar gw = 0; gw < 3; gw++) begin : gen_wd
-    // The tick after the limit, so the time is always at least the limit.
+    // The tick after the limit, so the time is at least the limit and less than 1 ms longer.
     assign w_wd_hit[gw] = reg_wd_act[gw] & ((reg_tick_ms & (reg_wd_cnt[gw] == reg_wd_lim[gw])) |
                                           (w_wd_inj[gw] & w_wd_inj_hit));
 
-    // Limit in ms, where 0 and values above 40 work as 40, and the counter of one activity.
+    // Limit in ms and the counter of one activity. 0 and values above 39 work as 39, so the
+    // longest time is 40 ms (REQ-SAFE-012).
     always_ff @(posedge i_clk_core, negedge i_rst_n_core) begin : p_ff_wd
       if (!i_rst_n_core) begin
         reg_wd_lim[gw] <= LPARA_WD_MAX[5:0];

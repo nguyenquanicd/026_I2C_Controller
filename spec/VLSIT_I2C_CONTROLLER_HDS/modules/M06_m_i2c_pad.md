@@ -470,7 +470,7 @@ The names, the directions and the number of the ports agree with the RTL file of
 | SCAN, Scan mode | `i_dft_scan_mode`, `o_scan_off` | Both | Static in functional mode |
 | SFTY, Safety signals | `i_safe_state`, `i_inj_open` | Both | Levels |
 
-- **SCL enable:** the pin `o_pad_scl_oe` = (`o_scl_oe` OR hold of the detector) AND `o_scan_off`. The cells are library cells in the top. The two inputs of the OR overlap at the handover, so the enable has no gap.
+- **SCL enable:** the pin `o_pad_scl_oe` = (`o_scl_oe` OR (hold of the detector AND NOT safe state)) AND `o_scan_off`. The cells are library cells in the top. The two inputs of the OR overlap at the handover, so the enable has no gap.
 - **Clocks:** all ports belong to CLK-CORE, except the static scan mode. The synchronizers and the clock cells of the detector are in the top (TOP DEC-029).
 
 ## 6. Parameters

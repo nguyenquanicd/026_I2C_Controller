@@ -3,7 +3,7 @@
  * Author       : VLSI Technology (user)
  * AI Flow      : VLSIT RTL Generator AI Automation Flow
  * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_RTL_Generator_AI_Model
- * Date         : 2026-12-24
+ * Date         : 2026-12-29
  * Description  : I2C 2.0 target engine (spec M04): finds own addresses, receives and sends bytes,
  *                holds SCL low while software or a queue is not ready, runs the checksum, the alert
  *                answer, the handover with the wake-up detector and, with PARA_ARP_HW = 1, the
@@ -577,9 +577,10 @@ module m_i2c_tgt #(
     endcase
   end
 
-  // Load of a byte, wait for the queue, and collision with another target.
-  assign w_tx_load  = w_st_load & reg_tx_avail;
-  assign w_tx_wait  = w_st_load & ~reg_tx_avail;
+  // Load of a byte, wait for the queue, and collision with another target. A byte of the queue is
+  // loaded only while it is still there, because a clear of the queue can take it away.
+  assign w_tx_load  = w_st_load & reg_tx_avail & (~reg_tx_que | w_t_tx_vld);
+  assign w_tx_wait  = w_st_load & ~w_tx_load;
   assign w_sda_lost = w_st_tx & i_ev_rise & reg_sda & ~i_sda_flt;
 
   // Checksum input: at the falling edge after each data bit, or a bit of the detector byte.
@@ -825,7 +826,8 @@ module m_i2c_tgt #(
 
   // 10-bit address: entries that match the first byte, entries that own the whole address, and
   // the flag for the second byte. The flag stays until the address is answered, because the
-  // compare needs it while software decides.
+  // compare needs it while software decides. An address answered with NACK is not owned. A refused
+  // read header keeps the owner of the complete address, so the controller can repeat it.
   always_ff @(posedge i_clk_core, negedge i_rst_n_core) begin : p_ff_ten
     if (!i_rst_n_core) begin
       reg_ten_more <= 1'b0;
@@ -844,7 +846,8 @@ module m_i2c_tgt #(
         end
         5'b0001?: begin
           reg_ten_more <= 1'b0;
-          reg_ten_own  <= reg_hit;
+          reg_ten_own  <= reg_hit & ({PARA_TGT_ADDR_NUM{reg_ack}} |
+                                     (reg_ten_own & {PARA_TGT_ADDR_NUM{~reg_ten_more}}));
         end
         5'b00001: begin
           reg_ten_more <= 1'b0;

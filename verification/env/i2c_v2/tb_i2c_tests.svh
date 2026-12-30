@@ -348,9 +348,73 @@
       arp_stop = 1; end join
   endtask
 
+  // T32 TEST-041 REQ-FUNC-001/002: a clear of a queue at each cycle around the use of its word
+  int n_early = 0, n_take = 0; bit clr_on = 0; realtime rdy_t[3][$]; realtime scl_t = 0;
+  always @(posedge clk) if (clr_on && rst_n) begin
+    if ((dut.w_cmd_ready && !dut.w_cmd_valid) || (dut.w_tx_ready && !dut.w_tx_valid) || (dut.w_t_tx_ready && !dut.w_t_tx_valid)) n_early++;
+    if (dut.w_cmd_ready && dut.w_cmd_valid) n_take++;
+    if (dut.w_cmd_ready) rdy_t[0].push_back($realtime); if (dut.w_tx_ready) rdy_t[1].push_back($realtime); if (dut.w_t_tx_ready) rdy_t[2].push_back($realtime);
+  end
+  always @(negedge scl) if (scl_t == 0) scl_t = $realtime;
+  task automatic clr_start();
+    clr_on = 0; reset_ip(); fast(); rdy_t[0] = {}; rdy_t[1] = {}; rdy_t[2] = {}; n_early = 0; n_take = 0; bt_on = 1; scl_t = 0;
+  endtask
+  // Start of a case: two commands, a write of one byte, or a read of the target. The time counts from the first fall of SCL.
+  task automatic clr_case(input int k);
+    clr_start(); clr_on = 1;
+    case (k)
+      0: begin on(1); cmd('h50, 0, 0, C_STOP); cmd('h50, 0, 0, C_STOP); end
+      1: begin wr(TX, 32'h44332211); on(1); cmd('h50, 0, 1, C_STOP); end
+      default: begin bt_on = 0; wr(TADDR, 32'h8000_0033); wr(TTX, 'h5A); on(2); fork begin bc_start(); bc_w(8'h67, 1, "read"); end join_none end
+    endcase
+  endtask
+  task automatic t_clr();
+    int frames, nr; realtime dt; logic [31:0] q; tname = "clear of a queue";
+    for (int k = 0; k < 3; k++) begin
+      if (k == 2 && P_TGT == 0) continue;
+      clr_case(k); #30000; chk(rdy_t[k].size() == ((k == 0) ? 2 : 1), $sformatf("case %0d: the words are taken", k));
+      if (rdy_t[k].size() == 0) continue;
+      dt = rdy_t[k][$] - scl_t; disable fork; bc_scl = 1; bc_sda = 1; #2000;
+      for (int d = -8; d <= 4; d++) begin
+        clr_case(k); wait (scl_t != 0); #(dt + d * t_core - ($realtime - scl_t) - 0.4 * t_core);
+        case (k) 0: force dut.w_ctrl_act_cmd_clr = 1'b1; 1: force dut.w_ctrl_act_tx_clr = 1'b1; default: force dut.w_ctrl_act_t_tx_clr = 1'b1; endcase
+        #(12 * t_core); case (k) 0: release dut.w_ctrl_act_cmd_clr; 1: release dut.w_ctrl_act_tx_clr; default: release dut.w_ctrl_act_t_tx_clr; endcase
+        #12000; eq(n_early, 0, $sformatf("case %0d, clear at %0d: only a valid word is taken", k, d));
+        if (k == 0) begin
+          frames = 0; foreach (mon[i]) if (mon[i] == 'h0A0) frames++; eq(frames, n_take, $sformatf("clear at %0d: frames on the bus and commands taken", d));
+          nr = 0; do begin rd(RESP, q); if (q[7]) nr++; end while (q[7]); eq(nr, n_take, $sformatf("clear at %0d: one response for each command", d));
+          cmd('h50, 0, 0, C_STOP); #12000; rd(RESP, q); eq(q[7], 1, "next command has a response"); eq(q[3:0], 0, "next command is right");
+        end
+        disable fork; @(negedge clk); rst_n = 0; #200; bc_scl = 1; bc_sda = 1; bt_st = 0; bt_sn = 1; bt_scl = 1; #500;
+      end
+    end
+    clr_on = 0; reset_ip(); fast();
+  endtask
+  // T33 TEST-042 REQ-FUNC-008/009: a 10-bit read needs an accepted 10-bit write address
+  task automatic ten_dec(input bit want, input bit a, input string s);
+    fork begin fork poll(TRAW, 'h10, 'h10, 1e5, "request"); #12000; join_any disable fork; end join
+    rd(TRAW, v); eq(v[4], want, s); if (v[4]) sw_ack(a);
+  endtask
+  task automatic t_ten();
+    logic [31:0] q; tname = "10-bit decision"; fast(); bt_on = 0; wr(TADDR, 32'h8000_0033); wr(TADDR + 8, 32'hC000_01C5); wr(TCTL, 1); on(2);
+    for (int i = 0; i < 6; i++) begin
+      wr(TRAW, '1); fork begin bc_start(); bc_w(8'hF2, 1, "ten 1"); bc_w(8'hC5, i != 0 && i != 1, "ten 2"); end begin poll(TRAW, 'h10, 'h10, 1e5, "ten request"); sw_ack(i != 0 && i != 1); end join
+      case (i)
+        0: begin fork begin bc_start(); bc_w(8'hF3, 0, "read after a refused address"); end #100; join_none #16000; rd(TRAW, q); eq(q[4], 0, "no decision after a refused address"); if (q[4]) sw_ack(0); wait fork; bc_stop(); end
+        1: begin bc_stop(); bc_start(); bc_w(8'hF3, 0, "read after a refused address and STOP"); bc_stop(); end
+        2: begin wr(TTX, 'h15A); fork begin bc_start(); bc_w(8'hF3, 1, "read after an accepted address"); bc_r(8'h5A, 0, "data"); bc_stop(); end begin poll(TRAW, 'h10, 'h10, 1e5, "read request"); sw_ack(1); end join end
+        3: begin wr(TTX, 'h15A); fork begin bc_start(); bc_w(8'hF3, 0, "read refused"); end begin poll(TRAW, 'h10, 'h10, 1e5, "read request"); sw_ack(0); end join
+             fork begin bc_start(); bc_w(8'hF3, 1, "read again"); bc_r(8'h5A, 0, "data"); bc_stop(); end begin poll(TRAW, 'h10, 'h10, 1e5, "read request"); sw_ack(1); end join end
+        4: begin bc_start(); bc_w(8'h88, 0, "other device"); bc_start(); bc_w(8'hF3, 0, "read after another address"); bc_stop(); end
+        default: begin fork begin bc_start(); bc_w(8'h66, 0, "own 7-bit address refused"); end begin poll(TRAW, 'h10, 'h10, 1e5, "request"); sw_ack(0); end join bc_start(); bc_w(8'hF3, 0, "read after a 7-bit address"); bc_stop(); end
+      endcase
+      #1000; do rd(TRX, q); while (q[15]);
+    end
+  endtask
+
   task automatic run_test(input int t);
     case (t)
-      1: t_xfer(); 2: t_pec(); 3: t_nack(); 4: t_arb(); 5: t_hs(); 6: t_ufm(); 7: t_tgt(); 8: t_ack(); 9: t_wake(); 10: t_alert(); 11: t_to(); 12: t_irq(); 13: t_self(); 14: t_flip(); 15: t_apbp(); 16: t_time(); 17: t_slow(); 18: t_reset(); 19: t_arp();
+      1: t_xfer(); 2: t_pec(); 3: t_nack(); 4: t_arb(); 5: t_hs(); 6: t_ufm(); 7: t_tgt(); 8: t_ack(); 9: t_wake(); 10: t_alert(); 11: t_to(); 12: t_irq(); 13: t_self(); 14: t_flip(); 15: t_apbp(); 16: t_time(); 17: t_slow(); 18: t_reset(); 19: t_arp(); 32: t_clr(); 33: t_ten();
       default: chk(0, "no such test");
     endcase
   endtask

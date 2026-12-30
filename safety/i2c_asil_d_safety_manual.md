@@ -4,7 +4,7 @@ For the integrator of this element. The analysis behind it is in the safety spec
 
 | Item | Value |
 |---|---|
-| Version / date | 0.6 / 2026-12-28 |
+| Version / date | 0.7 / 2026-12-29 |
 | Capability | ASIL D |
 | Development | Safety Element out of Context (SEooC) |
 | Configuration | CFG-11 ASIL D set |
@@ -41,7 +41,7 @@ The capability above is valid only when every row is confirmed for the target sy
 | AOU-10 | Write check | Software reads a safety register of a device back after it wrote it. In Ultra Fast-mode there is no acknowledge, so this mode needs another check. | Review the driver; answer with a wrong value in a test. | open |
 | AOU-11 | Command deadline | Software waits for a response with a time limit of 50 ms and treats a missing response as an error. | Hold a response back in a test; the driver reports an error within 50 ms. | open |
 | AOU-12 | APB manager | The APB manager makes and checks the parity. It also makes i_apb_pcode for address, write flag, strobes and write data, and checks o_apb_prcode for address and read data (SM-11). It drives i_apb_pprot right, because PPROT is only in the parity and not in the code. | Turn one bit of each check field over in the SoC simulation; both sides report it. | open |
-| AOU-13 | Alarm | The SoC connects o_safety_alarm_p and o_safety_alarm_n, treats equal levels as an alarm, and reaches the safe state within the FTTI. After alm_que_crc software discards all received data since the last good check, because a wrong received word is still given to software. After an alarm of the wake detector pair the wake-up still worked, but one detector is broken: software stops the use of the wake-up function until the next start-up test passes. | Inject one error by software; check both rails, the reaction of the fault manager and the time to the safe state. | open |
+| AOU-13 | Alarm | The SoC connects o_safety_alarm_p and o_safety_alarm_n, treats equal levels as an alarm, and reaches the safe state within the FTTI. After alm_que_crc software discards all received data since the last good check, because a wrong received word is still given to software. After an alarm of the wake detector pair the wake-up still worked, but one detector is broken: software stops the use of the wake-up function until the next start-up test passes. Before software clears an alarm of the safe state it turns the wake detector off (i2c_t_wake.arm = 0); if SCL then stays low it resets the core. | Inject one error by software; check both rails, the reaction of the fault manager and the time to the safe state. | open |
 | AOU-14 | Scan | i_dft_scan_mode is tied to 0 in the mission mode by logic that a single fault cannot switch without an alarm. | Review the tie-off and the test controller in the netlist; try to enter scan mode in operation. | open |
 | AOU-15 | Lifetime | The lifetime is 10 000 operating hours. | Compare with the mission profile of the item. | open |
 | AOU-16 | APB time limit | The APB manager or the interconnect ends an access that gets no PREADY and reports it to the fault manager within 1 ms. The IP does not see this fault. It is not credited in the score. | Hold PREADY low in the SoC simulation; the interconnect ends the access and reports it within 1 ms. | open |
@@ -57,7 +57,7 @@ These mechanisms are outside the element, but the result counts them. Without th
 
 ## 3. Alarms and reaction
 
-Collector: MON (u_sfty_mon) with i2c_sfty_raw in the register block; SoC fault manager for SM-15 to SM-17. Output: o_safety_alarm_p/n. Reaction: Every alarm is latched and drives both rails. The alarms of SM-09A, SM-09B, SM-10 and SM-13 also set the safe state (m_i2c_sfty_mon.sv:236): the command ends with error 0xC and SCL and SDA are released by u_pad. SM-05 and SM-06 only report an error. The alarms of SM-15, SM-16 and SM-17 go straight to the SoC fault manager. A hold of SCL by a broken wake detector cannot be released by the IP.
+Collector: MON (u_sfty_mon) with i2c_sfty_raw in the register block; SoC fault manager for SM-15 to SM-17. Output: o_safety_alarm_p/n. Reaction: Every alarm is latched and drives both rails. The alarms of SM-09A, SM-09B, SM-10 and SM-13 also set the safe state (m_i2c_sfty_mon.sv:236): the command ends with error 0xC and SCL and SDA are released by u_pad; the hold of the wake detectors is blocked as well. SM-05 and SM-06 only report an error. The alarms of SM-15, SM-16 and SM-17 go straight to the SoC fault manager. A hold of SCL by a broken wake detector cannot be released by the IP.
 
 | ID | Mechanism | Alarm | Detection (ms) | Reaction (ms) | Corrected error visible through |
 |---|---|---|---|---|---|
@@ -131,7 +131,7 @@ The rate is the total of the goals that the failure can violate. It must not be 
 | o_int_ctrl, o_int_tgt, o_int_safe | interrupt lost or late | SG-01, SG-02, SG-03 | 0.0278 | alarm of SM-09B when u_host is wrong; a lost raw event has no alarm; time limit of software (AOU-11) |
 | o_dma_*_req | request lost | SG-04 | 0.0157 | queue wait limit of SM-13 |
 | o_pad_scl_oe, o_pad_sda_oe | line released or driven by mistake | SG-02, SG-03 | 0.0278 | alarm of SM-10; PEC at the receiver |
-| o_pad_scl_oe, o_pad_sda_oe | line stays low | SG-04 | 0.0157 | alarm of SM-10 or SM-13; a hold by a broken wake detector cannot be released by the IP |
+| o_pad_scl_oe, o_pad_sda_oe | line stays low | SG-04 | 0.0157 | alarm of SM-10 or SM-13; the safe state also releases a hold of a broken wake detector, until software clears the alarm |
 | o_wake_req | no wake-up after the own address | SG-04 | 0.0157 | the other detector wakes the IP and the compare raises an alarm |
 | o_clk_core_idle | 1 while the core clock is needed | SG-04 | 0.0157 | clock monitor of the SoC, when it does not accept the stop (AOU-04) |
 | o_safety_alarm_p, o_safety_alarm_n | alarm not raised | SG-01, SG-02, SG-03, SG-04 | 0.0278 | equal levels on both rails; else only the start-up test |

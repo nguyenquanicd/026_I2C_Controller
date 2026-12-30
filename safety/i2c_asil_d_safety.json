@@ -1,10 +1,10 @@
 {
  "meta": {
   "ip": "I2C_ASIL_D",
-  "version": "0.6",
-  "date": "2026-12-28",
+  "version": "0.7",
+  "date": "2026-12-29",
   "asil": "D",
-  "source_spec": "VLSIT_I2C_CONTROLLER_HDS 2.0 and RTL of 2026-12-28 with SM-18 and the extended SM-19",
+  "source_spec": "VLSIT_I2C_CONTROLLER_HDS 2.0 and RTL of 2026-12-29 with the fixes of BUG-012 to BUG-015",
   "selected_config": "CFG-11",
   "abbreviations": [
    [
@@ -355,7 +355,7 @@
    "rtl": [
     "m_i2c_top.gen_ctrl.u_ctrl_cmd/**"
    ],
-   "gates": 4913,
+   "gates": 4931,
    "flops": 229,
    "mem_bits": 0,
    "size_basis": "RTL scan, text estimate of the gates",
@@ -386,7 +386,7 @@
    "rtl": [
     "m_i2c_top.gen_tgt.u_tgt/**"
    ],
-   "gates": 4173,
+   "gates": 4190,
    "flops": 216,
    "mem_bits": 0,
    "size_basis": "RTL scan, text estimate of the gates",
@@ -429,9 +429,11 @@
     "m_i2c_top.u_sync_alert/**",
     "m_i2c_top.u_dont_touch_scl_hold/**",
     "m_i2c_top.u_dont_touch_scl_oe/**",
-    "m_i2c_top.u_dont_touch_sda_oe/**"
+    "m_i2c_top.u_dont_touch_sda_oe/**",
+    "m_i2c_top.gen_wake_safe.u_dont_touch_safe_inv/**",
+    "m_i2c_top.gen_wake_safe.u_dont_touch_wake_safe/**"
    ],
-   "gates": 1881,
+   "gates": 1883,
    "flops": 113,
    "mem_bits": 0,
    "size_basis": "RTL scan, text estimate of the gates",
@@ -466,7 +468,7 @@
     "m_i2c_top.gen_sfty.u_sfty_dcls",
     "m_i2c_top.gen_sfty.u_dont_touch_rst_copy/**"
    ],
-   "gates": 62487,
+   "gates": 62522,
    "flops": 6624,
    "mem_bits": 0,
    "size_basis": "RTL scan, text estimate of the gates",
@@ -1117,9 +1119,9 @@
    "effects": "part of the engines and of u_sfty_bus",
    "rtl_status": "partial",
    "rtl_evidence": [
-    "m_i2c_ctrl_cmd.sv:1211",
+    "m_i2c_ctrl_cmd.sv:1216",
     "m_i2c_ctrl_bit.sv:237",
-    "m_i2c_tgt.sv:1143",
+    "m_i2c_tgt.sv:1146",
     "m_i2c_sfty_bus.sv:550",
     "m_i2c_glue.sv:113"
    ],
@@ -1132,7 +1134,7 @@
     "expected": "alm_fsm and s_fsm",
     "evidence": [
      "m_i2c_ctrl_cmd.sv:444",
-     "m_i2c_ctrl_cmd.sv:711"
+     "m_i2c_ctrl_cmd.sv:715"
     ],
     "restore": "hardware clears the bit after one use; software clears the alarm and runs a good transfer",
     "guard": "reset value off, one shot; accepted only while the lock is open (key 0x5AFEC0DE) and no frame runs (m_i2c_sfty_mon.sv:268); the armed state and a refused request can be read; an injection without a request changes the check side only and gives a false alarm",
@@ -1165,7 +1167,7 @@
     "m_i2c_pad.sv:203",
     "m_i2c_ctrl_bit.sv:297",
     "m_i2c_ctrl_bit.sv:632",
-    "m_i2c_tgt.sv:710",
+    "m_i2c_tgt.sv:711",
     "m_i2c_tgt.sv:453"
    ],
    "rtl_note": "off when the limit is 0 (SM-13 stays on); no alarm bit, only the error report; shares the prescaler of u_pad",
@@ -1178,7 +1180,7 @@
     "evidence": [
      "m_i2c_pad.sv:202",
      "m_i2c_ctrl_bit.sv:632",
-     "m_i2c_tgt.sv:1119"
+     "m_i2c_tgt.sv:1122"
     ],
     "restore": "hardware clears the bit after one use; software clears the alarm and runs a good transfer",
     "guard": "reset value off, one shot; accepted only while the lock is open (key 0x5AFEC0DE) and no frame runs (m_i2c_sfty_mon.sv:268); the armed state and a refused request can be read; an injection without a request changes the check side only and gives a false alarm",
@@ -1209,10 +1211,10 @@
    "effects": "part of u_ctrl_cmd and u_tgt",
    "rtl_status": "partial",
    "rtl_evidence": [
-    "m_i2c_ctrl_cmd.sv:562",
-    "m_i2c_ctrl_cmd.sv:657",
+    "m_i2c_ctrl_cmd.sv:563",
+    "m_i2c_ctrl_cmd.sv:661",
     "m_i2c_tgt.sv:573",
-    "m_i2c_tgt.sv:600"
+    "m_i2c_tgt.sv:601"
    ],
    "rtl_note": "optional for each command; the queue, register and APB path is not covered; not available for devices without PEC",
    "injection": {
@@ -1222,7 +1224,7 @@
     "stimulus": "inverts one bit of the sent PEC; the own target or controller checks it in loopback",
     "expected": "error 0x4 or bad PEC in the STOP entry",
     "evidence": [
-     "m_i2c_ctrl_cmd.sv:562",
+     "m_i2c_ctrl_cmd.sv:563",
      "m_i2c_tgt.sv:573"
     ],
     "restore": "hardware clears the bit after one use; software clears the alarm and runs a good transfer",
@@ -1457,7 +1459,7 @@
     "m_i2c_sfty_mon.sv:326",
     "m_i2c_sfty_mon.sv:341"
    ],
-   "rtl_note": "SCL is not checked while the wake detector is armed (m_i2c_sfty_mon.sv:470); the check of SDA and the line check have no injection",
+   "rtl_note": "SCL is not checked while the wake detector is armed (m_i2c_sfty_mon.sv:471); the check of SDA and the line check have no injection",
    "injection": {
     "status": "partial",
     "scope": "detector",
@@ -1482,7 +1484,7 @@
    "requires": [
     "SM-12"
    ],
-   "preserved": "the monitor reads the net behind the output cells, which are library instances (m_i2c_top.sv:1829); hierarchy of u_sfty_mon kept; not checked yet, no netlist exists"
+   "preserved": "the monitor reads the net behind the output cells, which are library instances (m_i2c_top.sv:1843); hierarchy of u_sfty_mon kept; not checked yet, no netlist exists"
   },
   {
    "id": "SM-11",
@@ -1596,8 +1598,8 @@
    "rtl_evidence": [
     "m_i2c_sfty_mon.sv:380",
     "m_i2c_sfty_mon.sv:403",
-    "m_i2c_sfty_mon.sv:412",
-    "m_i2c_sfty_mon.sv:432"
+    "m_i2c_sfty_mon.sv:413",
+    "m_i2c_sfty_mon.sv:433"
    ],
    "rtl_note": "the prescaler takes its setting i2c_tm_tick from the same register as SM-05",
    "injection": {
@@ -1642,10 +1644,10 @@
    "effects": "gen_wake_c and the compare in u_sfty_mon",
    "rtl_status": "implemented",
    "rtl_evidence": [
-    "m_i2c_top.sv:1736",
-    "m_i2c_top.sv:1787",
-    "m_i2c_sfty_mon.sv:491",
-    "m_i2c_sfty_mon.sv:502"
+    "m_i2c_top.sv:1737",
+    "m_i2c_top.sv:1788",
+    "m_i2c_sfty_mon.sv:492",
+    "m_i2c_sfty_mon.sv:503"
    ],
    "injection": {
     "status": "implemented",
@@ -1654,7 +1656,7 @@
     "stimulus": "inverts one bit of the second byte at the compare",
     "expected": "alm_wake",
     "evidence": [
-     "m_i2c_sfty_mon.sv:494"
+     "m_i2c_sfty_mon.sv:495"
     ],
     "restore": "hardware clears the bit after one use; software clears the alarm and runs a good transfer",
     "guard": "reset value off, one shot; accepted only while the lock is open (key 0x5AFEC0DE) and no frame runs (m_i2c_sfty_mon.sv:268); the armed state and a refused request can be read; an injection without a request changes the check side only and gives a false alarm",
@@ -1670,7 +1672,7 @@
    "requires": [
     "SM-12"
    ],
-   "preserved": "separate library clock cells and synchroniser for each detector (m_i2c_top.sv:1746); hierarchy of both kept; flops of both counted in the netlist; not checked yet, no netlist exists",
+   "preserved": "separate library clock cells and synchroniser for each detector (m_i2c_top.sv:1747); hierarchy of both kept; flops of both counted in the netlist; not checked yet, no netlist exists",
    "corrects": true,
    "corrected_report": "either detector wakes the IP, so one missed address is corrected; the compare after the wake-up then raises the detector alarm in i2c_sfty_raw and on both rails (AOU-13)"
   },
@@ -3757,7 +3759,7 @@
    ],
    "violation": "single",
    "f_safe": 1,
-   "f_safe_basis": "interrupt flags, injections, key, alarm bits and watchdog limits, which cannot make a wrong transfer (m_i2c_sfty_mon.sv:268, :412)",
+   "f_safe_basis": "interrupt flags, injections, key, alarm bits and watchdog limits, which cannot make a wrong transfer (m_i2c_sfty_mon.sv:268, :413)",
    "sm_rf": [],
    "sm_latent": [
     {
@@ -4046,7 +4048,7 @@
    ],
    "violation": "single",
    "f_safe": 1,
-   "f_safe_basis": "interrupt flags, injections, key, alarm bits and watchdog limits, which cannot make a wrong transfer (m_i2c_sfty_mon.sv:268, :412)",
+   "f_safe_basis": "interrupt flags, injections, key, alarm bits and watchdog limits, which cannot make a wrong transfer (m_i2c_sfty_mon.sv:268, :413)",
    "sm_rf": [],
    "sm_latent": [
     {
@@ -4072,7 +4074,7 @@
    ],
    "violation": "single",
    "f_safe": 1,
-   "f_safe_basis": "interrupt flags, injections, key, alarm bits and watchdog limits, which cannot make a wrong transfer (m_i2c_sfty_mon.sv:268, :412)",
+   "f_safe_basis": "interrupt flags, injections, key, alarm bits and watchdog limits, which cannot make a wrong transfer (m_i2c_sfty_mon.sv:268, :413)",
    "sm_rf": [],
    "sm_latent": [
     {
@@ -4599,7 +4601,7 @@
    ],
    "violation": "single",
    "f_safe": 1,
-   "f_safe_basis": "an injection needs the open lock and no frame (m_i2c_sfty_mon.sv:268); a watchdog limit of 0 or above 40 ms works as 40 ms (m_i2c_sfty_mon.sv:412)",
+   "f_safe_basis": "an injection needs the open lock and no frame (m_i2c_sfty_mon.sv:268); a watchdog limit of 0 or above 39 works as 39, which ends after at most 40 ms (m_i2c_sfty_mon.sv:413)",
    "sm_rf": [],
    "sm_latent": [
     {
@@ -4627,7 +4629,7 @@
    ],
    "violation": "single",
    "f_safe": 1,
-   "f_safe_basis": "an injection needs the open lock and no frame (m_i2c_sfty_mon.sv:268); a watchdog limit of 0 or above 40 ms works as 40 ms (m_i2c_sfty_mon.sv:412)",
+   "f_safe_basis": "an injection needs the open lock and no frame (m_i2c_sfty_mon.sv:268); a watchdog limit of 0 or above 39 works as 39, which ends after at most 40 ms (m_i2c_sfty_mon.sv:413)",
    "sm_rf": [],
    "sm_latent": [
     {
@@ -4800,7 +4802,7 @@
    ],
    "violation": "single",
    "f_safe": 1,
-   "f_safe_basis": "PARA_ARP_HW = 0: the 128 UDID bits are only read by the ARP block, which is not built (m_i2c_tgt.sv:1255)",
+   "f_safe_basis": "PARA_ARP_HW = 0: the 128 UDID bits are only read by the ARP block, which is not built (m_i2c_tgt.sv:1258)",
    "sm_rf": [],
    "sm_latent": [
     {
@@ -4825,7 +4827,7 @@
    ],
    "violation": "single",
    "f_safe": 1,
-   "f_safe_basis": "PARA_ARP_HW = 0: the 128 UDID bits are only read by the ARP block, which is not built (m_i2c_tgt.sv:1255)",
+   "f_safe_basis": "PARA_ARP_HW = 0: the 128 UDID bits are only read by the ARP block, which is not built (m_i2c_tgt.sv:1258)",
    "sm_rf": [],
    "sm_latent": [
     {
@@ -10035,7 +10037,7 @@
    "id": "AOU-13",
    "topic": "Alarm",
    "status": "open",
-   "text": "The SoC connects o_safety_alarm_p and o_safety_alarm_n, treats equal levels as an alarm, and reaches the safe state within the FTTI. After alm_que_crc software discards all received data since the last good check, because a wrong received word is still given to software. After an alarm of the wake detector pair the wake-up still worked, but one detector is broken: software stops the use of the wake-up function until the next start-up test passes.",
+   "text": "The SoC connects o_safety_alarm_p and o_safety_alarm_n, treats equal levels as an alarm, and reaches the safe state within the FTTI. After alm_que_crc software discards all received data since the last good check, because a wrong received word is still given to software. After an alarm of the wake detector pair the wake-up still worked, but one detector is broken: software stops the use of the wake-up function until the next start-up test passes. Before software clears an alarm of the safe state it turns the wake detector off (i2c_t_wake.arm = 0); if SCL then stays low it resets the core.",
    "check": "Inject one error by software; check both rails, the reaction of the fault manager and the time to the safe state."
   },
   {
@@ -10411,7 +10413,7 @@
   {
    "id": "HSR-13",
    "level": "HSR",
-   "text": "Watchdogs that software cannot turn off shall end a command, a clock hold and a queue wait after at most 40 ms.",
+   "text": "Watchdogs that software cannot turn off shall end a command, a clock hold and a queue wait after at most 40 ms, plus a reaction of a few core cycles.",
    "parents": [
     "TSR-04"
    ],
@@ -10545,7 +10547,7 @@
    "initiator": "Common reset",
    "elements": "both copies of SM-09A and SM-09B",
    "coupling": "one synchronised reset",
-   "measure": "the reset of the copies comes from two flops and a scan multiplexer behind the common synchroniser, 2 cycles later (m_i2c_sfty_dcls.sv:515, m_i2c_top.sv:2015); external reset monitor SM-16 (AOU-05)",
+   "measure": "the reset of the copies comes from two flops and a scan multiplexer behind the common synchroniser, 2 cycles later (m_i2c_sfty_dcls.sv:515, m_i2c_top.sv:2029); external reset monitor SM-16 (AOU-05)",
    "residual": "low with SM-16, open without it",
    "class": "reset",
    "applies_to": [
@@ -10720,7 +10722,7 @@
    "id": "DFI-13",
    "initiator": "Scan mode active in operation",
    "elements": "all blocks",
-   "coupling": "i_dft_scan_mode bypasses both reset synchronisers, gives the reset of the copies without its delay, clocks both detectors from the scan clock and releases SCL and SDA (m_i2c_top.sv:675, :1688, :1829, :2016)",
+   "coupling": "i_dft_scan_mode bypasses both reset synchronisers, gives the reset of the copies without its delay, clocks both detectors from the scan clock and releases SCL and SDA (m_i2c_top.sv:676, :1689, :1843, :2030)",
    "measure": "tie-off by the SoC (AOU-14); the released lines are the safe level",
    "residual": "the IP has no alarm for scan mode; the pad monitor sees it only when a line should be low",
    "class": "test_debug",
@@ -10791,7 +10793,7 @@
  "fault_reaction": {
   "collector": "MON (u_sfty_mon) with i2c_sfty_raw in the register block; SoC fault manager for SM-15 to SM-17",
   "output": "o_safety_alarm_p/n",
-  "reaction": "Every alarm is latched and drives both rails. The alarms of SM-09A, SM-09B, SM-10 and SM-13 also set the safe state (m_i2c_sfty_mon.sv:236): the command ends with error 0xC and SCL and SDA are released by u_pad. SM-05 and SM-06 only report an error. The alarms of SM-15, SM-16 and SM-17 go straight to the SoC fault manager. A hold of SCL by a broken wake detector cannot be released by the IP."
+  "reaction": "Every alarm is latched and drives both rails. The alarms of SM-09A, SM-09B, SM-10 and SM-13 also set the safe state (m_i2c_sfty_mon.sv:236): the command ends with error 0xC and SCL and SDA are released by u_pad; the hold of the wake detectors is blocked as well. SM-05 and SM-06 only report an error. The alarms of SM-15, SM-16 and SM-17 go straight to the SoC fault manager. A hold of SCL by a broken wake detector cannot be released by the IP."
  },
  "recommendations": [
   {
@@ -10820,7 +10822,7 @@
    "id": "REC-02",
    "priority": "must",
    "finding": "v0.1: The three engines have no redundancy. Only unused state codes are seen.",
-   "change": "Done in the RTL of commit e723c75. Add SM-09A in i_clk_core. Move u_sync_hold (m_i2c_tgt.sv:1136) out of u_tgt first, and pass the byte of the wake detector through a stage in i_clk_core, so that no signal of another domain enters the lockstep.",
+   "change": "Done in the RTL of commit e723c75. Add SM-09A in i_clk_core. Move u_sync_hold (m_i2c_tgt.sv:1139) out of u_tgt first, and pass the byte of the wake detector through a stage in i_clk_core, so that no signal of another domain enters the lockstep.",
    "mechanisms": [
     "SM-09A",
     "SM-04"
@@ -11083,9 +11085,9 @@
   },
   {
    "id": "REC-17",
-   "priority": "could",
-   "finding": "The safe state releases the lines in u_pad, but the hold of the wake detector is added behind it (m_i2c_top.sv:1828). A detector with a stuck hold keeps SCL low, and the IP can only report it.",
-   "change": "Gate the hold of the detectors with the safe state.",
+   "priority": "must",
+   "finding": "v0.6: the safe state released the lines in u_pad, but the hold of the wake detector was added behind it. A detector with a stuck hold kept SCL low, and the IP could only report it. This is BUG-013 of the implementation review, rated critical; the priority could of version 0.6 was too low.",
+   "change": "Done in the RTL of 2026-12-29 (HDS DEC-039). The hold of both detectors is gated with the flop of the safe state in front of the last cells of the SCL enable.",
    "mechanisms": [
     "SM-10",
     "SM-13"
@@ -11094,9 +11096,9 @@
     "PAD",
     "WAKE"
    ],
-   "alternative": "The SoC resets the IP after the alarm (HDS section 11.2.18).",
-   "verification": "Stuck-at 1 on the hold flop.",
-   "status": "proposed"
+   "alternative": "The SoC resets the IP after the alarm. This is still needed when the hold stays after the alarm is cleared (HDS section 11.2.18).",
+   "verification": "TEST-043 of the HDS (test 34 of dv_spec): stuck hold of each detector, and a hold of a real wake-up.",
+   "status": "done"
   },
   {
    "id": "REC-18",
@@ -11528,53 +11530,55 @@
   }
  ],
  "rtl_candidates": {
-  "SC-001": "SM-09A",
-  "SC-002": "SM-13",
-  "SC-003": "No safety mechanism: a comment of the library cell; the cell is a synchroniser.",
-  "SC-004": "SM-05",
-  "SC-005": "No safety mechanism: tmr is the bit timer; there is no voter.",
-  "SC-006": "SM-07",
-  "SC-007": "SM-07",
-  "SC-008": "SM-04",
-  "SC-009": "SM-02",
-  "SC-010": "SM-01",
-  "SC-011": "SM-01",
-  "SC-012": "The interrupt o_int_safe is a second report; the credited alarm is SM-12.",
-  "SC-013": "SM-07",
-  "SC-014": "SM-07",
-  "SC-015": "SM-02",
-  "SC-016": "SM-05",
-  "SC-017": "No safety mechanism: the process names contain tmr for timer; there is no voter.",
-  "SC-018": "SM-18",
-  "SC-019": "SM-11",
-  "SC-020": "SM-11",
-  "SC-021": "SM-08",
-  "SC-022": "Signals of the copied host and pad logic inside the lockstep of SM-09A and SM-09B.",
-  "SC-023": "Signals of SM-07 that pass through the lockstep compare.",
-  "SC-024": "SM-09A",
-  "SC-025": "Signals of SM-02 that pass through the lockstep compare.",
-  "SC-026": "SM-12",
-  "SC-027": "SM-12",
+  "SC-001": "no mechanism of its own: library cell that blocks the hold of the wake detectors in the safe state (REC-17); counted in block PAD",
+  "SC-002": "no mechanism of its own: library cell that blocks the hold of the wake detectors in the safe state (REC-17); counted in block PAD",
+  "SC-003": "SM-09A",
+  "SC-004": "SM-13",
+  "SC-005": "No safety mechanism: a comment of the library cell; the cell is a synchroniser.",
+  "SC-006": "SM-05",
+  "SC-007": "No safety mechanism: tmr is the bit timer; there is no voter.",
+  "SC-008": "SM-07",
+  "SC-009": "SM-07",
+  "SC-010": "SM-04",
+  "SC-011": "SM-02",
+  "SC-012": "SM-01",
+  "SC-013": "SM-01",
+  "SC-014": "The interrupt o_int_safe is a second report; the credited alarm is SM-12.",
+  "SC-015": "SM-07",
+  "SC-016": "SM-07",
+  "SC-017": "SM-02",
+  "SC-018": "SM-05",
+  "SC-019": "No safety mechanism: the process names contain tmr for timer; there is no voter.",
+  "SC-020": "SM-18",
+  "SC-021": "SM-11",
+  "SC-022": "SM-11",
+  "SC-023": "SM-08",
+  "SC-024": "Signals of the copied host and pad logic inside the lockstep of SM-09A and SM-09B.",
+  "SC-025": "Signals of SM-07 that pass through the lockstep compare.",
+  "SC-026": "SM-09A",
+  "SC-027": "Signals of SM-02 that pass through the lockstep compare.",
   "SC-028": "SM-12",
   "SC-029": "SM-12",
   "SC-030": "SM-12",
-  "SC-031": "SM-13",
-  "SC-032": "SM-07",
-  "SC-033": "SM-06",
-  "SC-034": "SM-05",
-  "SC-035": "SM-12",
-  "SC-036": "SM-16",
-  "SC-037": "SM-07",
-  "SC-038": "SM-12",
-  "SC-039": "SM-09A",
-  "SC-040": "SM-01",
-  "SC-041": "SM-13",
-  "SC-042": "SM-12",
-  "SC-043": "Alarm bit and status bit of SM-06, SM-07 and SM-11.",
+  "SC-031": "SM-12",
+  "SC-032": "SM-12",
+  "SC-033": "SM-13",
+  "SC-034": "SM-07",
+  "SC-035": "SM-06",
+  "SC-036": "SM-05",
+  "SC-037": "SM-12",
+  "SC-038": "SM-16",
+  "SC-039": "SM-07",
+  "SC-040": "SM-12",
+  "SC-041": "SM-09A",
+  "SC-042": "SM-01",
+  "SC-043": "SM-13",
   "SC-044": "SM-12",
-  "SC-045": "Alarm bits of the lockstep.",
-  "SC-046": "Alarm and capability bits of SM-01 to SM-03.",
-  "SC-047": "Alarm bit and limits of SM-13."
+  "SC-045": "Alarm bit and status bit of SM-06, SM-07 and SM-11.",
+  "SC-046": "SM-12",
+  "SC-047": "Alarm bits of the lockstep.",
+  "SC-048": "Alarm and capability bits of SM-01 to SM-03.",
+  "SC-049": "Alarm bit and limits of SM-13."
  },
  "rtl_findings": {
   "RF-001": "DFI-01",
@@ -11584,13 +11588,13 @@
   "RF-005": "DFI-01"
  },
  "sections": {
-  "scope": "The element is the I2C 2.0 controller and target with both parity options on (`PARA_APB_PAR_EN` = 1, `PARA_DATA_PAR_EN` = 1), both roles, High-speed mode, Ultra Fast-mode and wake-up built, and `PARA_ARP_HW` = 0. The RTL was scanned with `PARA_ASIL_TARGET` = 2.\n\n| `PARA_ASIL_TARGET` | Set | Configuration here |\n|---|---|---|\n| 0 (default) | parity and time-outs only | CFG-1 (comparison) |\n| 1 | ASIL B set | CFG-10 |\n| 2 | ASIL D set | CFG-11, as built |\n| - | set of version 0.4, without SM-19 | CFG-8 (comparison) |\n\n### What changed since version 0.5\n\nSM-19 is extended as REC-18 asked. The failure rates and the coverages of all other mechanisms are the same.\n\n| Part | Version 0.5 | Now |\n|---|---|---|\n| `i2c_t_wake.arm` and `i2c_t_alert.alert_req` | no check | compared in every cycle by SM-19, 99 % claimed (judgment, not measured) |\n| 34 raw interrupt bits | no check | compared in every cycle by SM-19, 99 % claimed (judgment, not measured) |\n| Interrupt event lost before the register | lockstep (SM-09) | no change |\n| Size of `u_sfty_bus` | 25325 gates, 1349 flops | 25900 gates, 1385 flops (text estimate) |\n| Lowest SPFM permanent / transient | 99.55 % / 99.52 % | 99.61 % / 99.64 % |\n| One total over all goals | 99.10 % / 99.31 % | 99.23 % / 99.42 % |\n| Limit for transients of combinational logic | 47 FIT per million gates | 84 FIT per million gates |\n",
+  "scope": "The element is the I2C 2.0 controller and target with both parity options on (`PARA_APB_PAR_EN` = 1, `PARA_DATA_PAR_EN` = 1), both roles, High-speed mode, Ultra Fast-mode and wake-up built, and `PARA_ARP_HW` = 0. The RTL was scanned with `PARA_ASIL_TARGET` = 2.\n\n| `PARA_ASIL_TARGET` | Set | Configuration here |\n|---|---|---|\n| 0 (default) | parity and time-outs only | CFG-1 (comparison) |\n| 1 | ASIL B set | CFG-10 |\n| 2 | ASIL D set | CFG-11, as built |\n| - | set of version 0.4, without SM-19 | CFG-8 (comparison) |\n\n### What changed since version 0.6\n\nThe RTL has the fixes of BUG-012 to BUG-015. No mechanism was added and no failure rate, share or coverage was changed, so the results are the same after rounding.\n\n| Part | Version 0.6 | Now |\n|---|---|---|\n| Safe state while a wake detector holds SCL (REC-17, BUG-013) | SCL could stay low | the safe state blocks the hold in front of the last cells |\n| Longest watchdog time (BUG-014) | up to 41 ms | at most 40 ms, plus a reaction of a few core cycles |\n| Word that its queue clears in the cycle of its use (BUG-012) | was still used | is not used |\n| 10-bit address that the target refused (BUG-015) | a following read was answered | is not answered |\n| Size of `u_ctrl_cmd`, `u_tgt` and of their copies | 4913 and 4173 gates | 4931 and 4190 gates (text estimate) |\n| Lowest SPFM permanent / transient | 99.61 % / 99.64 % | 99.61 % / 99.64 % |\n\n",
   "assumptions": "### Work of the SoC integrator\n\n**The clock monitor, the reset monitor and the start-up LBIST are NOT part of this IP. The scores count them. If one is missing, use the configuration with the letter N.**\n\nThe numbers without them are only a little lower. That does not make the monitors optional: the FMEDA counts only the clock and reset cells inside the IP, and the coverage of the lockstep assumes that one clock or reset fault cannot hit both copies unseen (DFI-01, DFI-02).\n\n| What the SoC builds | Signals | Reference |\n|---|---|---|\n| Clock monitor (SM-15) | `i_clk_apb`, `i_clk_core` at the pins of the IP | AOU-04 |\n| Reset monitor (SM-16) | both reset inputs and both synchronised resets | AOU-05 |\n| Start-up LBIST (SM-17) | scan ports of the IP | AOU-06 |\n| Supply and temperature monitor | supply domain of the IP; not in the score | AOU-07 |\n| Fault manager | both alarm rails, clock, reset and LBIST alarm | AOU-13 |\n\n### All assumptions",
   "mechanisms": "### Lockstep rules\n\n| Lockstep | Clock | Logic inside | Built with target |\n|---|---|---|---|\n| SM-09A | `i_clk_core` | `u_ctrl_cmd`, `u_ctrl_bit`, `u_tgt` | 1 and 2 |\n| SM-09B | `i_clk_core` | own logic of `u_host`, `u_pad` | 2 |\n\n1. One clock domain, no synchroniser and no clock cell inside. The RTL keeps this rule: all synchronisers and clock cells are instances of the top.\n2. The main copy drives the function without delay.\n3. The second copy gets each input 2 cycles later, and the comparator delays the main outputs by 2 cycles.\n4. The reset of the second copy is released 2 cycles later, and the compare starts after that.\n\nThe registers, the queue memories, the synchronisers, the output cells and the wake detector stay outside. SM-14 is a duplicate with a compare of the result, not a lockstep, because the detector runs on SCL and SDA.\n\n### Start-up test by software\n\nThe sequence is in section 11.2.17 of the HDS: open the lock with `i2c_sfty_key`, set one bit of `i2c_sfty_inj` or `i2c_inj`, use the checker, read `i2c_sfty_raw` and both rails, clear, repeat, close the lock. `inj_wake` needs a wake-up from the bus. The injections marked `partial` do not reach every part of the checker (REC-08).",
   "configs": "The verdict column uses the limits of the target ASIL of this file for every row.\n\n`optimize` proves that no smaller set saves much: the smallest set that passes needs 105.29 % area against 105.66 %. The difference is the second wake detector (SM-14); SM-19 is also not needed for the pass and is kept for the margin.",
-  "verification": "The plan below measures coverage and **has not been run**. The simulation of the IP shows the function of the mechanisms: TEST-028 to TEST-036 and TEST-038 to TEST-040 pass, and 45 of 45 faults put into copies of the RTL were found; faults 23 to 45 are in the safety mechanisms (`verification/docs/dv_spec.md`, 2026-12-28). These faults were chosen by hand, so they are no coverage value. The population of the bit flips is the number of flops times 1 000 random times; the population of the stuck-at faults is two for each estimated gate and has to be replaced by the fault list of the netlist.",
+  "verification": "The plan below measures coverage and **has not been run**. The simulation of the IP shows the function of the mechanisms: TEST-028 to TEST-036 and TEST-038 to TEST-044 pass, and 52 of 52 faults put into copies of the RTL were found; faults 23 to 45, 51 and 52 are in the safety mechanisms (`verification/docs/dv_spec.md`, 2026-12-29). These faults were chosen by hand, so they are no coverage value. The population of the bit flips is the number of flops times 1 000 random times; the population of the stuck-at faults is two for each estimated gate and has to be replaced by the fault list of the netlist.",
   "fmeda": "### Sensitivity of the result\n\nPermanent / transient single-point fault metric, rounded down. The limit is 99 %; bold values miss it.\n\n| Check | CFG-8 | CFG-11 |\n|---|---|---|\n| As counted by the method | 99.39 % / 99.45 % | 99.61 % / 99.64 % |\n| Functional logic alone, without the hardware of the mechanisms | **98.05 %** / **97.80 %** | 99.06 % / **98.59 %** |\n| Lockstep coverage 97 % in place of 99 % | 99.34 % / 99.39 % | 99.58 % / 99.60 % |\n| Lockstep coverage 95 % in place of 99 % | 99.26 % / 99.33 % | 99.56 % / 99.54 % |\n| Queue CRC coverage (SM-07) 97 % in place of 99 % | 99.21 % / 99.23 % | 99.53 % / 99.43 % |\n| Coverage of SM-11 90 % in place of 99 % | 99.10 % / 99.36 % | 99.42 % / 99.56 % |\n| Coverage of SM-08 97 % in place of 99 % | 99.31 % / 99.40 % | 99.61 % / 99.60 % |\n| Coverage of SM-19 90 % in place of 99 % | 99.39 % / 99.45 % | 99.61 % / 99.62 % |\n\nThe method counts the hardware of the mechanisms as safety related. That hardware has few single-point faults, so it raises the metric (OI-07); the second row leaves it out. The column CFG-8 has the RTL of now with SM-19 not credited.\n\n**CFG-11, the set in the RTL, passes for each goal; the weakest is SG-04.** SM-19 raises the metric from 99.39 % / 99.45 % to 99.61 % / 99.64 %. **The pass still depends on two things.** The hardware of the mechanisms is counted: the functional logic alone reaches 99.06 % / 98.59 %, below the limit. The shares of the failure modes are engineering judgment: with equal shares for all modes of a block the result is 98.15 % / 98.36 %, a fail. The coverage of SM-07 may fall to about 93 % and that of SM-08 to about 82 % before the set fails; neither is measured. The largest remaining parts are in the table of the worst rows below; an APB access that never ends is one of them (AOU-16, not credited).\n\n**The verdict is given for each goal.** Each goal is judged with its own failure modes and the weakest goal decides. The assignment of the failure modes to the goals matters, so it was tried with pessimistic assignments; the inputs of the model stay as they are:\n\n| Assignment of the failure modes | Lowest SPFM permanent / transient |\n|---|---|\n| As modelled | 99.61 % / 99.64 % |\n| Every mode of the register block and the bus stage counts for all goals | 99.52 % / 99.57 % |\n| Every blocked access or queue counts for all goals | 99.37 % / 99.56 % |\n| Every mode of the IP counts for all goals (one total) | 99.23 % / 99.42 % |\n\n### Transients of combinational logic\n\nA particle can also make a short pulse in a gate, and a flop can store it. The model has no rate for this, because no data of a foundry exist. **Leaving it out makes the result better than it may be:** the core clock is up to 600 MHz, and a fast clock stores more of these pulses. The table adds a rate as a trial:\n\n| Added rate (FIT per million gates) | Lowest SPFM transient | PMHF (FIT) | Verdict of CFG-11 |\n|---|---|---|---|\n| 0 (as counted) | 99.64 % | 0.0278 | PASS |\n| 10 | 99.63 % | 0.0364 | PASS |\n| 20 | 99.61 % | 0.0449 | PASS |\n| 50 | 99.60 % | 0.0705 | PASS |\n| 100 | 99.58 % | 0.1132 | **FAIL** |\n| 200 | 99.57 % | 0.1987 | **FAIL** |\n\n**The set passes up to about 84 FIT per million gates.** For comparison, the model uses 500 FIT per million flops, also a placeholder.\n\n**Trial without PEC.** SM-06 works only in messages with PEC. When no message uses it the lowest metric is 99.61 % / 99.62 %, still a pass.\n",
-  "summary_vi": "**Kết quả là ước tính, chưa phải bằng chứng sign-off.** Bản 0.6 phân tích lại từ RTL có bộ so SM-19 mở rộng: thêm hai bit lệnh và 34 cờ ngắt thô. SPFM thấp nhất tăng từ 99,55 % và 99,52 % lên 99,61 % và 99,64 %.\n\n**Bộ ASIL D trong RTL (CFG-11) đạt cho cả bốn mục tiêu an toàn, nhưng kết luận này chưa chắc chắn:** mục tiêu yếu nhất là SG-04 với SPFM 99,61 % cho lỗi vĩnh viễn và 99,64 % cho lỗi tạm thời, cần 99 %. Tính gộp mọi mục tiêu cũng đạt, với 99,23 % và 99,42 %. Kết quả đạt chỉ khi tính cả phần cứng của các cơ chế an toàn; riêng logic chức năng được 99,06 % và 98,59 %. Kết quả cũng dựa vào tỉ lệ phân chia lỗi do kỹ sư ước lượng: nếu chia đều thì chỉ còn 98,15 %.\n\n**Điểm cần chú ý:** mô hình chưa tính nhiễu thoáng qua trong mạch tổ hợp vì chưa có số liệu, và việc bỏ qua này làm kết quả đẹp hơn. Bộ ASIL D chỉ đạt khi tỉ lệ này không quá khoảng 84 FIT cho một triệu cổng (OI-16).\n\n**Phần SoC phải tự làm:** giám sát clock (SM-15), giám sát reset (SM-16) và LBIST khi khởi động (SM-17) nằm ngoài IP nhưng được tính vào điểm. Yêu cầu ở AOU-04 đến AOU-06. Cột Element alone cho kết quả khi thiếu các phần này. SoC cũng cần giới hạn thời gian cho mỗi truy cập APB (AOU-16), và phải giới hạn phần mềm nào được ghi thanh ghi của IP (AOU-17).\n\n**Điểm yếu chính còn lại trong RTL:**\n\n1. Tiêm lỗi chưa tới mọi phần của các bộ kiểm tra (REC-08).\n2. IP không tự thấy một truy cập APB không bao giờ kết thúc (REC-15).\n\n**Chưa có:** tỉ lệ lỗi của nhà máy, netlist để đếm các ô dự phòng (OI-17), chiến dịch tiêm lỗi để đo độ bao phủ (OI-18). Trong 20 hoạt động chống lỗi thiết kế chỉ có lint là xong.",
+  "summary_vi": "**Kết quả là ước tính, chưa phải bằng chứng sign-off.** Bản 0.7 phân tích lại từ RTL đã sửa BUG-012 đến BUG-015. Trạng thái an toàn nay nhả SCL cả khi bộ dò đánh thức đang giữ (REC-17), và watchdog kết thúc sau tối đa 40 ms. Không thêm cơ chế nào, nên kết quả sau làm tròn không đổi.\n\n**Bộ ASIL D trong RTL (CFG-11) đạt cho cả bốn mục tiêu an toàn, nhưng kết luận này chưa chắc chắn:** mục tiêu yếu nhất là SG-04 với SPFM 99,61 % cho lỗi vĩnh viễn và 99,64 % cho lỗi tạm thời, cần 99 %. Tính gộp mọi mục tiêu cũng đạt, với 99,23 % và 99,42 %. Kết quả đạt chỉ khi tính cả phần cứng của các cơ chế an toàn; riêng logic chức năng được 99,06 % và 98,59 %. Kết quả cũng dựa vào tỉ lệ phân chia lỗi do kỹ sư ước lượng: nếu chia đều thì chỉ còn 98,15 %.\n\n**Điểm cần chú ý:** mô hình chưa tính nhiễu thoáng qua trong mạch tổ hợp vì chưa có số liệu, và việc bỏ qua này làm kết quả đẹp hơn. Bộ ASIL D chỉ đạt khi tỉ lệ này không quá khoảng 84 FIT cho một triệu cổng (OI-16).\n\n**Phần SoC phải tự làm:** giám sát clock (SM-15), giám sát reset (SM-16) và LBIST khi khởi động (SM-17) nằm ngoài IP nhưng được tính vào điểm. Yêu cầu ở AOU-04 đến AOU-06. Cột Element alone cho kết quả khi thiếu các phần này. SoC cũng cần giới hạn thời gian cho mỗi truy cập APB (AOU-16), và phải giới hạn phần mềm nào được ghi thanh ghi của IP (AOU-17).\n\n**Điểm yếu chính còn lại trong RTL:**\n\n1. Tiêm lỗi chưa tới mọi phần của các bộ kiểm tra (REC-08).\n2. IP không tự thấy một truy cập APB không bao giờ kết thúc (REC-15).\n\n**Chưa có:** tỉ lệ lỗi của nhà máy, netlist để đếm các ô dự phòng (OI-17), chiến dịch tiêm lỗi để đo độ bao phủ (OI-18). Trong 20 hoạt động chống lỗi thiết kế chỉ có lint là xong.",
   "dfa": "A measure that depends on the SoC or on the layout stays open until its evidence exists. Entries with `open` are not credited as solved. A design fault reaches both copies of a lockstep; it is not a dependent failure of the hardware and is treated in section 13.",
   "systematic": "**Only lint is done.** The evidence that exists for the other activities is named in the last column; it is not enough to call them done. The metrics of section 8 say nothing about design faults.\n\nAll blocks have the ASIL of this file; no block of lower criticality is inside the IP. The interference table is about software and devices around it. The IP does not check who makes an APB access, so FFI-01 needs AOU-17."
  },
@@ -11817,7 +11821,7 @@
    "goals": [
     "SG-04"
    ],
-   "indication": "alarm of SM-10 or SM-13; a hold by a broken wake detector cannot be released by the IP"
+   "indication": "alarm of SM-10 or SM-13; the safe state also releases a hold of a broken wake detector, until software clears the alarm"
   },
   {
    "port": "o_wake_req",

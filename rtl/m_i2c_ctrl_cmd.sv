@@ -3,7 +3,7 @@
  * Author       : VLSI Technology (user)
  * AI Flow      : VLSIT RTL Generator AI Automation Flow
  * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_RTL_Generator_AI_Model
- * Date         : 2026-12-24
+ * Date         : 2026-12-29
  * Description  : I2C 2.0 command engine of the controller (spec M02): runs the commands of the
  *                queue as frames, moves the data bytes, repeats a refused or lost frame, runs the
  *                checksum, the block read, the High-speed code, the abort and the bus recovery, and
@@ -481,9 +481,10 @@ module m_i2c_ctrl_cmd #(
 
   // Command check in the LOAD state: Ultra Fast-mode has no read and no High-speed, a block count
   // needs a read, and all commands of a frame have the same High-speed bit. The check is done in
-  // the cycle before, when the command waits at the queue.
+  // the cycle before, when the command waits at the queue. A clear of the queue in the LOAD cycle
+  // takes the command away; then nothing is loaded and the engine goes back to IDLE.
   assign w_st_load   = (reg_fsm_cmd_current_state == ENUM_ST_CMD_LOAD);
-  assign w_load      = w_st_load & ~w_bus_err;
+  assign w_load      = w_st_load & w_cmd_vld & ~w_bus_err;
   assign w_cmd_legal = ~(w_ufm & (i_cmd_data[0] | i_cmd_data[14])) &
                        ~(i_cmd_data[14] & (PARA_EN_HS == '0)) & ~(i_cmd_data[15] & ~i_cmd_data[0]) &
                        ~(reg_frame & (i_cmd_data[14] != reg_hs_on));
@@ -566,8 +567,10 @@ module m_i2c_ctrl_cmd #(
     endcase
   end
 
-  // Byte start and the reasons that end a write or a read early.
-  assign w_byte_load = ~reg_byte_act & reg_byte_rdy & ~w_wr_quit & ~w_bus_err;
+  // Byte start and the reasons that end a write or a read early. A byte of a transmit word starts
+  // only while the word is still there, because a clear of the queue can take it away.
+  assign w_byte_load = ~reg_byte_act & reg_byte_rdy & ~w_wr_quit & ~w_bus_err &
+                       ((reg_fsm_cmd_current_state != ENUM_ST_CMD_WRITE) | w_tx_vld);
   assign w_last      = reg_last;
   // A transmit word with a wrong parity is not sent.
   assign w_tx_bad    = (reg_fsm_cmd_current_state == ENUM_ST_CMD_WRITE) & ~reg_byte_act &
@@ -627,7 +630,8 @@ module m_i2c_ctrl_cmd #(
   always_comb begin : p_com_err_own
     w_own_nxt = ENUM_ERR_NONE;
     w_own_set = 1'b0;
-    casez ({(w_st_load & w_cmd_err), (w_st_load & ~reg_cmd_legal), w_wr_quit,
+    casez ({(w_st_load & w_cmd_vld & w_cmd_err),
+            (w_st_load & w_cmd_vld & ~reg_cmd_legal), w_wr_quit,
             (w_byte_done & w_abort & (reg_fsm_cmd_current_state != ENUM_ST_CMD_CODE)),
             (w_byte_done & reg_state_tx), (w_byte_done & reg_state_rx),
             (w_bit_step & reg_bit_last & reg_state_rx)})
@@ -717,9 +721,10 @@ module m_i2c_ctrl_cmd #(
           endcase
         end
         ENUM_ST_CMD_LOAD: begin
-          casez ({w_cmd_good, reg_frame})
-            2'b1?:   w_fsm_cmd_nxt_state = ENUM_ST_CMD_START;
-            2'b01:   w_fsm_cmd_nxt_state = ENUM_ST_CMD_STOP;
+          casez ({w_cmd_vld, w_cmd_good, reg_frame})
+            3'b0??:  w_fsm_cmd_nxt_state = ENUM_ST_CMD_IDLE;
+            3'b11?:  w_fsm_cmd_nxt_state = ENUM_ST_CMD_START;
+            3'b101:  w_fsm_cmd_nxt_state = ENUM_ST_CMD_STOP;
             default: w_fsm_cmd_nxt_state = ENUM_ST_CMD_RESP;
           endcase
         end

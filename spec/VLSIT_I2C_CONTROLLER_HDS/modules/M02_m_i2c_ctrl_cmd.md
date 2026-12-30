@@ -461,7 +461,7 @@ Runs one command after the other as frames on the bus and writes one response fo
 | State | Function | Outputs | Exits |
 |---|---|---|---|
 | ENUM_ST_CMD_IDLE | Waits for a command or a recovery request | `o_ctrl_busy` = 0 | LOAD: `i_cmd_valid && w_run`<br>RECOV: `w_recover_req` |
-| ENUM_ST_CMD_LOAD | Takes the command, checks it and loads the byte counter | `o_cmd_ready` for one clock | START: `w_cmd_legal`<br>RESP: `!w_cmd_legal` |
+| ENUM_ST_CMD_LOAD | Takes the command, checks it and loads the byte counter | `o_cmd_ready` for one clock | IDLE: `!i_cmd_valid` (cleared)<br>START: `i_cmd_valid && w_cmd_legal`<br>RESP: `i_cmd_valid && !w_cmd_legal` |
 | ENUM_ST_CMD_START | Asks for a START or a repeated START | START request to the bit engine | CODE: `i_bit_done && w_need_code`<br>ADDR: `i_bit_done && !w_need_code` |
 | ENUM_ST_CMD_CODE | Sends the byte and expects no acknowledge, then asks for a repeated START | Byte bits; High-speed timing is selected after the ninth bit | START: `w_byte_done` |
 | ENUM_ST_CMD_ADDR | Sends one or two address bytes and samples the acknowledge | Address bits, arbitration check | WRITE: `w_byte_done && w_ack && !reg_rnw && (reg_len != 0)`<br>READ: `w_byte_done && w_ack && reg_rnw && (reg_len != 0)`<br>STOP: `w_byte_done && (!w_ack \|\| (reg_len == 0))` |
@@ -1078,6 +1078,7 @@ Area and power estimate: about 210 flops, at the default parameters. Flops hold 
 - **Repeats.** Only the first command of a frame is repeated, and only when no data byte has moved.
 - **Recovery.** It needs `ctrl_en` = 1, sends at least one pulse and a STOP, and checks the lines about 3 us later. After a failure, or when it started from the halt, the engine is in the halt.
 - **Abort.** At a received byte the engine answers with NACK. A receive word that was not stored is not counted.
+- **Clear in the cycle of a load.** A command or a transmit word that its queue clears in this cycle is not taken: LOAD goes back to IDLE, and a write waits for the next word.
 - **10-bit read.** Every read sends the full write address, then a repeated START and the read byte.
 - **START byte.** It comes before the High-speed code.
 - **Command number.** It is 0 again after the controller role was off.

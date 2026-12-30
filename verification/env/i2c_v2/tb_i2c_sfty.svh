@@ -199,7 +199,7 @@
   // The queue waits inside a command, so with equal limits both end at the same tick and the command counts.
   task automatic wd_run(input int src, input int lim_ms, input string s);
     realtime t0, t1; logic [31:0] q; int e;
-    e = (lim_ms == 0 || lim_ms > 40) ? 40 : lim_ms; reset_ip(); fast(); wr(TICK, 10); wr(TOLOW, 0); wr(TOEXT, 0); wr(TADDR, 32'h8000_0033);
+    e = (lim_ms == 0 || lim_ms > 39) ? 39 : lim_ms; reset_ip(); fast(); wr(TICK, 10); wr(TOLOW, 0); wr(TOEXT, 0); wr(TADDR, 32'h8000_0033);
     wr(SFWDT, (src == 1) ? {10'd0, 6'd40, 2'd0, 6'd40, 2'd0, lim_ms[5:0]} : (src == 2) ? {10'd0, 6'd40, 2'd0, lim_ms[5:0], 2'd0, 6'd40} : {10'd0, lim_ms[5:0], 2'd0, 6'd40, 2'd0, 6'd40});
     case (src)
       1: begin bt_kill_at = 1; on(1); wr(TX, 32'h030201); cmd('h50, 0, 3, C_STOP); wait (bt_scl == 0); end
@@ -207,8 +207,8 @@
       default: begin on(1); cmd('h50, 0, 4, C_STOP); wait (dut.w_que_wait[0]); end
     endcase
     t0 = $realtime; fork wait (ap); #6_000_000; join_any t1 = $realtime - t0; eq(ap, 1, {s, " alarm"});
-    chk(t1 >= ((src == 1) ? 0.9 : 1.0) * e * 100_000 && t1 <= (e + 1) * 100_000 + 5000, $sformatf("%s: %0.0f ns for %0d ms", s, t1, e));
-    alm(A_WDT, s); eq(st[10:8], (src == 3 && e == 40) ? 1 : src, {s, " wdt_src"}); eq(soe | daoe, 0, {s, " lines released"}); if (src != 2) begin rsp(q); eq(q[3:0], 12, {s, " error 0xC"}); end
+    chk(t1 >= ((src == 1) ? 0.9 : 1.0) * e * 100_000 && t1 <= (e + 1) * 100_000 + 200, $sformatf("%s: %0.0f ns for %0d ms", s, t1, e));
+    alm(A_WDT, s); eq(st[10:8], (src == 3 && e == 39) ? 1 : src, {s, " wdt_src"}); eq(soe | daoe, 0, {s, " lines released"}); if (src != 2) begin rsp(q); eq(q[3:0], 12, {s, " error 0xC"}); end
     bt_kill_at = -1; bt_scl = 1; bt_st = 0; bt_sn = 1; #10000; if (src == 2) bc_stop(); bt_on = 1; x_scl = 1; #60000; alm_clr(); act_clr(); eq(dut.w_safe_state, 0, "safe state ends");
   endtask
   task automatic t_swdt();
@@ -501,9 +501,55 @@
     end
   endtask
 
+  // T34 TEST-043 REQ-SAFE-010, INV-009: no output enable in the safe state, also with a hold of a detector
+  task automatic t_ssafe();
+    bit fin; tname = "safe state and detector";
+    for (int f = 0; f < ((P_ASIL > 1) ? 3 : 2); f++) begin
+      reset_ip(); fast(); bt_on = 0; wr(TADDR, 32'h8000_0033); on(2); fin = 0;
+      if (f == 1) begin     // hold of a real wake-up, with a stuck detector, and an alarm of another checker as the clock comes back
+        wr(TWAKE, 1); poll(TWAKE, 'h30, 'h10, 1e5, "armed"); #100; clk_on = 0; pclk_on = 0; #1000; fork begin bc_start(); bc_w(8'h66, 0, "wake address in the safe state"); fin = 1; end join_none
+        wait (wreq); #2000; eq(scl, 0, "SCL held without a clock"); eq(fin, 0, "the frame waits"); force dut.w_wake_scl_low = 1'b1; clk_on = 1; pclk_on = 1; @(negedge clk); force dut.w_sfty_raw_set = 12'h004; @(negedge clk); release dut.w_sfty_raw_set; cyc(8);
+      end else begin        // a detector that is not armed holds SCL: the pad monitor finds it by itself
+        @(negedge clk);
+        if (f == 0) force dut.w_wake_scl_low = 1'b1;
+`ifdef TB_ASIL_D
+        else force dut.gen_wake_c.w_wake_scl_low_c = 1'b1;
+`endif
+        #0.1; eq(soe, 1, "the detector holds SCL"); cyc(20); rd(SFRAW, v); eq(v & A_PAD, A_PAD, "alarm of the pad monitor");
+      end
+      eq(dut.w_safe_state, 1, "safe state"); eq(dut.w_wake_scl_any, 1, "the hold is still there");
+      for (int k = 0; k < 20; k++) begin eq(soe | daoe, 0, $sformatf("hold %0d: no output enable in the safe state", f)); #300; end
+      if (f == 1) eq(fin, 1, "the frame goes on"); else eq(scl, 1, "SCL is released");
+      release dut.w_wake_scl_low;
+`ifdef TB_ASIL_D
+      release dut.gen_wake_c.w_wake_scl_low_c;
+`endif
+      disable fork; bc_scl = 1; bc_sda = 1; #2000;
+    end
+    reset_ip(); fast(); bt_on = 0; wr(TADDR, 32'h8000_0033); on(2); bc_start(); bc_w(8'h66, 1, "normal address"); bc_stop();
+  endtask
+
+  // T35 TEST-044 REQ-SAFE-012: the time of a watchdog at each phase of its millisecond. One ms is 100 us here
+  realtime wd_off = 0, wd_tick = 0;
+  task automatic wd_ph(input int lim, input realtime at, output realtime t1);
+    realtime t0; reset_ip(); fast(); wr(TICK, 10); wr(TOLOW, 0); wr(TOEXT, 0); wr(TADDR, 32'h8000_0033); wr(SFWDT, {10'd0, 6'd40, 2'd0, lim[5:0], 2'd0, 6'd40}); bt_on = 0; wr(TCTL, 1); on(2);
+    @(posedge `MON.reg_tick_ms); #(at); fork begin bc_start(); bc_w(8'h66, 0, "address of a stopped target"); end join_none
+    wait (dut.w_scl_held[1]); t0 = $realtime; wd_off = t0 - wd_tick; fork begin fork wait (soe == 0 && dut.w_safe_state); #6_000_000; join_any disable fork; end join t1 = $realtime - t0; #30000; disable fork; bc_scl = 1; bc_sda = 1; #2000;
+  endtask
+  always @(posedge `MON.reg_tick_ms) wd_tick = $realtime;
+  task automatic t_swdp();
+    realtime t, mx, w; int lims[4]; tname = "watchdog phase"; lims = '{40, 0, 63, 39};
+    wd_ph(1, 0, t); w = 100_000.0 - wd_off;         // start time that puts the hold just after a tick
+    mx = 0; for (int p = 0; p < 20; p++) begin wd_ph(1, p * 5000, t); mx = (t > mx) ? t : mx; chk(t >= 0.99 * 100_000 && t <= 2 * 100_000 + 200, $sformatf("1 ms, phase %0d: %0.0f ns", p, t)); end
+    foreach (lims[i]) for (int p = 0; p < ((i == 0) ? 3 : 1); p++) begin
+      wd_ph(lims[i], w + 50 + p * 40_000, t);
+      chk(t >= 39 * 100_000 - 100 && t <= 40 * 100_000 + 200, $sformatf("limit %0d, phase %0d: %0.0f ns for at most 40 ms", lims[i], p, t));
+    end
+  endtask
+
   task automatic run_sfty(input int t);
     case (t)
-      20: t_sque(); 21: t_sbus(); 23: t_slock(); 24: t_spad(); 26: t_swdt(); 27: t_salm(); 28: t_sinj(); 29: t_sword(); 30: t_sact(); 31: t_sirq();
+      20: t_sque(); 21: t_sbus(); 23: t_slock(); 24: t_spad(); 26: t_swdt(); 27: t_salm(); 28: t_sinj(); 29: t_sword(); 30: t_sact(); 31: t_sirq(); 34: t_ssafe(); 35: t_swdp();
 `ifdef TB_ASIL_D
       22: t_sshd(); 25: t_swake();
 `endif

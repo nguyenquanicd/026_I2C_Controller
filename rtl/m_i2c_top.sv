@@ -3,7 +3,7 @@
  * Author       : VLSI Technology (user)
  * AI Flow      : VLSIT RTL Generator AI Automation Flow
  * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_RTL_Generator_AI_Model
- * Date         : 2026-12-28
+ * Date         : 2026-12-29
  * Description  : I2C 2.0 top level (spec section 14.2): resets, version constant, register block,
  *                host logic, controller engines, target engine, wake-up detector, pad stage and
  *                glue logic. PARA_ASIL_TARGET adds the safety stage of the bus, the lockstep, the
@@ -454,6 +454,7 @@ module m_i2c_top #(
   logic w_wake_hold_c;
   logic [7:0] w_wake_byte_c;
   logic w_wake_scl_any;
+  logic w_wake_scl_on;
   logic w_wake_req;
   logic w_tgt_wake_hold;
   logic [7:0] w_tgt_wake_byte;
@@ -1823,9 +1824,22 @@ module m_i2c_top #(
     .o_q         (w_alert_n_sync)
   );
 
+  // The safe state turns the hold of the detector off (INV-009). It comes from one flop, so
+  // the hold without a clock stays free of glitches.
+  if (PARA_ASIL_TARGET != 0) begin : gen_wake_safe
+    logic w_safe_state_n;
+
+    VLSIT_CELL_INV  u_dont_touch_safe_inv (.I (w_safe_state), .ZN (w_safe_state_n));
+    VLSIT_CELL_AND2 u_dont_touch_wake_safe (.A (w_wake_scl_any), .B (w_safe_state_n),
+                                            .Z (w_wake_scl_on));
+  end else begin : gen_no_wake_safe
+    // There is no safe state without the monitor.
+    assign w_wake_scl_on = w_wake_scl_any;
+  end
+
   // Output enables: the hold of the detector is added without a clock, and scan mode turns both
   // enables off.
-  VLSIT_CELL_OR2  u_dont_touch_scl_hold (.A (w_scl_oe), .B (w_wake_scl_any), .Z (w_scl_oe_hold));
+  VLSIT_CELL_OR2  u_dont_touch_scl_hold (.A (w_scl_oe), .B (w_wake_scl_on), .Z (w_scl_oe_hold));
   VLSIT_CELL_AND2 u_dont_touch_scl_oe (.A (w_scl_oe_hold), .B (w_scan_off), .Z (o_pad_scl_oe));
   VLSIT_CELL_AND2 u_dont_touch_sda_oe (.A (w_sda_oe), .B (w_scan_off), .Z (o_pad_sda_oe));
 
