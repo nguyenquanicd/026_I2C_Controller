@@ -58,7 +58,7 @@ try:
 except ImportError:
     load_workbook = None
 
-ROOT = Path(r"C:/Users/PC/.claude/skills/vlsit-asic-ip-microspec")
+ROOT = Path(r"tools/.claude/skills/vlsit-asic-ip-microspec")
 TEMPLATE = ROOT / "reference" / "templates" / "VLSIT_CSR_Specification_Template.xlsx"
 TYPES = {"rw", "ro", "rwi", "w1c", "w0c", "w2c", "r2c", "wo"}
 HW_TYPES = {"rwi", "w1c", "w0c", "w2c", "r2c"}   # types with i_hw_we_ and i_hw_wdata_ ports

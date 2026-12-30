@@ -10,8 +10,8 @@ import sys
 import time
 
 D = os.path.dirname(os.path.dirname(os.path.abspath(__file__))).replace("\\", "/")   # .../verification
-PYEXE = "C:/Users/PC/AppData/Local/Programs/Python/Python312/python.exe"
-BASH = "C:/Program Files/Git/bin/sh.exe"
+PYEXE = "python"
+BASH = "Program Files/Git/bin/sh.exe"
 LOG = os.path.join(D, "sys", "logs", "robust.log")
 RETRIES = 60
 PAUSE = 60
