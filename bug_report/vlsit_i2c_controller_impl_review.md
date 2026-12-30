@@ -22,10 +22,10 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 
 | Bug ID | Title | Severity | Classification | Proposed action | Engineer Confirmation | Status |
 |---|---|---|---|---|---|---|
-| BUG-012 | A command can start as its queue is cleared | High | RTL defect | Fix RTL | Fix RTL | Fixed - awaiting regression |
-| BUG-013 | Wake hold can keep SCL driven in the safe state | Critical | RTL defect | Fix RTL | Fix RTL | Fixed - awaiting regression |
-| BUG-014 | Watchdog expiration can exceed 40 ms | High | RTL defect | Fix RTL | Fix RTL | Fixed - awaiting regression |
-| BUG-015 | A NACKed 10-bit target address can authorize a repeated-START read | High | RTL defect | Fix RTL | Fix RTL | Fixed - awaiting regression |
+| BUG-012 | A command can start as its queue is cleared | High | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-013 | Wake hold can keep SCL driven in the safe state | Critical | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-014 | Watchdog expiration can exceed 40 ms | High | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-015 | A NACKed 10-bit target address can authorize a repeated-START read | High | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-016 | 600 MHz and asynchronous clock timing closure is unverified | High | Tool or flow issue | Need more info | Pending | Open |
 | BUG-017 | Formal, coverage and revision-level evidence is incomplete | High | Tool or flow issue | Need more info | Pending | Open |
 | BUG-018 | Safety injection coverage falls short of the checker contract | High | RTL defect | Fix RTL | Pending | Open |
@@ -41,7 +41,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Low | 0 |
 | Pending confirmation | 3 |
 | Engineer confirmed | 4 |
-| Closed | 0 |
+| Closed | 4 |
 
 ## 3. Bugs
 
@@ -62,7 +62,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Symptom | The host immediately makes command valid low through w_blk. LOAD still asserts w_load, captures the retained output-stage bits and leaves for START based on the preceding legal-command sample. The host computes w_pop with current valid low and performs no pop. |
 | Expected | Execute a command only when the command queue and engine accept the same word. Queue clear blocks that acceptance. |
 | Root-cause analysis | HDS §5.1 and REQ-FUNC-001/002, rtl/m_i2c_host.sv:391, rtl/m_i2c_ctrl_cmd.sv:485,711,719,899. Command LOAD ignores current validity |
-| Evidence | HDS §5.1 and REQ-FUNC-001/002, rtl/m_i2c_host.sv:391, rtl/m_i2c_ctrl_cmd.sv:485,711,719,899. Runs of test 32 (TEST-041): before: old_fast_T32 FAIL with 5 errors, each for a clear in one exact cycle; after: new_fast_T32 and new_asild_T32 PASS |
+| Evidence | HDS §5.1 and REQ-FUNC-001/002, rtl/m_i2c_host.sv:391, rtl/m_i2c_ctrl_cmd.sv:485,711,719,899. Runs of test 32 (TEST-041): before: old_fast_T32 FAIL with 5 errors, each for a clear in one exact cycle; after: new_fast_T32 and new_asild_T32 PASS. Regression of 2026-12-30: 140 of 140 runs in eight configurations and 52 of 52 injected faults |
 | Classification | RTL defect |
 | Confidence | FACT |
 | Severity | High. A command that software cleared can generate external bus traffic and a response without a matching queue pop. |
@@ -71,8 +71,8 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Fix RTL |
 | Engineer | IP owner |
 | Date | 2026-12-29 |
-| Resolution | A command is loaded only while it is valid; otherwise LOAD returns to IDLE without a START, an error or a response (rtl/m_i2c_ctrl_cmd.sv). The same defect was found and corrected in both transmit paths: the byte of the controller (rtl/m_i2c_ctrl_cmd.sv) and the byte of the target (rtl/m_i2c_tgt.sv). Commit: not made yet |
-| Status | Fixed - awaiting regression |
+| Resolution | A command is loaded only while it is valid; otherwise LOAD returns to IDLE without a START, an error or a response (rtl/m_i2c_ctrl_cmd.sv). The same defect was found and corrected in both transmit paths: the byte of the controller (rtl/m_i2c_ctrl_cmd.sv) and the byte of the target (rtl/m_i2c_tgt.sv). Commit: db60b2a. Fail before: old_fast_T32; pass after: new_fast_T32, new_asild_T32 |
+| Status | Closed |
 
 ### BUG-013 Wake hold can keep SCL driven in the safe state
 
@@ -91,7 +91,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Symptom | The pad stage disables its own output enables. The top level ORs detector hold into SCL after that stage and the final gate only checks scan mode. The top output continues to assert SCL output enable whenever the detector holds. |
 | Expected | HDS INV-009 requires all pad output enables to be zero in the safe state. HDS REC-17 already identifies the bypass. |
 | Root-cause analysis | HDS §5.4 INV-009, §18.1 REC-17, rtl/m_i2c_top.sv:1787,1828,2190, rtl/m_i2c_pad.sv:181,419. Wake hold bypasses final safety disable |
-| Evidence | HDS §5.4 INV-009, §18.1 REC-17, rtl/m_i2c_top.sv:1787,1828,2190, rtl/m_i2c_pad.sv:181,419. Runs of test 34 (TEST-043): before: old_asild_T34 FAIL with 63 errors; after: new_asild_T34 PASS |
+| Evidence | HDS §5.4 INV-009, §18.1 REC-17, rtl/m_i2c_top.sv:1787,1828,2190, rtl/m_i2c_pad.sv:181,419. Runs of test 34 (TEST-043): before: old_asild_T34 FAIL with 63 errors; after: new_asild_T34 PASS. Regression of 2026-12-30: 140 of 140 runs in eight configurations and 52 of 52 injected faults |
 | Classification | RTL defect |
 | Confidence | FACT |
 | Severity | Critical. The controller can continue holding the shared bus low after its safety mechanism requests release. |
@@ -100,8 +100,8 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Fix RTL |
 | Engineer | IP owner |
 | Date | 2026-12-29 |
-| Resolution | The safe state blocks the hold of both wake-up detectors in front of the last cells of the SCL enable, with library cells (rtl/m_i2c_top.sv; DEC-039). Software turns the detector off before it clears the alarm. Commit: not made yet |
-| Status | Fixed - awaiting regression |
+| Resolution | The safe state blocks the hold of both wake-up detectors in front of the last cells of the SCL enable, with library cells (rtl/m_i2c_top.sv; DEC-039). Software turns the detector off before it clears the alarm. Commit: db60b2a. Fail before: old_asild_T34; pass after: new_asild_T34 |
+| Status | Closed |
 
 ### BUG-014 Watchdog expiration can exceed 40 ms
 
@@ -120,7 +120,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Symptom | The counter starts at zero and increments on each global millisecond tick. The 40th tick increments 39 to 40. The hit requires equality while a tick is high, so it arrives on the 41st tick, followed by registered stop and release paths. The accelerated watchdog test admits an extra tick of its scaled millisecond interval (verification/env/i2c_v2/tb_i2c_sfty.svh:210), so its reported pass permits this result. |
 | Expected | REQ-SAFE-012 bounds the total time to 40 ms. HSR-13 applies the bound to command, SCL hold and queue wait. |
 | Root-cause analysis | HDS §4 REQ-SAFE-012 and §12 ERR-025, rtl/m_i2c_sfty_mon.sv:375,401,414,424, rtl/m_i2c_top.sv:2173, verification/env/i2c_v2/tb_i2c_sfty.svh:210. Watchdog expires on tick after limit |
-| Evidence | HDS §4 REQ-SAFE-012 and §12 ERR-025, rtl/m_i2c_sfty_mon.sv:375,401,414,424, rtl/m_i2c_top.sv:2173, verification/env/i2c_v2/tb_i2c_sfty.svh:210. Runs of test 35 (TEST-044): before: old_asild_T35 FAIL, limit 0 ended after 40.2 to 41.0 ms; after: new_asild_T35 PASS |
+| Evidence | HDS §4 REQ-SAFE-012 and §12 ERR-025, rtl/m_i2c_sfty_mon.sv:375,401,414,424, rtl/m_i2c_top.sv:2173, verification/env/i2c_v2/tb_i2c_sfty.svh:210. Runs of test 35 (TEST-044): before: old_asild_T35 FAIL, limit 0 ended after 40.2 to 41.0 ms; after: new_asild_T35 PASS. Regression of 2026-12-30: 140 of 140 runs in eight configurations and 52 of 52 injected faults |
 | Classification | RTL defect |
 | Confidence | FACT |
 | Severity | High. With a correctly calibrated tick, elapsed time can approach 41 ms before the stop pipeline. The claimed safety reaction bound is exceeded. |
@@ -129,8 +129,8 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Fix RTL |
 | Engineer | IP owner |
 | Date | 2026-12-29 |
-| Resolution | Option B: the longest limit is 39, so 0 and 40 to 63 end after at most 40 ms plus a reaction of a few core cycles (rtl/m_i2c_sfty_mon.sv; DEC-038). The register text says so. Commit: not made yet |
-| Status | Fixed - awaiting regression |
+| Resolution | Option B: the longest limit is 39, so 0 and 40 to 63 end after at most 40 ms plus a reaction of a few core cycles (rtl/m_i2c_sfty_mon.sv; DEC-038). The register text says so. Commit: db60b2a. Fail before: old_asild_T35; pass after: new_asild_T35 |
+| Status | Closed |
 
 ### BUG-015 A NACKed 10-bit target address can authorize a repeated-START read
 
@@ -149,7 +149,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Symptom | ADEC enters IGN after the NACK, but every w_dec_adr copies reg_hit into reg_ten_own independently of reg_ack. The repeated START preserves that vector, and the read-header compare uses it to decide that the target is addressed. |
 | Expected | The remembered 10-bit address comes from an acknowledged complete write-form address. A read header without that history must not match. |
 | Root-cause analysis | HDS REQ-FUNC-008/009, rtl/m_i2c_tgt.sv:487,551,635,835,845. Target retains 10-bit match after NACK |
-| Evidence | HDS REQ-FUNC-008/009, rtl/m_i2c_tgt.sv:487,551,635,835,845. Runs of test 33 (TEST-042): before: old_fast_T33 and old_asild_T33 FAIL; after: new_fast_T33 and new_asild_T33 PASS |
+| Evidence | HDS REQ-FUNC-008/009, rtl/m_i2c_tgt.sv:487,551,635,835,845. Runs of test 33 (TEST-042): before: old_fast_T33 and old_asild_T33 FAIL; after: new_fast_T33 and new_asild_T33 PASS. Regression of 2026-12-30: 140 of 140 runs in eight configurations and 52 of 52 injected faults |
 | Classification | RTL defect |
 | Confidence | FACT |
 | Severity | High. The target can offer an address decision and subsequently drive transmit data after software refused the preceding address. |
@@ -158,8 +158,8 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Fix RTL |
 | Engineer | IP owner |
 | Date | 2026-12-29 |
-| Resolution | A 10-bit address belongs to an entry only after an ACK; a refused read header keeps the owner, so the controller can repeat it (rtl/m_i2c_tgt.sv; DEC-040). Commit: not made yet |
-| Status | Fixed - awaiting regression |
+| Resolution | A 10-bit address belongs to an entry only after an ACK; a refused read header keeps the owner, so the controller can repeat it (rtl/m_i2c_tgt.sv; DEC-040). Commit: db60b2a. Fail before: old_fast_T33, old_asild_T33; pass after: new_fast_T33, new_asild_T33 |
+| Status | Closed |
 
 ### BUG-016 600 MHz and asynchronous clock timing closure is unverified
 
