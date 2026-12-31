@@ -3,7 +3,7 @@
  * Author       : VLSI Technology (user)
  * AI Flow      : VLSIT RTL Generator AI Automation Flow
  * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_RTL_Generator_AI_Model
- * Date         : 2026-12-24
+ * Date         : 2026-12-30
  * Description  : I2C 2.0 bit engine of the controller (spec M03): makes SCL and the SDA edges of a
  *                START, a bit, a STOP, a recovery pulse and the long low. It finds the loss of the
  *                arbitration, the extend time-out and a START that is not possible. In a safety
@@ -56,6 +56,7 @@ module m_i2c_ctrl_bit #(
   input  wire         i_sfty_stop,
   output logic        o_scl_held,
   input  wire         i_inj_ext,
+  input  wire         i_inj_fsm,
 
   // Filtered lines and bus state
   input  wire         i_scl_flt,
@@ -137,6 +138,7 @@ module m_i2c_ctrl_bit #(
   logic w_scl_seen;
   logic w_scl_fell;
   logic w_state_bad;
+  logic [3:0] w_state_chk;
   logic w_state_idle;
   logic w_st_lowb;
 
@@ -235,6 +237,9 @@ module m_i2c_ctrl_bit #(
 
   // State decodes: an unused encoding, and the two states without a frame.
   assign w_state_bad  = (reg_fsm_bit_current_state > ENUM_ST_BIT_BUF);
+  // State that the reported check sees. The injection shows it an unused code; the engine itself is
+  // not disturbed.
+  assign w_state_chk  = reg_fsm_bit_current_state | {4{(PARA_ASIL_TARGET != '0) & i_inj_fsm}};
   assign w_state_idle = (reg_fsm_bit_current_state == ENUM_ST_BIT_FREE) |
                         (reg_fsm_bit_current_state == ENUM_ST_BIT_BUF);
 
@@ -665,7 +670,7 @@ module m_i2c_ctrl_bit #(
       reg_bit_err[1] <= w_low_err & (reg_op_vld | ~w_state_idle) & ~w_sfty_stop;
       reg_bit_err[2] <= w_ext_to & ~w_sfty_stop;
       reg_bit_err[3] <= w_start_bad & ~w_sfty_stop;
-      reg_fsm_err    <= w_state_bad;
+      reg_fsm_err    <= (w_state_chk > ENUM_ST_BIT_BUF);
       reg_rls        <= w_ext_to;
     end
   end

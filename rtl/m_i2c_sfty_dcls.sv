@@ -3,7 +3,7 @@
  * Author       : VLSI Technology (user)
  * AI Flow      : VLSIT RTL Generator AI Automation Flow
  * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_RTL_Generator_AI_Model
- * Date         : 2026-12-26
+ * Date         : 2026-12-30
  * Description  : I2C 2.0 delayed lockstep (spec M09), built when PARA_ASIL_TARGET is not 0. The
  *                second copies of the engines, and for ASIL D of the host and pad logic, run two
  *                cycles behind the main copies. The outputs of the main copies are delayed by two
@@ -75,11 +75,11 @@ module m_i2c_sfty_dcls #(
   // Width of each bus: the ports of the block except clock and reset.
   localparam logic [31:0] LPARA_IN_CMD_W = 128,
   localparam logic [31:0] LPARA_OUT_CMD_W = 114,
-  localparam logic [31:0] LPARA_IN_BIT_W = 203,
+  localparam logic [31:0] LPARA_IN_BIT_W = 204,
   localparam logic [31:0] LPARA_OUT_BIT_W = 14,
-  localparam logic [31:0] LPARA_IN_TGT_W = 268 + (22 * PARA_TGT_ADDR_NUM),
+  localparam logic [31:0] LPARA_IN_TGT_W = 271 + (22 * PARA_TGT_ADDR_NUM),
   localparam logic [31:0] LPARA_OUT_TGT_W = 87,
-  localparam logic [31:0] LPARA_IN_HOST_W = 1404 + LPARA_QMEM_W,
+  localparam logic [31:0] LPARA_IN_HOST_W = 1409 + LPARA_QMEM_W,
   localparam logic [31:0] LPARA_OUT_HOST_W = 354 + LPARA_QMEM_W,
   localparam logic [31:0] LPARA_IN_PAD_W = 82,
   localparam logic [31:0] LPARA_OUT_PAD_W = 23,
@@ -106,9 +106,10 @@ module m_i2c_sfty_dcls #(
   input  wire  [LPARA_IN_PAD_W-1:0]   i_in_pad,
   input  wire  [LPARA_OUT_PAD_W-1:0]  i_out_pad,
 
-  // Accepted injections, and their done pulses in the order engines, host
+  // Accepted injections with the selected group, and their done pulses in the order engines, host
   input  wire                         i_inj_dcls_eng,
   input  wire                         i_inj_dcls_host,
+  input  wire  [4:0]                  i_inj_chk_sel,
   output logic [1:0]                  o_inj_done,
 
   // Events, and the group of the first difference in the coding of i2c_sfty_sts.dcls_grp
@@ -203,6 +204,7 @@ module m_i2c_sfty_dcls #(
     logic        bit_inj_arb;
     logic        sfty_stop;
     logic        inj_ext;
+    logic        inj_fsm;
     logic        scl_flt;
     logic        sda_flt;
     logic        bus_busy;
@@ -250,6 +252,7 @@ module m_i2c_sfty_dcls #(
     logic [1:0]                        que_clr;
     logic                              sfty_stop;
     logic                              inj_ext;
+    logic [2:0]                        inj_fsm;
     logic                              act_go;
     logic                              act_ack_val;
     logic                              act_arm;
@@ -359,6 +362,7 @@ module m_i2c_sfty_dcls #(
     logic [7:0]               t_rx_code;
     logic                     inj_que_crc;
     logic [2:0]               inj_que_sel;
+    logic [4:0]               inj_chk_sel;
     logic                     inj_open;
     logic [LPARA_QMEM_W+11:0] qmem_rd;
     logic                     cfg_ctrl_en;
@@ -506,6 +510,7 @@ module m_i2c_sfty_dcls #(
   logic [1:0] reg_rst_n_dly;
   logic reg_inj_eng_dly;
   logic w_inj_eng_pls;
+  logic [2:0] w_inj_grp;
   logic w_inj_host_pls;
   logic [4:0] w_grp_bad;
   logic [4:0] reg_grp_err;
@@ -689,6 +694,7 @@ module m_i2c_sfty_dcls #(
       .i_sfty_stop     (reg_in_bit_d2.sfty_stop),
       .o_scl_held      (w_cp_bit.scl_held),
       .i_inj_ext       (reg_in_bit_d2.inj_ext),
+      .i_inj_fsm       (reg_in_bit_d2.inj_fsm),
       .i_scl_flt       (reg_in_bit_d2.scl_flt),
       .i_sda_flt       (reg_in_bit_d2.sda_flt),
       .i_bus_busy      (reg_in_bit_d2.bus_busy),
@@ -718,7 +724,7 @@ module m_i2c_sfty_dcls #(
     assign w_df_bit = reg_out_bit_d2 ^ w_cp_bit;
     // Compared bits, filled up with 0 to a multiple of four.
     assign w_ex_cmd = (4*LPARA_DF_CMD_W)'(w_df_cmd ^
-                                   {{(LPARA_OUT_CMD_W-1){1'b0}}, w_inj_eng_pls});
+                                   {{(LPARA_OUT_CMD_W-1){1'b0}}, w_inj_grp[0]});
 
     // One flop for four compared bits, so that the logic behind the copy stays short.
     for (genvar gd = 0; gd < LPARA_DF_CMD_W; gd++) begin : gen_df_cmd
@@ -730,7 +736,8 @@ module m_i2c_sfty_dcls #(
       end
     end
     // Compared bits, filled up with 0 to a multiple of four.
-    assign w_ex_bit = (4*LPARA_DF_BIT_W)'(w_df_bit);
+    assign w_ex_bit = (4*LPARA_DF_BIT_W)'(w_df_bit ^
+                                   {{(LPARA_OUT_BIT_W-1){1'b0}}, w_inj_grp[1]});
 
     // One flop for four compared bits, so that the logic behind the copy stays short.
     for (genvar gd = 0; gd < LPARA_DF_BIT_W; gd++) begin : gen_df_bit
@@ -749,7 +756,7 @@ module m_i2c_sfty_dcls #(
     logic w_unused_ctrl;
 
     // No engine and no compare.
-    assign w_unused_ctrl  = ^{i_in_cmd, i_out_cmd, i_in_bit, i_out_bit};
+    assign w_unused_ctrl  = ^{i_in_cmd, i_out_cmd, i_in_bit, i_out_bit, w_inj_grp[1:0]};
     assign w_grp_bad[1:0] = '0;
   end
 
@@ -805,6 +812,7 @@ module m_i2c_sfty_dcls #(
       .i_sfty_stop        (reg_in_tgt_d2.sfty_stop),
       .o_scl_held         (w_cp_tgt.scl_held),
       .i_inj_ext          (reg_in_tgt_d2.inj_ext),
+      .i_inj_fsm          (reg_in_tgt_d2.inj_fsm),
       .o_que_wait         (w_cp_tgt.que_wait),
       .i_act_go           (reg_in_tgt_d2.act_go),
       .i_act_ack_val      (reg_in_tgt_d2.act_ack_val),
@@ -883,7 +891,7 @@ module m_i2c_sfty_dcls #(
     assign w_df_tgt = reg_out_tgt_d2 ^ w_cp_tgt;
     // Compared bits, filled up with 0 to a multiple of four.
     assign w_ex_tgt = (4*LPARA_DF_TGT_W)'(w_df_tgt ^
-                                   {{(LPARA_OUT_TGT_W-1){1'b0}}, (w_inj_eng_pls & (PARA_EN_CTRL == '0))});
+                                   {{(LPARA_OUT_TGT_W-1){1'b0}}, w_inj_grp[2]});
 
     // One flop for four compared bits, so that the logic behind the copy stays short.
     for (genvar gd = 0; gd < LPARA_DF_TGT_W; gd++) begin : gen_df_tgt
@@ -894,13 +902,13 @@ module m_i2c_sfty_dcls #(
           reg_df_tgt[gd] <= |w_ex_tgt[(4*gd)+:4];
       end
     end
-    // Any difference. Without the controller role the injection uses the target engine.
+    // Any difference.
     assign w_grp_bad[2] = |reg_df_tgt;
   end else begin : gen_no_tgt
     logic w_unused_tgt;
 
     // No engine and no compare.
-    assign w_unused_tgt = ^{i_in_tgt, i_out_tgt};
+    assign w_unused_tgt = ^{i_in_tgt, i_out_tgt, w_inj_grp[2]};
     assign w_grp_bad[2] = 1'b0;
   end
 
@@ -1004,6 +1012,7 @@ module m_i2c_sfty_dcls #(
       .o_ev_par        (w_cp_host.ev_par),
       .i_inj_que_crc   (reg_in_host_d2.inj_que_crc),
       .i_inj_que_sel   (reg_in_host_d2.inj_que_sel),
+      .i_inj_chk_sel   (reg_in_host_d2.inj_chk_sel),
       .o_inj_que_done  (w_cp_host.inj_que_done),
       .i_inj_open      (reg_in_host_d2.inj_open),
       .i_qmem_rd       (reg_in_host_d2.qmem_rd),
@@ -1143,11 +1152,13 @@ module m_i2c_sfty_dcls #(
     assign w_df_host = reg_out_host_d2 ^ w_cp_host;
     // Difference of the two copies.
     assign w_df_pad = reg_out_pad_d2 ^ w_cp_pad;
-    // The injection inverts one compared bit of the host for one cycle.
+    // The injection inverts one compared bit of the host (selection 0) or of the pad logic
+    // (selection 1) for one cycle.
     assign w_inj_host_pls = i_inj_dcls_host & ~reg_inj_host_dly;
     // Compared bits, filled up with 0 to a multiple of four.
     assign w_ex_host = (4*LPARA_DF_HOST_W)'(w_df_host ^
-                                   {{(LPARA_OUT_HOST_W-1){1'b0}}, w_inj_host_pls});
+                                   {{(LPARA_OUT_HOST_W-1){1'b0}},
+                                    (w_inj_host_pls & (i_inj_chk_sel == 5'd0))});
 
     // One flop for four compared bits, so that the logic behind the copy stays short.
     for (genvar gd = 0; gd < LPARA_DF_HOST_W; gd++) begin : gen_df_host
@@ -1159,7 +1170,9 @@ module m_i2c_sfty_dcls #(
       end
     end
     // Compared bits, filled up with 0 to a multiple of four.
-    assign w_ex_pad = (4*LPARA_DF_PAD_W)'(w_df_pad);
+    assign w_ex_pad = (4*LPARA_DF_PAD_W)'(w_df_pad ^
+                                   {{(LPARA_OUT_PAD_W-1){1'b0}},
+                                    (w_inj_host_pls & (i_inj_chk_sel == 5'd1))});
 
     // One flop for four compared bits, so that the logic behind the copy stays short.
     for (genvar gd = 0; gd < LPARA_DF_PAD_W; gd++) begin : gen_df_pad
@@ -1192,6 +1205,12 @@ module m_i2c_sfty_dcls #(
 
   // One error flop for each group, and the last value of the injection.
   assign w_inj_eng_pls = i_inj_dcls_eng & ~reg_inj_eng_dly;
+  // Group that gets the injected difference: command engine, bit engine or target engine. Without
+  // the controller role selection 0 uses the target engine. Other values change nothing.
+  assign w_inj_grp     = {3{w_inj_eng_pls}} &
+                         {((i_inj_chk_sel == 5'd2) |
+                           ((PARA_EN_CTRL == '0) & (i_inj_chk_sel == 5'd0))),
+                          (i_inj_chk_sel == 5'd1), (i_inj_chk_sel == 5'd0)};
   // Registered result of the compare.
   always_ff @(posedge i_clk_core, negedge i_rst_n_core) begin : p_ff_err
     if (!i_rst_n_core) begin

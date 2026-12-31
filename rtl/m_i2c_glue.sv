@@ -3,7 +3,7 @@
  * Author       : VLSI Technology (user)
  * AI Flow      : VLSIT RTL Generator AI Automation Flow
  * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_RTL_Generator_AI_Model
- * Date         : 2026-12-25
+ * Date         : 2026-12-30
  * Description  : I2C 2.0 glue logic (spec M07): APB parity check (REQ-SAFE-001) in the APB
  *                clock, and the status, state error and request functions between the blocks in
  *                the core clock.
@@ -64,8 +64,10 @@ module m_i2c_glue #(
   // Parity error of the cycle before, from a flop.
   output logic        o_apb_err_pls,
 
-  // Safety build: 1 inverts one compared parity bit of an access.
+  // Safety build: 1 inverts one compared parity bit of an access. The selection comes from the core
+  // clock; it is stable while the injection is 1.
   input  wire         i_inj_apb_par,
+  input  wire  [4:0]  i_inj_apb_sel,
 
   // Controller status for the registers (core clock).
   input  wire  [3:0]  i_cmd_state,
@@ -124,28 +126,41 @@ module m_i2c_glue #(
     logic w_bad_sel;
     logic w_bad_addr;
     logic w_bad_wdata;
-    logic w_flip;
+    logic w_inj_hit;
+    logic [9:0] w_flip;
+    logic [9:0] w_sel_dec;
     logic w_bad;
     logic w_setup_err;
     logic reg_apb_err;
     logic reg_err_pls;
     logic reg_inj_used;
+    logic [9:0] reg_flip;
 
-    // Injected fault: the received parity of the lower address byte is inverted in the setup phase
-    // of one access. A fault that arrives in an access phase waits for the next access, because
-    // only the setup phase can refuse an access.
-    assign w_flip      = (PARA_ASIL_TARGET != '0) & i_inj_apb_par & ~reg_inj_used & ~i_apb_penable;
+    // Injected fault: one received parity bit is inverted in the setup phase of one access. A fault
+    // that arrives in an access phase waits for the next access, because only the setup phase can
+    // refuse an access. Write data and strobes (selections 5 to 9) wait for a write.
+    assign w_inj_hit   = (PARA_ASIL_TARGET != '0) & i_apb_psel & ~i_apb_penable &
+                         ((|reg_flip[4:0]) | (i_apb_pwrite & (|reg_flip[9:5])));
+    // Order: strobes, write data bytes 3 to 0, enable, select, control, address bytes 1 and 0. Only
+    // the check of the select also runs without an access, so its flip needs the select.
+    assign w_flip      = reg_flip & {10{(PARA_ASIL_TARGET != '0) & ~i_apb_penable}} &
+                         {6'h3F, i_apb_psel, 3'h7};
+    // Decode of the selection.
+    for (genvar gf = 0; gf < 10; gf++) begin : gen_sel
+      assign w_sel_dec[gf] = (i_inj_apb_sel == 5'(gf));
+    end
     // Checks of the select, of address and control, and of the write data. A group is checked
     // while it is valid.
-    assign w_bad_sel   = (i_apb_pselchk == i_apb_psel);
-    assign w_bad_addr  = ((i_apb_paddrchk ^ {1'b0, w_flip}) !=
+    assign w_bad_sel   = ((i_apb_pselchk ^ w_flip[3]) == i_apb_psel);
+    assign w_bad_addr  = ((i_apb_paddrchk ^ w_flip[1:0]) !=
                           {~^i_apb_paddr[15:8], ~^i_apb_paddr[7:0]}) |
-                         (i_apb_pctrlchk == ^{i_apb_pprot, i_apb_pwrite}) |
-                         (i_apb_penablechk == i_apb_penable);
+                         ((i_apb_pctrlchk ^ w_flip[2]) == ^{i_apb_pprot, i_apb_pwrite}) |
+                         ((i_apb_penablechk ^ w_flip[4]) == i_apb_penable);
     // Write data and strobes.
-    assign w_bad_wdata = (i_apb_pwdatachk != {~^i_apb_pwdata[31:24], ~^i_apb_pwdata[23:16],
-                                              ~^i_apb_pwdata[15:8], ~^i_apb_pwdata[7:0]}) |
-                         (i_apb_pstrbchk == ^i_apb_pstrb);
+    assign w_bad_wdata = ((i_apb_pwdatachk ^ w_flip[8:5]) !=
+                          {~^i_apb_pwdata[31:24], ~^i_apb_pwdata[23:16],
+                           ~^i_apb_pwdata[15:8], ~^i_apb_pwdata[7:0]}) |
+                         ((i_apb_pstrbchk ^ w_flip[9]) == ^i_apb_pstrb);
     // Result of the cycle and of the setup phase.
     assign w_bad       = w_bad_sel | (i_apb_psel & (w_bad_addr | (i_apb_pwrite & w_bad_wdata)));
     assign w_setup_err = i_apb_psel & ~i_apb_penable & w_bad;
@@ -157,11 +172,14 @@ module m_i2c_glue #(
         reg_apb_err  <= 1'b0;
         reg_err_pls  <= 1'b0;
         reg_inj_used <= 1'b0;
+        reg_flip     <= '0;
       end else begin
         reg_apb_err  <= w_setup_err;
         reg_err_pls  <= w_bad;
-        reg_inj_used <= i_inj_apb_par & (reg_inj_used | (i_apb_psel & ~i_apb_penable)) &
-                        (PARA_ASIL_TARGET != '0);
+        reg_inj_used <= i_inj_apb_par & (reg_inj_used | w_inj_hit) & (PARA_ASIL_TARGET != '0);
+        // The selection is decoded into flops, so it adds no logic in front of the parity check.
+        reg_flip     <= w_sel_dec & {10{(PARA_ASIL_TARGET != '0) & i_inj_apb_par & ~reg_inj_used &
+                                        ~w_inj_hit}};
       end
     end
 
@@ -182,7 +200,7 @@ module m_i2c_glue #(
     assign w_unused_chk     = ^{i_clk_apb, i_rst_n_apb, i_apb_penable, i_apb_pwrite, i_apb_paddr,
                                 i_apb_pwdata, i_apb_pstrb, i_apb_pprot, i_apb_paddrchk,
                                 i_apb_pctrlchk, i_apb_pselchk, i_apb_penablechk,
-                                i_apb_pwdatachk, i_apb_pstrbchk, i_inj_apb_par};
+                                i_apb_pwdatachk, i_apb_pstrbchk, i_inj_apb_par, i_inj_apb_sel};
     // Direct connection of the register block.
     assign o_csr_psel       = i_apb_psel;
     assign o_apb_err_pls    = 1'b0;

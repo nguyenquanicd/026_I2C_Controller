@@ -434,6 +434,7 @@ The port groups are listed in section 5.2.
 | `i_cfg_ext_ctrl` | input | 16 | static | CLK-CORE | Workbook | Quasi-static settings | u_csr `o_i2c_to_ext_ext_ctrl` |
 | `i_cfg_low_max` | input | 16 | static | CLK-CORE | Workbook | Quasi-static settings | u_csr `o_i2c_to_low_low_max`, u_pad `i_cfg_low_max` |
 | `i_inj_ext` | input | 1 | level, until its done pulse | CLK-CORE | 0 | Injection: the next clock extension counts as too long | u_sfty_mon `o_inj` |
+| `i_inj_fsm` | input | 1 | level, until the error is reported | CLK-CORE | 0 | Injection: the state check sees an unused code | u_sfty_mon `o_inj_fsm` |
 | `i_sfty_stop` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Watchdog: end the running operation | u_sfty_mon `o_sfty_stop` |
 | `o_scl_held` | output | 1 | level | CLK-CORE | 0 | This engine holds SCL low and waits | u_sfty_mon `i_scl_held` |
 
@@ -450,7 +451,7 @@ The names, the directions and the number of the ports agree with the RTL file of
 | FLT, Filtered lines | `i_scl_flt`, `i_sda_flt` | Peer | Level |
 | CFG, Times | `i_cfg_*` | Peer | Quasi-static |
 | TICK, Microsecond tick | `i_tick` | Peer | One-cycle pulse |
-| SFTY, Safety signals | `i_inj_ext`, `i_sfty_stop`, `o_scl_held` | Both | One-cycle pulse and two levels |
+| SFTY, Safety signals | `i_inj_ext`, `i_inj_fsm`, `i_sfty_stop`, `o_scl_held` | Both | One-cycle pulse and three levels |
 
 - **Order of requests:** the next request may come while the last bit is still on the bus. If it is there before the low time ends, SCL has no gap.
 
@@ -958,6 +959,7 @@ Area and power estimate: about 70 flops, at the default parameters. Flops hold t
 **Safety build:**
 
 - `i_sfty_stop` has the effect of `i_low_to`: both lines are released in the next cycle and no STOP is sent. It has no `o_bit_err` of its own, because the command engine gets the same pulse.
+- `i_inj_fsm` changes only the state value that the reported check sees. The engine keeps its state, and an operation is not disturbed.
 
 ## 12. Verification notes
 

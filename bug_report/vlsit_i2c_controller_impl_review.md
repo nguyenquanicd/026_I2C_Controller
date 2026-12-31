@@ -28,7 +28,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-015 | A NACKed 10-bit target address can authorize a repeated-START read | High | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-016 | 600 MHz and asynchronous clock timing closure is unverified | High | Tool or flow issue | Need more info | Pending | Open |
 | BUG-017 | Formal, coverage and revision-level evidence is incomplete | High | Tool or flow issue | Need more info | Pending | Open |
-| BUG-018 | Safety injection coverage falls short of the checker contract | High | RTL defect | Fix RTL | Pending | Open |
+| BUG-018 | Safety injection coverage falls short of the checker contract | High | RTL defect | Fix RTL | Fix RTL | Open |
 
 ## 2. Summary
 
@@ -39,8 +39,8 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | High | 6 |
 | Medium | 0 |
 | Low | 0 |
-| Pending confirmation | 3 |
-| Engineer confirmed | 4 |
+| Pending confirmation | 2 |
+| Engineer confirmed | 5 |
 | Closed | 4 |
 
 ## 3. Bugs
@@ -236,16 +236,16 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Symptom | Legacy queue parity injection flips a bit only for host queue index 2. The pad injection term flips only the SCL comparison. The HDS already records additional uncovered lockstep, state and register checks under OPN-004. |
 | Expected | REQ-SAFE-014 asks for a keyed one-shot injection ahead of each checker or an approved, documented change to that contract. |
 | Root-cause analysis | HDS REQ-SAFE-014 and §20 OPN-004, rtl/m_i2c_host.sv:406,415,827, rtl/m_i2c_sfty_mon.sv:310. Safety injection reaches a subset of required checkers |
-| Evidence | HDS REQ-SAFE-014 and §20 OPN-004, rtl/m_i2c_host.sv:406,415,827, rtl/m_i2c_sfty_mon.sv:310 |
+| Evidence | HDS REQ-SAFE-014 and §20 OPN-004, rtl/m_i2c_host.sv:406,415,827, rtl/m_i2c_sfty_mon.sv:310 (lines of the RTL before the fix). The sweep found the same limit in SM-08 (1 of 31 registers) and SM-01 (1 of 10 parity bits). Runs of test 36 (TEST-045): before: old_asild_T36 FAIL with 79 errors; after: new_asild_T36 PASS. Regression of 2026-12-31: 145 of 145 runs in nine configurations, 92 of 92 runs with the metastability model and 60 of 60 injected faults |
 | Classification | RTL defect |
 | Confidence | FACT |
 | Severity | High. Firmware cannot establish the specified startup diagnostic coverage through the available injection controls. |
 | Proposed action | Fix RTL: Add independent fault selections for the uncovered checkers and verify one-shot behavior, or have the safety owner amend the requirement and record the diagnostic allocation to startup logic self-test. Build a checker-by-checker injection matrix and exercise each selector with the key open, closed and with a frame active. |
 | Conclusion | The implemented diagnostic interface and the coverage assumed by the functional safety analysis can then be reconciled. |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
+| Engineer Confirmation | Fix RTL |
+| Engineer | IP owner |
+| Date | 2026-12-30 |
+| Resolution | The new field `i2c_sfty_inj.chk_sel` selects the compare that gets the error, for SM-01, SM-03, SM-04, SM-08, SM-09A, SM-09B and SM-10; `que_sel` also selects the queue for SM-02 (DEC-041, coding in HDS 11.2.17). The value 0 keeps the compare of the older RTL. Changed: m_i2c_host, m_i2c_ctrl_bit, m_i2c_tgt, m_i2c_glue, m_i2c_sfty_bus, m_i2c_sfty_dcls, m_i2c_sfty_mon, m_i2c_top and the generated register block. With `PARA_ASIL_TARGET` = 0 the RTL is equivalent to the RTL before. The first form of the fix made two paths too deep; the APB selection is now decoded into 10 flops in m_i2c_glue, and the done pulse of the queue injection comes from a flop in m_i2c_host in the safety builds (HDS 13.2). Commit: not made yet. Fail before: old_asild_T36; pass after: new_asild_T36 |
 | Status | Open |
 
 ## 4. Closing rules

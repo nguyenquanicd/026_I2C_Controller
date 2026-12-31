@@ -512,6 +512,7 @@ The port groups are listed in section 5.2.
 | `i_act_arm` | input | 1 | level, until its done pulse | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `o_i2c_t_wake_arm` |
 | `i_act_alert` | input | 1 | level, until its done pulse | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `o_i2c_t_alert_req` |
 | `i_inj_ext` | input | 1 | level, until its done pulse | CLK-CORE | 0 | Injection: the next clock extension counts as too long | u_sfty_mon `o_inj` |
+| `i_inj_fsm` | input | 3 | level, until the error is reported | CLK-CORE | 0 | Injection: a state check sees an unused code; engine (0), handover (1), address resolution (2) | u_sfty_mon `o_inj_fsm` |
 | `i_inj_pec` | input | 1 | level, until its done pulse | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `o_i2c_inj_inj_pec`, u_ctrl_cmd `i_inj_pec` |
 | `o_done_go` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `i_hw_we_i2c_t_ack_go` |
 | `o_done_arm` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Requests of software. Each level stays 1 until its done pulse | u_csr `i_hw_we_i2c_t_wake_arm` |
@@ -603,7 +604,7 @@ The names, the directions and the number of the ports agree with the RTL file of
 | WAKE, Detector | `o_wake_arm`, `i_wake_hold`, `i_wake_byte` | This module | Level; the byte is stable while the hold is 1 |
 | IDLE, Clock idle | `o_clk_core_idle` | This module | Level, TOP section 7.4 |
 | ARPL, Register load | `o_arp_load` | This module | One-cycle load, repeated once if software writes at the same time |
-| SFTY, Safety signals | `i_t_tx_code`, `o_t_rx_code`, `i_que_clr`, `o_ev_que_crc`, `i_sfty_stop`, `i_inj_ext`, `o_scl_held`, `o_que_wait` | Both | Codes are valid with their word; the other signals are pulses or levels |
+| SFTY, Safety signals | `i_t_tx_code`, `o_t_rx_code`, `i_que_clr`, `o_ev_que_crc`, `i_sfty_stop`, `i_inj_ext`, `i_inj_fsm`, `o_scl_held`, `o_que_wait` | Both | Codes are valid with their word; the other signals are pulses or levels |
 
 - **Bus events while armed:** in the state ENUM_ST_HND_ON the target engine ignores `i_ev_start`, because the detector owns the search.
 
@@ -1664,6 +1665,8 @@ Area and power estimate: about 170 flops, and about 60 flops and 400 gates more 
 - A target transmit entry with a wrong CRC is handled like a parity error (TOP ERR-012), and the event is given.
 - `i_sfty_stop` acts like `i_low_to`: the lines are released and the receive queue gets the STOP entry 0x7.
 - In a safety build the wake-up byte comes from flops of CLK-CORE, so that both copies of the lockstep see the same value (TOP DEC-029).
+
+- `i_inj_fsm` changes only the state value that a check sees. The three state machines keep their states. In a build without the handover or the address resolution its bit has no effect.
 
 ## 12. Verification notes
 

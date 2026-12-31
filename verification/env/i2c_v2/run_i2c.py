@@ -19,8 +19,9 @@ CFG = {  # name: (build options, tests)
     'ctrl': (['-GP_TGT=0', '-GP_WAKE=0'], [1, 2, 3, 4, 5, 6, 11, 16, 18]),
     'tgt': (['-GP_CTRL=0', '-GP_WAKE=1', '-GP_UFM=0', '-GP_DPAR=0'], [7, 8, 9, 10, 18, 19, 33]),
     'syn': (['-GP_APBP=1', '+define+VLSIT_SYNTHESIS'], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19]),
-    'asilb': (['-GP_ASIL=1', '-GP_APBP=1', '+define+TB_ASIL'], [t for t in range(1, 36) if t not in (22, 25)]),
-    'asild': (['-GP_ASIL=2', '-GP_APBP=1', '+define+TB_ASIL', '+define+TB_ASIL_D'], list(range(1, 36))),
+    'asilb': (['-GP_ASIL=1', '-GP_APBP=1', '+define+TB_ASIL'], [t for t in range(1, 37) if t not in (22, 25)]),
+    'asild': (['-GP_ASIL=2', '-GP_APBP=1', '+define+TB_ASIL', '+define+TB_ASIL_D'], list(range(1, 37))),
+    'asild_arp': (['-GP_ASIL=2', '-GP_APBP=1', '-GP_ARP=1', '+define+TB_ASIL', '+define+TB_ASIL_D'], [19, 23, 36]),
 }
 FAULTS = [  # test, configuration, module, text, replacement, meaning
     (1, 'fast', 'm_i2c_ctrl_cmd', "  assign w_blk_first    = reg_blk & (reg_moved == '0);", "  assign w_blk_first    = 1'b0;", 'block count is not taken from the first byte'),
@@ -35,7 +36,7 @@ FAULTS = [  # test, configuration, module, text, replacement, meaning
     (10, 'fast', 'm_i2c_tgt', 'w_st_tx & i_ev_rise & reg_sda & ~i_sda_flt;', "1'b0;", 'lost alert response is not seen'),
     (11, 'fast', 'm_i2c_pad', 'w_low_to_nxt = reg_tick & w_scl_low & reg_low_hit & ~reg_low_done;', "w_low_to_nxt = 1'b0;", 'low time-out never ends'),
     (12, 'fast', 'm_i2c_host', 'reg_int_ctrl  <= |o_irq_sts;', 'reg_int_ctrl  <= |o_irq_sts[7:0];', 'interrupt causes 8 and above are lost'),
-    (13, 'fast', 'm_i2c_host', "{3'd0, (w_inj_que & (gq == 2))}", "4'd0", 'queue fault injection has no effect'),
+    (13, 'fast', 'm_i2c_host', "assign w_inj_par[gq] = w_inj_que &", "assign w_inj_par[gq] = 1'b0 &", 'queue fault injection has no effect'),
     (14, 'fast', 'm_i2c_host', '(f_word_par(reg_out_data[gq], w_par_mask[gq]) != reg_out_par[gq])', "1'b0", 'queue parity is not checked'),
     (15, 'safe', 'm_i2c_glue', '~^i_apb_paddr[7:0]}) |', 'i_apb_paddrchk[0]}) |', 'address parity bit 0 is not checked'),
     (16, 'fast', 'm_i2c_ctrl_bit', 'ENUM_ST_BIT_HIGH: w_tmr_sel = ENUM_TM_HD;', 'ENUM_ST_BIT_HIGH: w_tmr_sel = ENUM_TM_BUF;', 'wrong time after the high time'),
@@ -55,7 +56,7 @@ FAULTS = [  # test, configuration, module, text, replacement, meaning
     (26, 'asilb', 'm_i2c_sfty_mon', "((w_wd_cfg[gw] == '0) | (w_wd_cfg[gw] > LPARA_WD_MAX[5:0])) ?", "(w_wd_cfg[gw] > LPARA_WD_MAX[5:0]) ?", 'watchdog limit 0 is not 40 ms'),
     (27, 'asilb', 'm_i2c_sfty_mon', 'assign o_safety_alarm_n = reg_alarm_n;', "assign o_safety_alarm_n = 1'b1;", 'second alarm output never moves'),
     (28, 'asilb', 'm_i2c_sfty_mon', 'assign w_inj_ok   = reg_open & ~i_frame_busy;', 'assign w_inj_ok   = ~i_frame_busy;', 'injection is accepted without the key'),
-    (28, 'asilb', 'm_i2c_glue', "& ~reg_inj_used & ~i_apb_penable;", "& ~reg_inj_used;", 'parity injection is lost in an access phase (BUG-011)'),
+    (28, 'asilb', 'm_i2c_glue', "(PARA_ASIL_TARGET != '0) & i_apb_psel & ~i_apb_penable &", "(PARA_ASIL_TARGET != '0) & i_apb_psel &", 'parity injection is lost in an access phase (BUG-011)'),
     (24, 'asilb', 'm_i2c_sfty_dcls', 'assign o_rst_n_dly = reg_rst_n_dly[1];', "assign o_rst_n_dly = reg_rst_n_dly[1] & (reg_wait_cnt > 3'd3);", 'lockstep copies leave the reset two cycles late (BUG-010)'),
     (29, 'asilb', 'm_i2c_sfty_bus', '(i_que_wdata[gk] != w_word_exp)', "1'b0", 'word of a queue is not compared'),
     (29, 'asilb', 'm_i2c_sfty_bus', 'reg_que_exp[gk] ? ~(i_que_wr[gk] | i_que_ovf) : i_que_wr[gk];', "1'b0;", 'lost, extra and misplaced words are not seen'),
@@ -75,6 +76,14 @@ FAULTS = [  # test, configuration, module, text, replacement, meaning
     (33, 'fast', 'm_i2c_tgt', "(reg_ten_own & {PARA_TGT_ADDR_NUM{~reg_ten_more}})", "'0", 'a refused read header drops the 10-bit address'),
     (34, 'asild', 'm_i2c_top', ".B (w_wake_scl_on), .Z (w_scl_oe_hold)", ".B (w_wake_scl_any), .Z (w_scl_oe_hold)", 'the detector keeps SCL low in the safe state'),
     (35, 'asild', 'm_i2c_sfty_mon', "LPARA_WD_MAX = 32'd39", "LPARA_WD_MAX = 32'd40", 'the longest watchdog time is 41 ms'),
+    (36, 'asild', 'm_i2c_host', "(i_inj_que_sel == (3'(gq) + 3'd1))", "(i_inj_que_sel == 3'(gq))", 'parity injection reaches the wrong queue'),
+    (36, 'asild', 'm_i2c_host', 'w_out_perr[gq] = (f_word_par(reg_out_data[gq], w_par_mask[gq]) != reg_out_par[gq]);', 'w_out_perr[gq] = (gq != 1) & (f_word_par(reg_out_data[gq], w_par_mask[gq]) != reg_out_par[gq]);', 'parity of the response queue is not compared'),
+    (36, 'asild', 'm_i2c_ctrl_bit', 'reg_fsm_err    <= (w_state_chk > ENUM_ST_BIT_BUF);', "reg_fsm_err    <= 1'b0;", 'state check of the bit engine is missing'),
+    (36, 'asild', 'm_i2c_tgt', '((reg_fsm_hnd_current_state | {3{w_inj_fsm[1]}}) > ENUM_ST_HND_REL)', '(reg_fsm_hnd_current_state > ENUM_ST_HND_REL)', 'state injection of the handover does not reach its check'),
+    (36, 'asild', 'm_i2c_sfty_dcls', 'assign w_grp_bad[4] = |reg_df_pad;', "assign w_grp_bad[4] = 1'b0;", 'compare of the pad copies is missing'),
+    (36, 'asild', 'm_i2c_sfty_bus', "(w_inj_pls & (i_inj_chk_sel == 5'(gr)))", "(w_inj_pls & (i_inj_chk_sel[3:0] == 4'(gr)))", 'register copy injection reaches two registers'),
+    (36, 'asild', 'm_i2c_sfty_mon', 'reg_line_err <= |w_line_bad;', 'reg_line_err <= w_line_bad[0];', 'line check of SDA is not reported'),
+    (36, 'asild', 'm_i2c_glue', '((i_apb_pstrbchk ^ w_flip[9]) == ^i_apb_pstrb)', "1'b0", 'parity of the strobes is not checked'),
 ]
 
 

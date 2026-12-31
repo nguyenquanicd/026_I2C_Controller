@@ -384,14 +384,14 @@ The port groups are listed in section 5.2.
       "name": "Key and requests",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_reg_wr_en, i_reg_wr_addr, i_key, i_inj_req, i_frame_busy, i_inj_done"
+      "signals": "in: i_reg_wr_en, i_reg_wr_addr, i_key, i_inj_req, i_inj_chk_sel, i_frame_busy, i_inj_done"
     },
     {
       "id": "INJO",
       "name": "Injections",
       "category": "Port",
       "active": "This module",
-      "signals": "out: o_inj, o_inj_clr, o_inj_open"
+      "signals": "out: o_inj, o_inj_clr, o_inj_open, o_inj_fsm"
     },
     {
       "id": "LINE",
@@ -454,7 +454,7 @@ The port groups are listed in section 5.2.
 | `i_ev_apb_par` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | APB parity error | u_apb_event |
 | `i_ev_reg_par` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Register parity error, without the software set of the interrupt | u_host `o_ev_par` |
 | `i_ev_que_par` | input | 1 | pulse, 1 cycle | CLK-CORE | 0 | Queue parity error, without the software set of the interrupt | u_host `o_ev_par` |
-| `i_ev_fsm` | input | 2 | pulse, 1 cycle each | CLK-CORE | 0 | Illegal state of the engines, of the bus stage | u_glue, u_sfty_bus |
+| `i_ev_fsm` | input | 4 | pulse, 1 cycle each | CLK-CORE | 0 | Illegal state of the command engine (0), bit engine (1), target engine (2), bus stage (3) | u_ctrl_cmd, u_ctrl_bit, u_tgt, u_sfty_bus |
 | `i_raw` | input | 12 | level | CLK-CORE | 0 | Stored alarm bits | u_csr `o_i2c_sfty_raw_*` |
 | `o_raw_set` | output | 12 | pulse or level | CLK-CORE | 0 | Sets the alarm bits | u_csr `i_hw_we_i2c_sfty_raw_*` |
 | `o_sts` | output | 15 | level | CLK-CORE | rail_n 1, others 0 | Fields of `i2c_sfty_sts` | u_csr `i_i2c_sfty_sts_*` |
@@ -463,12 +463,14 @@ The port groups are listed in section 5.2.
 | `i_key` | input | 32 | data, valid after its write event | CLK-CORE | 0 | Key | u_csr `o_i2c_sfty_key_key` |
 | `i_inj_req` | input | 19 | level | CLK-CORE | 0 | The 13 fields of `i2c_sfty_inj`, and above them the 6 of `i2c_inj` | u_csr |
 | `i_inj_wdt_sel` | input | 2 | level | CLK-CORE | 0 | Watchdog that the injection uses | u_csr |
+| `i_inj_chk_sel` | input | 5 | static | CLK-CORE | 0 | Compare that the injection uses | u_csr `o_i2c_sfty_inj_chk_sel` |
 | `i_frame_busy` | input | 1 | level | CLK-CORE | 0 | A frame runs or an engine is active | u_pad, u_glue |
 | `i_inj_done` | input | 19 | pulse, 1 cycle each | CLK-CORE | 0 | The injection was used | Checkers |
 | `o_inj` | output | 19 | level | CLK-CORE | 0 | Accepted injections in the order of `i_inj_req` | Checkers |
 | `o_key_clr` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Clears the key after its compare | u_csr |
 | `o_inj_clr` | output | 19 | pulse, 1 cycle each | CLK-CORE | 0 | Clears the register bit | u_csr `i_hw_we_i2c_sfty_inj_*` |
 | `o_inj_open` | output | 1 | level | CLK-CORE | 0 | Allows the injections of `i2c_inj` | u_host, u_ctrl_cmd, u_tgt, u_pad |
+| `o_inj_fsm` | output | 6 | level | CLK-CORE | 0 | State injection of the command engine (0), bit engine (1), target engine (2), handover (3), address resolution (4), bus stage (5) | u_ctrl_cmd, u_ctrl_bit, u_tgt, u_sfty_bus |
 | `i_req_scl_n` | input | 2 | level | CLK-CORE | 11 | Requests of target and controller for SCL; 0 pulls low | u_tgt, u_ctrl_bit |
 | `i_req_sda_n` | input | 2 | level | CLK-CORE | 11 | Requests of target and controller for SDA; 0 pulls low | u_tgt, u_ctrl_bit |
 | `i_pad_scl_oe` | input | 1 | level | CLK-CORE | 0 | Enables behind the last library cell | Parent output cells |
@@ -507,8 +509,8 @@ The table agrees with the RTL.
 |---|---|---|---|
 | DET, Detector results | `i_wake_hold`, `i_wake_byte`, `i_wake_hold_c`, `i_wake_byte_c`, `i_wake_arm` | Peer | The byte is taken 1 cycle after the synchronized hold (CDC-007, CDC-011) |
 | HND, Handover | `o_wake_hold`, `o_wake_byte` | This module | Level; the byte is valid with the hold |
-| LOCK, Key and requests | `i_reg_wr_en`, `i_reg_wr_addr`, `i_key`, `o_key_clr`, `i_inj_req`, `i_inj_wdt_sel`, `i_frame_busy`, `i_inj_done` | Peer | A key write opens or closes the lock in the next cycle |
-| INJO, Injections | `o_inj`, `o_inj_clr`, `o_inj_open` | This module | Level until `i_inj_done` |
+| LOCK, Key and requests | `i_reg_wr_en`, `i_reg_wr_addr`, `i_key`, `o_key_clr`, `i_inj_req`, `i_inj_wdt_sel`, `i_inj_chk_sel`, `i_frame_busy`, `i_inj_done` | Peer | A key write opens or closes the lock in the next cycle |
+| INJO, Injections | `o_inj`, `o_inj_clr`, `o_inj_open`, `o_inj_fsm` | This module | Level until `i_inj_done` |
 | LINE, Lines | `i_req_scl_n`, `i_req_sda_n`, `i_pad_scl_oe`, `i_pad_sda_oe`, `i_scl_flt`, `i_sda_flt`, `i_ctrl_on`, `i_tgt_on`, `i_cfg_loop_en`, `i_cfg_speed`, `i_cfg_fs_flt` | Peer | Levels, compared in every cycle |
 | EVI, Events of the checkers | `i_ev_que_crc`, `i_ev_que_id`, `i_ev_bus_edc`, `i_ev_shadow`, `i_ev_dcls_eng`, `i_ev_dcls_host`, `i_dcls_grp`, `i_ev_apb_par`, `i_ev_reg_par`, `i_ev_que_par`, `i_ev_fsm`, `i_raw` | Peer | An event sets its bit; several events in one cycle are all stored |
 | ALO, Alarm and status | `o_safety_alarm_p`, `o_safety_alarm_n`, `o_safe_state`, `o_raw_set`, `o_sts` | This module | Alarm outputs as TOP section 6.4; a set of an alarm bit wins over a software clear |
@@ -518,7 +520,8 @@ The table agrees with the RTL.
 - **Pad monitor, enable:** the enable behind the last cell must equal the request. A difference must last 2 cycles, so that the flop of the pad stage does not make an event.
 - **Pad monitor, line:** when the IP pulls a line low, the filtered line must have been 0 at least once before the drive ends. The check waits for the synchronizer and the filter after the drive has ended. It is off in loopback and in Ultra Fast-mode.
 - **Detector armed or holding:** the SCL enable then depends on CLK-SCL, so both checks of SCL are off (TOP CDC-013).
-- **Injections that a build cannot use** (`inj_csr_shadow`, `inj_dcls_host` and `inj_wake` in an ASIL B build) are accepted and dropped at once. No alarm follows.
+- **Injections that a build cannot use** (`inj_csr_shadow`, `inj_dcls_host` and `inj_wake` in an ASIL B build) are accepted and dropped at once. No alarm follows. The same holds for a value of `i_inj_chk_sel` without a compare.
+- **Injection of a line check:** the monitor sees a drive that does not exist until it counts as long. The check then misses the low level and reports it about two filter times later. Ultra Fast-mode turns this check off and drops the injection.
 - **Watchdogs:** the command limit counts from the start of a command to its response. The hold limit counts one hold of SCL by this IP. The queue limit counts one wait for a queue. A limit N ends between N and N + 1 ms. A limit of 0 or above 39 works as 39, so the longest time is 40 ms.
 - **Detector compare:** the target engine gets the byte of the detector that holds SCL, and of the first one when both hold it. Both results are compared 4 cycles after the first hold was seen, so that both synchronizers have settled.
 
@@ -527,8 +530,12 @@ The table agrees with the RTL.
 | Parameter | Default | Legal values | Effect on ports, logic and latency |
 |---|---|---|---|
 | `PARA_ASIL_TARGET` | 0 | 0, 1, 2 as in TOP section 8 | 1 builds all blocks except the compare of the detectors; with 2 also this compare |
+| `PARA_EN_CTRL` | 1 | 0, 1 | State injections of the command and bit engine |
+| `PARA_EN_TGT` | 1 | 0, 1 | State injections of the target |
 | `PARA_EN_UFM` | 1 | 0, 1 | The line check is turned off while Ultra Fast-mode runs |
 | `PARA_EN_WAKE` | 1 | 0, 1 | Handover of the detector results |
+| `PARA_ARP_HW` | 0 | 0, 1 | State injection of the address resolution |
+| `PARA_APB_PAR_EN` | 0 | 0, 1 | With 0 an APB parity injection is dropped |
 
 The port list does not change with a parameter. Ports of a removed function are tied to 0.
 

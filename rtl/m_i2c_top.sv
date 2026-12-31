@@ -3,7 +3,7 @@
  * Author       : VLSI Technology (user)
  * AI Flow      : VLSIT RTL Generator AI Automation Flow
  * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_RTL_Generator_AI_Model
- * Date         : 2026-12-29
+ * Date         : 2026-12-30
  * Description  : I2C 2.0 top level (spec section 14.2): resets, version constant, register block,
  *                host logic, controller engines, target engine, wake-up detector, pad stage and
  *                glue logic. PARA_ASIL_TARGET adds the safety stage of the bus, the lockstep, the
@@ -480,6 +480,8 @@ module m_i2c_top #(
   logic w_sfty_key_clr;
   logic [12:0] w_sfty_inj;
   logic [2:0] w_inj_que_sel;
+  logic [4:0] w_inj_chk_sel;
+  logic [5:0] w_inj_fsm_sel;
   logic [1:0] w_inj_wdt_sel;
   logic [18:0] w_inj_use;
   logic [18:0] w_inj_clr;
@@ -489,7 +491,6 @@ module m_i2c_top #(
   logic w_inj_open;
   logic w_inj_apb_par;
   logic w_inj_que_done;
-  logic w_inj_fsm_done;
   logic [5:0] w_wd_cmd;
   logic [5:0] w_wd_hold;
   logic [5:0] w_wd_que;
@@ -645,6 +646,7 @@ module m_i2c_top #(
     .i_csr_prdata     (w_apb_prdata),
     .o_apb_err_pls    (w_apb_err_pls),
     .i_inj_apb_par    (w_inj_apb_par),
+    .i_inj_apb_sel    (w_inj_chk_sel),
     .i_cmd_state      (w_cmd_state),
     .i_ctrl_active    (w_ctrl_active),
     .i_alert_n        (w_sts_pad[1]),
@@ -1185,6 +1187,7 @@ module m_i2c_top #(
     .i_i2c_sfty_sts_key_open                (w_sfty_sts[0]),
     .o_i2c_sfty_key_key                     (w_sfty_key),
     .i_hw_clr_i2c_sfty_key_key              (w_sfty_key_clr),
+    .o_i2c_sfty_inj_chk_sel                 (w_inj_chk_sel),
     .o_i2c_sfty_inj_wdt_sel                 (w_inj_wdt_sel),
     .o_i2c_sfty_inj_que_sel                 (w_inj_que_sel),
     .o_i2c_sfty_inj_inj_word                (w_sfty_inj[12]),
@@ -1293,6 +1296,7 @@ module m_i2c_top #(
     .o_ev_par        (w_ev_par),
     .i_inj_que_crc   (w_inj_use[0]),
     .i_inj_que_sel   (w_inj_que_sel),
+    .i_inj_chk_sel   (w_inj_chk_sel),
     .o_inj_que_done  (w_inj_que_done),
     .i_inj_open      (w_inj_open),
     .i_qmem_rd       ('0),
@@ -1388,7 +1392,7 @@ module m_i2c_top #(
       .o_ev_que_crc     (w_ev_que_crc[1]),
       .o_ev_que_id      (w_ev_que_id[1]),
       .i_sfty_stop      (w_sfty_stop),
-      .i_inj_fsm        (w_inj_use[10]),
+      .i_inj_fsm        (w_inj_fsm_sel[0]),
       .o_cmd_active     (w_cmd_active),
       .o_que_wait       (w_que_wait[0]),
       .i_act_abort      (w_ctrl_act_abort),
@@ -1464,6 +1468,7 @@ module m_i2c_top #(
       .i_sfty_stop     (w_sfty_stop),
       .o_scl_held      (w_scl_held[0]),
       .i_inj_ext       (w_inj_use[11]),
+      .i_inj_fsm       (w_inj_fsm_sel[1]),
       .i_scl_flt       (w_scl_flt),
       .i_sda_flt       (w_sda_flt),
       .i_bus_busy      (w_bus_busy),
@@ -1486,9 +1491,6 @@ module m_i2c_top #(
       .i_cfg_ext_ctrl  (w_to_ext_ext_ctrl),
       .i_cfg_low_max   (w_to_low_low_max)
     );
-
-    // The state injection is used when the engine reports the unused state.
-    assign w_inj_fsm_done = w_cmd_fsm_err;
   end else begin : gen_no_ctrl
     // Without the controller role the lines are released and requests are dropped at once.
     assign w_cmd_ready     = 1'b0;
@@ -1532,7 +1534,6 @@ module m_i2c_top #(
     assign w_cmd_active    = 1'b0;
     assign w_que_wait[0]   = 1'b0;
     assign w_scl_held[0]   = 1'b0;
-    assign w_inj_fsm_done  = w_inj_use[10];
     assign w_ctrl_scl      = 1'b1;
     assign w_ctrl_sda      = 1'b1;
     assign w_ctrl_cs_en    = 1'b0;
@@ -1567,6 +1568,7 @@ module m_i2c_top #(
       .i_sfty_stop        (w_sfty_stop),
       .o_scl_held         (w_scl_held[1]),
       .i_inj_ext          (w_inj_use[11]),
+      .i_inj_fsm          (w_inj_fsm_sel[4:2]),
       .o_que_wait         (w_que_wait[1]),
       .i_act_go           (w_t_ack_go),
       .i_act_ack_val      (w_t_ack_ack_val),
@@ -1910,7 +1912,7 @@ module m_i2c_top #(
     logic w_ev_dcls_eng;
     logic w_ev_dcls_host;
     logic [2:0] w_dcls_grp;
-    logic [2:0] w_unused_inj;
+    logic [3:0] w_unused_inj;
 
     // The register block works in the core clock.
     assign w_clk_csr   = i_clk_core;
@@ -1967,7 +1969,8 @@ module m_i2c_top #(
       .i_irq_data      ({w_s_irq_raw, w_t_irq_raw, w_irq_raw}),
       .i_irq_set       ({w_s_irq_set, w_t_irq_set, w_irq_set}),
       .i_rd2_data      ({{10'd0, w_wd_que, 2'd0, w_wd_hold, 2'd0, w_wd_cmd},
-                          {10'd0, w_inj_wdt_sel, 1'd0, w_inj_que_sel, 3'd0, w_sfty_inj},
+                          {5'd0, w_inj_chk_sel, w_inj_wdt_sel, 1'd0, w_inj_que_sel, 3'd0,
+                           w_sfty_inj},
                           {13'd0, w_sfty_sts[14:12], 1'd0, w_sfty_sts[11:9], 1'd0,
                           w_sfty_sts[8:6], 2'd0, w_sfty_sts[5:0]}, {20'd0, w_sfty_raw},
                           {26'd0, w_inj_req}, w_prot_data[30], w_prot_data[29], w_prot_data[28],
@@ -2009,6 +2012,8 @@ module m_i2c_top #(
       .i_inj_bus_wr    (w_inj_use[1]),
       .i_inj_bus_rd    (w_inj_use[2]),
       .i_inj_shadow    (w_inj_use[6]),
+      .i_inj_fsm       (w_inj_fsm_sel[5]),
+      .i_inj_chk_sel   (w_inj_chk_sel),
       .i_inj_word      (w_inj_use[12]),
       .o_inj_done      ({w_inj_done[12], w_inj_done[6], w_inj_done[2], w_inj_done[1]}),
       .o_ev_edc        (w_ev_edc),
@@ -2052,7 +2057,7 @@ module m_i2c_top #(
       .i_rst_n_copy    (w_rst_n_copy),
       .i_in_cmd        ({w_cmd_valid, w_cmd_data, w_cmd_perr, w_tx_valid, w_tx_data, w_tx_perr,
                          w_rx_ready, w_resp_ready, w_cmd_code, w_tx_code, w_que_clr[3:0],
-                         w_sfty_stop, w_inj_use[10], w_ctrl_act_abort, w_ctrl_act_resume,
+                         w_sfty_stop, w_inj_fsm_sel[0], w_ctrl_act_abort, w_ctrl_act_resume,
                          w_ctrl_act_recover, w_ctrl_act_rec_low, w_inj_arb, w_inj_nack, w_inj_pec,
                          w_bit_ready, w_bit_done, w_bit_rdata, w_bit_err, w_scl_flt, w_sda_flt,
                          w_tick, w_ctrl_run, w_config_speed, w_config_start_byte,
@@ -2066,7 +2071,8 @@ module m_i2c_top #(
                          w_ev_rec_fail, w_cmd_fsm_err, w_cmd_state, w_sts_own, w_ctrl_active,
                          w_bit_valid, w_bit_op, w_bit_data, w_bit_hs, w_bit_cancel, w_bit_inj_arb}),
       .i_in_bit        ({w_bit_valid, w_bit_op, w_bit_data, w_bit_hs, w_bit_cancel, w_bit_inj_arb,
-                         w_sfty_stop, w_inj_use[11], w_scl_flt, w_sda_flt, w_bus_busy, w_low_to,
+                         w_sfty_stop, w_inj_use[11], w_inj_fsm_sel[1], w_scl_flt, w_sda_flt,
+                         w_bus_busy, w_low_to,
                          w_tick, w_config_speed, w_tm_scl_high, w_tm_scl_low, w_tm_sta_sta_su,
                          w_tm_sta_sta_hd, w_tm_sto_buf, w_tm_sto_sto_su, w_tm_sda_dat_su,
                          w_tm_sda_dat_hd, w_tm_hs_scl_hs_high, w_tm_hs_scl_hs_low,
@@ -2076,7 +2082,8 @@ module m_i2c_top #(
                          w_ctrl_scl, w_ctrl_sda, w_ctrl_cs_en, w_ctrl_hs, w_ctrl_rls,
                          w_scl_held[0]}),
       .i_in_tgt        ({w_t_tx_valid, w_t_tx_data, w_t_tx_perr, w_t_rx_ready, w_t_tx_code,
-                         w_que_clr[5:4], w_sfty_stop, w_inj_use[11], w_t_ack_go, w_t_ack_ack_val,
+                         w_que_clr[5:4], w_sfty_stop, w_inj_use[11], w_inj_fsm_sel[4:2], w_t_ack_go,
+                         w_t_ack_ack_val,
                          w_t_wake_arm, w_t_alert_req, w_inj_pec, w_arp_we, w_scl_flt, w_sda_flt,
                          w_ev_start, w_ev_stop, w_ev_rise, w_ev_fall, w_bus_busy, w_low_to,
                          w_tick, w_tgt_wake_hold, w_tgt_wake_byte, w_ctrl_active, w_tgt_run,
@@ -2102,7 +2109,8 @@ module m_i2c_top #(
                          w_ctrl_act_resp_clr, w_ctrl_act_cmd_clr, w_cmd_ready, w_tx_ready,
                          w_rx_valid, w_rx_data, w_resp_valid, w_resp_data, w_t_tx_ready,
                          w_t_tx_flush, w_t_rx_valid, w_t_rx_data, w_resp_code, w_rx_code,
-                         w_t_rx_code, w_inj_use[0], w_inj_que_sel, w_inj_open, w_qmem_rd,
+                         w_t_rx_code, w_inj_use[0], w_inj_que_sel, w_inj_chk_sel, w_inj_open,
+                         w_qmem_rd,
                          w_config_ctrl_en, w_ctrl_active, w_config_tgt_en, w_tgt_active,
                          w_arp_load, w_prot_data, w_inj_que, w_inj_reg, w_thr_resp_thr,
                          w_thr_tx_thr, w_thr_rx_thr, w_t_thr_t_tx_thr, w_t_thr_t_rx_thr,
@@ -2134,6 +2142,7 @@ module m_i2c_top #(
                          o_pad_alert_oe}),
       .i_inj_dcls_eng  (w_inj_use[3]),
       .i_inj_dcls_host (w_inj_use[7]),
+      .i_inj_chk_sel   (w_inj_chk_sel),
       .o_inj_done      ({w_inj_done[7], w_inj_done[3]}),
       .o_ev_dcls_eng   (w_ev_dcls_eng),
       .o_ev_dcls_host  (w_ev_dcls_host),
@@ -2143,8 +2152,12 @@ module m_i2c_top #(
     // Alarms, injections, watchdogs, pad monitor and detector handover.
     m_i2c_sfty_mon #(
       .PARA_ASIL_TARGET (PARA_ASIL_TARGET),
+      .PARA_EN_CTRL     (PARA_EN_CTRL),
+      .PARA_EN_TGT      (PARA_EN_TGT),
       .PARA_EN_UFM      (PARA_EN_UFM),
-      .PARA_EN_WAKE     (PARA_EN_WAKE)
+      .PARA_EN_WAKE     (PARA_EN_WAKE),
+      .PARA_ARP_HW      (PARA_ARP_HW),
+      .PARA_APB_PAR_EN  (PARA_APB_PAR_EN)
     ) u_sfty_mon (
       .i_clk_core       (i_clk_core),
       .i_rst_n_core     (w_rst_n_core),
@@ -2158,7 +2171,7 @@ module m_i2c_top #(
       .i_ev_apb_par     (w_ev_apb_par),
       .i_ev_reg_par     (w_ev_par[0]),
       .i_ev_que_par     (w_ev_par[1]),
-      .i_ev_fsm         ({w_sbus_fsm_err, w_fsm_err}),
+      .i_ev_fsm         ({w_sbus_fsm_err, w_tgt_fsm_err, w_bit_fsm_err, w_cmd_fsm_err}),
       .i_raw            (w_sfty_raw),
       .o_raw_set        (w_sfty_raw_set),
       .o_sts            (w_sfty_sts),
@@ -2168,11 +2181,13 @@ module m_i2c_top #(
       .o_key_clr        (w_sfty_key_clr),
       .i_inj_req        ({w_inj_req, w_sfty_inj}),
       .i_inj_wdt_sel    (w_inj_wdt_sel),
+      .i_inj_chk_sel    (w_inj_chk_sel),
       .i_frame_busy     (w_frame_busy),
       .i_inj_done       (w_inj_done),
       .o_inj            (w_inj_use),
       .o_inj_clr        (w_inj_clr),
       .o_inj_open       (w_inj_open),
+      .o_inj_fsm        (w_inj_fsm_sel),
       .i_req_scl_n      ({w_tgt_scl, w_ctrl_scl}),
       .i_req_sda_n      ({w_tgt_sda, w_ctrl_sda}),
       .i_pad_scl_oe     (o_pad_scl_oe),
@@ -2205,13 +2220,13 @@ module m_i2c_top #(
     );
 
     // The monitor uses these injections itself.
-    assign w_unused_inj = {w_inj_use[8], w_inj_use[5:4]};
-    // Injections that are used outside the safety stages. The places 4, 5 and 8 are used inside the
-    // monitor.
+    assign w_unused_inj = {w_inj_use[10], w_inj_use[8], w_inj_use[5:4]};
+    // Injections that are used outside the safety stages. The places 4, 5, 8 and 10 are used inside
+    // the monitor.
     assign w_inj_done[0]     = w_inj_que_done;
     assign w_inj_done[5:4]   = '0;
     assign w_inj_done[8]     = 1'b0;
-    assign w_inj_done[11:9]  = {w_done_inj_ext, w_inj_fsm_done, w_ev_apb_par};
+    assign w_inj_done[11:9]  = {w_done_inj_ext, 1'b0, w_ev_apb_par};
     assign w_inj_done[18:13] = {w_done_inj_arb, w_done_inj_nack, w_done_inj_pec_any, w_done_inj_que,
                                 w_done_inj_reg, w_done_inj_scl};
 
@@ -2219,7 +2234,7 @@ module m_i2c_top #(
     assign o_rst_n_core_mon = w_rst_n_core;
     assign o_rst_n_apb_mon  = w_rst_n_apb;
   end else begin : gen_no_sfty
-    logic [(2*LPARA_QMEM_W)+181:0] w_unused_sfty;
+    logic [(2*LPARA_QMEM_W)+186:0] w_unused_sfty;
 
     // The register block has its APB port in the APB clock.
     assign w_clk_csr     = i_clk_apb;
@@ -2246,6 +2261,7 @@ module m_i2c_top #(
     assign w_inj_done      = '0;
     assign w_inj_open      = 1'b0;
     assign w_inj_apb_par   = 1'b0;
+    assign w_inj_fsm_sel   = '0;
     assign w_sfty_stop     = 1'b0;
     assign w_safe_state    = 1'b0;
     // The detector is connected to the target engine.
@@ -2261,10 +2277,10 @@ module m_i2c_top #(
 
     // Signals that only a safety build uses.
     assign w_unused_sfty = {i_apb_pcode, w_sfty_raw, w_sfty_key, w_sfty_inj, w_inj_wdt_sel,
-                             w_inj_done, w_inj_que_done, w_inj_fsm_done, w_done_inj_ext,
+                             w_inj_done, w_inj_que_done, w_done_inj_ext,
                              w_ev_que_crc, w_ev_que_id, w_ev_par, w_inj_use, w_wd_cmd, w_wd_hold,
                              w_wd_que, w_cmd_active, w_scl_held, w_que_wait, w_frame_busy,
-                             w_qmem_rd, w_qmem_wr, w_wake_hold_c, w_wake_byte_c};
+                             w_qmem_rd, w_qmem_wr, w_wake_hold_c, w_wake_byte_c, w_inj_fsm_sel};
   end
 
 endmodule

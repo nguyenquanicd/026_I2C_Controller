@@ -458,7 +458,7 @@ The port groups are listed in section 5.2.
       "name": "Safety signals",
       "category": "Port",
       "active": "Both",
-      "signals": "in: i_resp_code, i_rx_code, i_t_rx_code, i_inj_que_crc, i_inj_que_sel, i_inj_open, i_qmem_rd; out: o_cmd_code, o_tx_code, o_t_tx_code, o_que_clr, o_ev_que_crc, o_ev_que_id, o_inj_que_done, o_qmem_rd, o_qmem_wr"
+      "signals": "in: i_resp_code, i_rx_code, i_t_rx_code, i_inj_que_crc, i_inj_que_sel, i_inj_chk_sel, i_inj_open, i_qmem_rd; out: o_cmd_code, o_tx_code, o_t_tx_code, o_que_clr, o_ev_que_crc, o_ev_que_id, o_inj_que_done, o_qmem_rd, o_qmem_wr"
     }
   ],
   "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn.",
@@ -577,7 +577,8 @@ The port groups are listed in section 5.2.
 | `o_ev_que_crc` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Wrong CRC of a response or received word | u_sfty_mon `i_ev` |
 | `o_ev_que_id` | output | 3 | data, valid with ev_que_crc | CLK-CORE | 0 | Queue number | u_sfty_mon `i_que_id` |
 | `i_inj_que_crc` | input | 1 | level | CLK-CORE | 0 | Accepted CRC injection | u_sfty_mon `o_inj` |
-| `i_inj_que_sel` | input | 3 | static | CLK-CORE | 0 | Queue for the injection | u_csr `o_i2c_sfty_inj_que_sel` |
+| `i_inj_que_sel` | input | 3 | static | CLK-CORE | 0 | Queue for the CRC injection and the parity injection; 0 is the transmit queue for the parity injection | u_csr `o_i2c_sfty_inj_que_sel` |
+| `i_inj_chk_sel` | input | 5 | static | CLK-CORE | 0 | Register for the parity injection: 0 the timing registers, 1 to 31 the protected register with this number minus 1 | u_csr `o_i2c_sfty_inj_chk_sel` |
 | `o_inj_que_done` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | The injection was used | u_sfty_mon `i_inj_done` |
 | `o_ev_par` | output | 2 | pulse, 1 cycle each | CLK-CORE | 0 | Register parity error (bit 0) and queue parity error (bit 1), without the software set of the interrupt | u_sfty_mon `i_ev_reg_par`, `i_ev_que_par` |
 | `i_inj_open` | input | 1 | level | CLK-CORE | 0 | Lock for `i2c_inj` | u_sfty_mon `o_inj_open` |
@@ -600,7 +601,7 @@ The names, the directions and the number of the ports agree with the RTL file of
 | EVT, Events | `i_ev_*`, `i_tgt_event`, `i_arp_load`, `i_alert_n` | Peer | One-cycle pulses; `i_alert_n` and `i_arp_load` are levels |
 | INT, Interrupts, status | `o_int_ctrl`, `o_int_tgt`, `o_int_safe`, `o_irq_sts`, `o_t_irq_sts`, `o_s_irq_sts` | This module | Level, TOP section 6.4 |
 | DMA, DMA handshake | `o_dma_tx_req`, `o_dma_rx_req`, `o_dma_tgt_tx_req`, `o_dma_tgt_rx_req`, `i_dma_tx_ack`, `i_dma_rx_ack`, `i_dma_tgt_tx_ack`, `i_dma_tgt_rx_ack` | This module | Request held until the acknowledge |
-| SFTY, Safety signals | `o_cmd_code`, `o_tx_code`, `o_t_tx_code`, `i_resp_code`, `i_rx_code`, `i_t_rx_code`, `o_que_clr`, `o_ev_que_crc`, `o_ev_que_id`, `o_ev_par`, `i_inj_que_crc`, `i_inj_que_sel`, `o_inj_que_done`, `i_inj_open`, `i_qmem_rd`, `o_qmem_rd`, `o_qmem_wr` | Both | Codes are valid with their word; the other signals are pulses or levels |
+| SFTY, Safety signals | `o_cmd_code`, `o_tx_code`, `o_t_tx_code`, `i_resp_code`, `i_rx_code`, `i_t_rx_code`, `o_que_clr`, `o_ev_que_crc`, `o_ev_que_id`, `o_ev_par`, `i_inj_que_crc`, `i_inj_que_sel`, `i_inj_chk_sel`, `o_inj_que_done`, `i_inj_open`, `i_qmem_rd`, `o_qmem_rd`, `o_qmem_wr` | Both | Codes are valid with their word; the other signals are pulses or levels |
 
 ## 6. Parameters
 
@@ -792,7 +793,7 @@ Area and power estimate: about 330 flops and the 4000 flops of the queues, at th
 - A push and a pop in one cycle leave the level unchanged.
 - A clear wins over a push and a pop in the same cycle.
 - An acknowledge without a request is ignored.
-- An injected queue fault flips one stored bit of the next word that is written.
+- An injected queue fault flips one stored parity bit of the next word that is written to the transmit queue, in a safety build to the selected queue. A safety build drops the fault of a queue that is not built, and gives `o_done_inj_que` one cycle after the push.
 
 **Behavior fixed while the RTL was written (TOP DEC-018):**
 
@@ -805,7 +806,7 @@ Area and power estimate: about 330 flops and the 4000 flops of the queues, at th
 - **Queue parity event.** It comes once for each wrong word, also when an engine refuses the word.
 - **Hardware loads** wait for a cycle without a register write, and are repeated until they are done.
 - **DMA.** A request falls when its enable is turned off.
-- **Fault injection.** `inj_reg` changes one bit of the compared copy of a timing register.
+- **Fault injection.** `inj_reg` inverts the stored parity bit of the timing registers (numbers 9 to 15), in a safety build of the selected register. A second fault on the same register makes the parity right again.
 
 **Safety build:**
 

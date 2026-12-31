@@ -350,7 +350,7 @@ The port groups are listed in section 5.2.
       "name": "Injection",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_inj_dcls_eng, i_inj_dcls_host"
+      "signals": "in: i_inj_dcls_eng, i_inj_dcls_host, i_inj_chk_sel"
     },
     {
       "id": "EVT",
@@ -389,6 +389,7 @@ The port groups are listed in section 5.2.
 | `i_out_pad` | input | Outputs of the block | level | CLK-CORE | As the main copy | Inputs and outputs of u_pad | All ports of u_pad except clock and reset |
 | `i_inj_dcls_eng` | input | 1 | level | CLK-CORE | 0 | Accepted injections | u_sfty_mon `o_inj` |
 | `i_inj_dcls_host` | input | 1 | level | CLK-CORE | 0 | Accepted injections | u_sfty_mon `o_inj` |
+| `i_inj_chk_sel` | input | 5 | static | CLK-CORE | 0 | Group that gets the difference: command, bit, target engine (0 to 2), or host, pad (0, 1) | u_csr `o_i2c_sfty_inj_chk_sel` |
 | `o_inj_done` | output | 2 | pulse, 1 cycle each | CLK-CORE | 0 | The injection was used | u_sfty_mon `i_inj_done` |
 | `o_ev_dcls_eng` | output | 1 | level | CLK-CORE | 0 | A copy differs | u_sfty_mon |
 | `o_ev_dcls_host` | output | 1 | level | CLK-CORE | 0 | A copy differs | u_sfty_mon |
@@ -403,7 +404,7 @@ The width of the ten buses is the sum of the ports of the block; the RTL uses on
 | MIN, Inputs of the main copies | `i_in_cmd`, `i_in_bit`, `i_in_tgt`, `i_in_host`, `i_in_pad` | Peer | Levels, taken in every cycle |
 | MOE, Engine outputs | `i_out_cmd`, `i_out_bit`, `i_out_tgt` | Peer | Levels, taken in every cycle |
 | MOH, Outputs of host and pad | `i_out_host`, `i_out_pad` | Peer | Levels, taken in every cycle |
-| INJ, Injection | `i_inj_dcls_eng`, `i_inj_dcls_host` | Peer | Level until `o_inj_done` |
+| INJ, Injection | `i_inj_dcls_eng`, `i_inj_dcls_host`, `i_inj_chk_sel` | Peer | Level until `o_inj_done` |
 | EVT, Events | `o_ev_dcls_eng`, `o_ev_dcls_host`, `o_dcls_grp`, `o_inj_done` | This module | The events stay 1 while the copies differ |
 
 - **Each copy gets the inputs of its own main block**, not the outputs of another copy. A fault in one block is therefore reported for this block first.
@@ -531,7 +532,7 @@ Area estimate: about the size of the copied blocks plus two flops for each input
 - A signal that is unknown after reset in the RTL must not reach a compare; every flop of the copied blocks therefore has a reset, or its output is compared only while it is valid.
 - A difference in an internal state is found when it reaches an output of the block.
 - After a real difference the event stays or comes again. Only the core reset makes the copies equal.
-- For an injection one compared bit of the command engine or of the host is inverted for one cycle.
+- For an injection one compared bit of the selected group is inverted for one cycle. Without the controller role selection 0 is the target engine. A group that is not built drops the injection.
 
 ## 12. Verification notes
 

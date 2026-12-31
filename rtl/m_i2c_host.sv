@@ -3,7 +3,7 @@
  * Author       : VLSI Technology (user)
  * AI Flow      : VLSIT RTL Generator AI Automation Flow
  * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_RTL_Generator_AI_Model
- * Date         : 2026-12-24
+ * Date         : 2026-12-30
  * Description  : I2C 2.0 host logic (spec M01): six queues with an output stage and parity, the
  *                register parity, the interrupt causes and outputs, the thresholds, the four DMA
  *                requests, and the switch-off of the two roles at the end of a frame. A safety
@@ -136,9 +136,11 @@ module m_i2c_host #(
   output logic [2:0]                      o_ev_que_id,
   output logic [1:0]                      o_ev_par,
 
-  // Safety build: CRC injection and the lock of the injections of i2c_inj
+  // Safety build: CRC injection, the selected queue and register, and the lock of the injections of
+  // i2c_inj
   input  wire                             i_inj_que_crc,
   input  wire  [2:0]                      i_inj_que_sel,
+  input  wire  [4:0]                      i_inj_chk_sel,
   output logic                            o_inj_que_done,
   input  wire                             i_inj_open,
 
@@ -235,6 +237,10 @@ module m_i2c_host #(
   logic [5:0] w_pop;
   logic [5:0] reg_push_dly;
   logic [5:0] reg_pop_dly;
+  logic [5:0] w_inj_par;
+  logic w_inj_no_que;
+  logic w_inj_que_hit;
+  logic reg_inj_que_used;
   logic [5:0] w_que_req;
   logic [5:0] reg_que_rd;
   logic [5:0] reg_out_chk;
@@ -403,17 +409,38 @@ module m_i2c_host #(
   assign w_que_req = ~w_que_empty & ~w_blk & ~reg_out_vld & ~reg_que_rd;
 
   // Injections of i2c_inj. In a safety build they act only while the lock is open.
-  assign w_inj_que = i_inj_que & ((PARA_ASIL_TARGET == '0) | i_inj_open);
+  assign w_inj_que = i_inj_que & ((PARA_ASIL_TARGET == '0) | (i_inj_open & ~reg_inj_que_used));
   assign w_inj_reg = i_inj_reg & ((PARA_ASIL_TARGET == '0) | i_inj_open);
+  // A safety build drops the parity injection of a queue that is not built.
+  assign w_inj_no_que = (PARA_ASIL_TARGET != '0) &
+                        ((i_inj_que_sel == 3'd7) |
+                         ((PARA_EN_CTRL == '0) & (i_inj_que_sel < 3'd5)) |
+                         ((PARA_EN_TGT == '0) & (i_inj_que_sel > 3'd4)));
+
+  // A safety build reports the use one cycle later, because the push of a received word comes from
+  // a long path. The flop also stops a second use until the request is cleared.
+  always_ff @(posedge i_clk_core, negedge i_rst_n_core) begin : p_ff_inj_que
+    if (!i_rst_n_core) begin
+      reg_inj_que_used <= 1'b0;
+    end else begin
+      reg_inj_que_used <= (PARA_ASIL_TARGET != '0) & i_inj_que & (reg_inj_que_used | w_inj_que_hit);
+    end
+  end
 
   // Common logic of the six queues.
   for (genvar gq = 0; gq < 6; gq++) begin : gen_que
+    // The injection inverts one parity bit of a word of the selected queue; selection 0 is the
+    // transmit queue.
+    assign w_inj_par[gq] = w_inj_que &
+                           (((PARA_ASIL_TARGET == '0) | (i_inj_que_sel == '0)) ? (gq == 2) :
+                                                       (i_inj_que_sel == (3'(gq) + 3'd1)));
+
     // Parity: made at the push, checked at the output stage, so the storage and the output stage
-    // are both covered. The injection inverts one parity bit of a transmit word.
+    // are both covered.
     if (PARA_DATA_PAR_EN != '0) begin : gen_par
       // Parity of the word that is pushed.
       assign w_push_par[gq] = f_word_par(w_push_data[gq], w_par_mask[gq]) ^
-                              {3'd0, (w_inj_que & (gq == 2))};
+                              {3'd0, w_inj_par[gq]};
       // Compare at the output stage.
       assign w_out_perr[gq] = (f_word_par(reg_out_data[gq], w_par_mask[gq]) != reg_out_par[gq]);
     end else begin : gen_no_par
@@ -823,8 +850,12 @@ module m_i2c_host #(
       assign w_upd[gr]  = ((i_reg_wr_addr[8:2] == 7'(f_prot_addr(gr[4:0]) >> 2))) |
                           ((gr == 0) & (reg_ctrl_load | reg_tgt_load)) |
                           (((gr == 22) | (gr == 26)) & i_arp_load);
-      // The injection inverts the parity of the timing registers.
-      assign w_flip[gr] = w_inj_reg & (gr >= LPARA_TM_FIRST) & (gr <= LPARA_TM_LAST);
+      // The injection inverts the parity of the selected register; selection 0 is all timing
+      // registers.
+      assign w_flip[gr] = w_inj_reg &
+                          (((PARA_ASIL_TARGET == '0) | (i_inj_chk_sel == '0)) ?
+                           ((gr >= LPARA_TM_FIRST) & (gr <= LPARA_TM_LAST)) :
+                           (i_inj_chk_sel == (5'(gr) + 5'd1)));
 
       // Stored parity and the compare flop of this register.
       always_ff @(posedge i_clk_core, negedge i_rst_n_core) begin : p_ff_reg_par
@@ -851,7 +882,10 @@ module m_i2c_host #(
     // Result for the interrupt logic.
     assign w_reg_par_err = reg_par_any;
   end else begin : gen_no_reg_par
-    // Without parity there is no register error.
+    logic w_unused_sel;
+
+    // Without parity there is no register error and nothing to select.
+    assign w_unused_sel  = ^i_inj_chk_sel;
     assign w_reg_par_err = 1'b0;
   end
 
@@ -944,7 +978,9 @@ module m_i2c_host #(
   assign o_t_rx_ready = ~reg_full[5] & ~w_blk[5];
 
   // Injection results, DMA requests and interrupts.
-  assign o_done_inj_que = w_inj_que & (w_push[2] | (PARA_DATA_PAR_EN == '0));
+  assign w_inj_que_hit  = w_inj_que & ((|(w_inj_par & w_push)) | (PARA_DATA_PAR_EN == '0) |
+                                       w_inj_no_que);
+  assign o_done_inj_que = (PARA_ASIL_TARGET == '0) ? w_inj_que_hit : reg_inj_que_used;
   assign o_done_inj_reg = w_inj_reg;
   assign o_dma_req      = reg_dma_req;
   assign o_int_ctrl     = reg_int_ctrl;

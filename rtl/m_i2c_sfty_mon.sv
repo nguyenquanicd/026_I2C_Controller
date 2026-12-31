@@ -3,7 +3,7 @@
  * Author       : VLSI Technology (user)
  * AI Flow      : VLSIT RTL Generator AI Automation Flow
  * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_RTL_Generator_AI_Model
- * Date         : 2026-12-29
+ * Date         : 2026-12-30
  * Description  : I2C 2.0 safety monitor (spec M10), built when PARA_ASIL_TARGET is not 0. It joins
  *                the events of all checkers to the alarm outputs and the safe state, locks and
  *                keeps the error injections, watches the pads, runs three watchdogs, and takes the
@@ -18,6 +18,14 @@ module m_i2c_sfty_mon #(
   // Parameter values: 1 (ASIL B) or 2 (ASIL D); default is 1.
   // Parameter unit: none
   parameter logic [31:0] PARA_ASIL_TARGET = 1,
+  // Parameter Description: controller role present.
+  // Parameter values: 0 or 1; default is 1.
+  // Parameter unit: none
+  parameter logic [31:0] PARA_EN_CTRL = 1,
+  // Parameter Description: target role present.
+  // Parameter values: 0 or 1; default is 1.
+  // Parameter unit: none
+  parameter logic [31:0] PARA_EN_TGT = 1,
   // Parameter Description: Ultra Fast-mode present.
   // Parameter values: 0 or 1; default is 1.
   // Parameter unit: none
@@ -26,6 +34,14 @@ module m_i2c_sfty_mon #(
   // Parameter values: 0 or 1; default is 1.
   // Parameter unit: none
   parameter logic [31:0] PARA_EN_WAKE = 1,
+  // Parameter Description: address resolution in hardware.
+  // Parameter values: 0 or 1; default is 0.
+  // Parameter unit: none
+  parameter logic [31:0] PARA_ARP_HW = 0,
+  // Parameter Description: APB parity check present.
+  // Parameter values: 0 or 1; default is 0.
+  // Parameter unit: none
+  parameter logic [31:0] PARA_APB_PAR_EN = 0,
   localparam logic [31:0] LPARA_KEY = 32'h5AFEC0DE,
   localparam logic [31:0] LPARA_ADR_KEY = 32'h0138,
   localparam logic [31:0] LPARA_INJ_NUM = 19,
@@ -43,7 +59,8 @@ module m_i2c_sfty_mon #(
   input  wire  [2:0]               i_ev_que_crc,
   input  wire  [2:0][2:0]          i_ev_que_id,
 
-  // Events of the other checkers
+  // Events of the other checkers. State events in the order bus stage, target, bit and command
+  // engine
   input  wire                      i_ev_bus_edc,
   input  wire                      i_ev_shadow,
   input  wire                      i_ev_dcls_eng,
@@ -52,7 +69,7 @@ module m_i2c_sfty_mon #(
   input  wire                      i_ev_apb_par,
   input  wire                      i_ev_reg_par,
   input  wire                      i_ev_que_par,
-  input  wire  [1:0]               i_ev_fsm,
+  input  wire  [3:0]               i_ev_fsm,
 
   // Alarm bits of i2c_sfty_raw, their set, and the fields of i2c_sfty_sts from bit 0 upwards
   input  wire  [11:0]              i_raw,
@@ -68,11 +85,16 @@ module m_i2c_sfty_mon #(
   // Injections: the 13 bits of i2c_sfty_inj, and above them the 6 bits of i2c_inj
   input  wire  [LPARA_INJ_NUM-1:0] i_inj_req,
   input  wire  [1:0]               i_inj_wdt_sel,
+  input  wire  [4:0]               i_inj_chk_sel,
   input  wire                      i_frame_busy,
   input  wire  [LPARA_INJ_NUM-1:0] i_inj_done,
   output logic [LPARA_INJ_NUM-1:0] o_inj,
   output logic [LPARA_INJ_NUM-1:0] o_inj_clr,
   output logic                     o_inj_open,
+
+  // State injections in the order bus stage, address resolution, handover, target engine,
+  // bit engine, command engine
+  output logic [5:0]               o_inj_fsm,
 
   // Pad monitor: line requests of target and controller (0 pulls low), enables behind the last
   // cell, filtered lines and the settings of the pad stage
@@ -117,7 +139,9 @@ module m_i2c_sfty_mon #(
   typedef enum logic [4:0] {
     ENUM_INJ_PAD  = 5'd4,
     ENUM_INJ_WDT  = 5'd5,
-    ENUM_INJ_WAKE = 5'd8
+    ENUM_INJ_WAKE = 5'd8,
+    ENUM_INJ_APB  = 5'd9,
+    ENUM_INJ_FSM  = 5'd10
   } inj_idx_type_def;
 
   // Sources of a watchdog alarm, as in i2c_sfty_sts.wdt_src.
@@ -130,6 +154,10 @@ module m_i2c_sfty_mon #(
 
   // Bus mode of i2c_config.speed that needs an own rule here.
   localparam logic [1:0] LPARA_SPEED_UFM = 2'd2;
+  // State machines that exist, in the order of o_inj_fsm.
+  localparam logic [5:0] LPARA_FSM_BUILT = {1'b1, ((PARA_EN_TGT != '0) & (PARA_ARP_HW != '0)),
+                                            ((PARA_EN_TGT != '0) & (PARA_EN_WAKE != '0)),
+                                            (PARA_EN_TGT != '0), {2{(PARA_EN_CTRL != '0)}}};
 
   // Internal signal declarations: alarm and causes
   logic reg_any_p;
@@ -176,6 +204,10 @@ module m_i2c_sfty_mon #(
   logic [1:0] reg_line_long;
   logic [1:0] reg_line_seen;
   logic [1:0] w_line_bad;
+  logic [3:0] w_inj_pad;
+  logic w_inj_pad_done;
+  logic w_inj_fsm_done;
+  logic w_inj_apb_none;
   logic reg_oe_err;
   logic reg_line_err;
 
@@ -269,12 +301,24 @@ module m_i2c_sfty_mon #(
   assign w_inj_ok   = reg_open & ~i_frame_busy;
   assign w_inj_used = reg_armed & (i_inj_done | w_inj_own);
 
+  // State injection of the selected state machine. It is used when the check of this state machine
+  // reports it. A selection without a state machine is dropped, like a selection of the APB parity
+  // injection without a parity group.
+  for (genvar gf = 0; gf < 6; gf++) begin : gen_inj_fsm
+    assign o_inj_fsm[gf] = reg_armed[ENUM_INJ_FSM] & (i_inj_chk_sel == 5'(gf));
+  end
+  assign w_inj_fsm_done = (|(o_inj_fsm & ({i_ev_fsm[3], {3{i_ev_fsm[2]}}, i_ev_fsm[1:0]} |
+                                          ~LPARA_FSM_BUILT))) | (i_inj_chk_sel > 5'd5);
+  assign w_inj_apb_none = (PARA_APB_PAR_EN == '0) | (i_inj_chk_sel > 5'd9);
+
   // Injections that are used in this module.
   always_comb begin : p_com_inj_own
     w_inj_own                = '0;
-    w_inj_own[ENUM_INJ_PAD]  = reg_oe_err;
+    w_inj_own[ENUM_INJ_PAD]  = w_inj_pad_done;
     w_inj_own[ENUM_INJ_WDT]  = w_inj_wdt_done;
     w_inj_own[ENUM_INJ_WAKE] = w_inj_wake_done;
+    w_inj_own[ENUM_INJ_APB]  = w_inj_apb_none;
+    w_inj_own[ENUM_INJ_FSM]  = w_inj_fsm_done;
   end
 
   // Lock and armed injections. The key is compared in the cycle after its write and cleared then.
@@ -306,8 +350,16 @@ module m_i2c_sfty_mon #(
   assign w_line_flt = {i_sda_flt, i_scl_flt};
   assign w_pad_oe   = {i_pad_sda_oe, i_pad_scl_oe};
   assign w_line_off = {1'b0, w_scl_off};
-  // Enable that differs from the request. The injection inverts the enable of SCL.
-  assign w_oe_bad   = (w_pad_oe ^ reg_oe_exp ^ {1'b0, reg_armed[ENUM_INJ_PAD]}) & ~w_line_off;
+  // Selected pad injection: enable of SCL, enable of SDA, line SCL, line SDA. It is used when its
+  // check has reported. Other selections, and a line check that Ultra Fast-mode has turned off, are
+  // dropped.
+  assign w_inj_pad      = {4{reg_armed[ENUM_INJ_PAD]}} &
+                          {(i_inj_chk_sel == 5'd3), (i_inj_chk_sel == 5'd2),
+                           (i_inj_chk_sel == 5'd1), (i_inj_chk_sel == 5'd0)};
+  assign w_inj_pad_done = reg_oe_err | reg_line_err | (i_inj_chk_sel > 5'd3) |
+                          (i_inj_chk_sel[1] & reg_ufm_on);
+  // Enable that differs from the request. The injection inverts the selected enable.
+  assign w_oe_bad   = (w_pad_oe ^ reg_oe_exp ^ w_inj_pad[1:0]) & ~w_line_off;
 
   // Compare of the enables. A difference counts when it lasts two cycles.
   always_ff @(posedge i_clk_core, negedge i_rst_n_core) begin : p_ff_pad_oe
@@ -332,8 +384,9 @@ module m_i2c_sfty_mon #(
   // shorter than the filter is not judged. The result is taken when the drive has ended and the
   // synchronizer and the filter had time to show the last level.
   for (genvar gl = 0; gl < 2; gl++) begin : gen_line
-    // Drive, end of the count, and a long drive that was never seen low.
-    assign w_line_drv[gl] = reg_oe_exp[gl] & ~reg_ufm_on;
+    // Drive, end of the count, and a long drive that was never seen low. The injection claims a
+    // drive that does not exist until it counts as long; the check then misses the low level.
+    assign w_line_drv[gl] = (reg_oe_exp[gl] & ~reg_ufm_on) | (w_inj_pad[2+gl] & ~reg_line_long[gl]);
     assign w_line_hit[gl] = (reg_line_cnt[gl] == reg_line_lim) & (w_line_drv[gl] == reg_drv_dly[gl]);
     assign w_line_bad[gl] = ~w_line_drv[gl] & w_line_hit[gl] & reg_line_long[gl] &
                             ~reg_line_seen[gl] & w_line_flt[gl];

@@ -435,7 +435,7 @@ The port groups are listed in section 5.2. The answer from the second read path 
       "name": "Injection",
       "category": "Port",
       "active": "Peer",
-      "signals": "in: i_inj_bus_wr, i_inj_bus_rd, i_inj_shadow, i_inj_word"
+      "signals": "in: i_inj_bus_wr, i_inj_bus_rd, i_inj_shadow, i_inj_fsm, i_inj_chk_sel, i_inj_word"
     },
     {
       "id": "VAL",
@@ -537,6 +537,8 @@ The port groups are listed in section 5.2. The answer from the second read path 
 | `i_inj_bus_wr` | input | 1 | level | CLK-CORE | 0 | Accepted injections | u_sfty_mon `o_inj` |
 | `i_inj_bus_rd` | input | 1 | level | CLK-CORE | 0 | Accepted injections | u_sfty_mon `o_inj` |
 | `i_inj_shadow` | input | 1 | level | CLK-CORE | 0 | Accepted injections | u_sfty_mon `o_inj` |
+| `i_inj_fsm` | input | 1 | level | CLK-CORE | 0 | The state check sees an unused code | u_sfty_mon `o_inj_fsm` |
+| `i_inj_chk_sel` | input | 5 | static | CLK-CORE | 0 | Register whose copy gets the error | u_csr `o_i2c_sfty_inj_chk_sel` |
 | `i_inj_word` | input | 1 | level | CLK-CORE | 0 | Accepted injections | u_sfty_mon `o_inj` |
 | `o_inj_done` | output | 4 | pulse, 1 cycle each | CLK-CORE | 0 | The injection was used | u_sfty_mon `i_inj_done` |
 | `o_ev_edc` | output | 1 | pulse, 1 cycle | CLK-CORE | 0 | Alarm events | u_sfty_mon |
@@ -553,7 +555,7 @@ The port groups are listed in section 5.2. The answer from the second read path 
 | RSP, APB answer | `o_apb_pready`, `o_apb_pslverr`, `o_apb_prdata`, `o_apb_prcode` | This module | APB4; PREADY is 1 for one cycle after the acknowledge has crossed |
 | CSR, Register block access | `o_csr_psel`, `o_csr_penable`, `o_csr_pwrite`, `o_csr_paddr`, `o_csr_pwdata`, `o_csr_pstrb`, `o_csr_pprot`, `i_csr_pready`, `i_csr_pslverr`, `i_csr_prdata`, `i_reg_wr_en`, `i_reg_wr_addr`, `o_wr_take`, `o_wr_addr` | This module | APB4 inside CLK-CORE; the write event is compared with the held access |
 | EVT, Events | `o_ev_edc`, `o_ev_shadow`, `o_fsm_err`, `o_inj_done` | This module | One-cycle pulses |
-| INJ, Injection | `i_inj_bus_wr`, `i_inj_bus_rd`, `i_inj_shadow`, `i_inj_word` | Peer | Level until `o_inj_done` |
+| INJ, Injection | `i_inj_bus_wr`, `i_inj_bus_rd`, `i_inj_shadow`, `i_inj_fsm`, `i_inj_chk_sel`, `i_inj_word` | Peer | Level until `o_inj_done` |
 | VAL, Register values | `i_rd2_data` | Peer | Level; the word of the held address is taken once |
 | LOAD, Hardware loads | `i_prot_data`, `i_ctrl_en_we`, `i_ctrl_en_wdata`, `i_tgt_en_we`, `i_tgt_en_wdata`, `i_arp_we`, `i_arp_en`, `i_arp_addr`, `i_arp_av`, `i_arp_ar` | Peer | One-cycle pulses |
 | QUE, Queue writes | `i_que_wr`, `i_que_wdata`, `i_que_ovf` | Peer | One-cycle pulses with their word, two cycles after `o_wr_take` |
@@ -837,7 +839,7 @@ Area estimate from the RTL scan of the safety analysis: about 360 flops and 6400
 - A register that is popped by a read (`i2c_resp`, `i2c_rx`, `i2c_t_rx`) changes 3 cycles after the read event, so the second word is still the right one.
 - A status bit that changes during a read gives no wrong code: the register block and the second read path take their word at the same clock edge, the end of the first access cycle.
 - A software write and a hardware load of one register in the same cycle: the copy follows the rule of the register block, the hardware load wins.
-- `i_inj_bus_wr` inverts one bit of the held code of the next write, `i_inj_bus_rd` one bit of the next read code, `i_inj_shadow` one bit of the copy for one cycle.
+- `i_inj_bus_wr` inverts one bit of the held code of the next write, `i_inj_bus_rd` one bit of the next read code, `i_inj_shadow` one bit of the copy of the selected register for one cycle. Selection 31 has no register and changes nothing. `i_inj_fsm` changes only the state value that the check sees.
 - A wrong address of the write event is only reported, because the write is already done.
 - The host logic and the monitor get their write event from the held access and not from the decoder of the register block. The event of the register block is stored for one cycle and then compared, which keeps the logic behind its decoder short.
 - The queue word check uses the held access one and two cycles after the taken write. The state machine is then in ACCESS or CODE, and the acknowledge has not yet reached the APB side, so the access is still stable (CDC-010).

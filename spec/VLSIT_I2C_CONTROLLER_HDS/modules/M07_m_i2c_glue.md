@@ -362,7 +362,7 @@ The port groups are listed in section 5.2. The module has no child instance.
       "name": "Safety signals",
       "category": "Port",
       "active": "Both",
-      "signals": "in: i_inj_apb_par, i_bus_busy; out: o_frame_busy"
+      "signals": "in: i_inj_apb_par, i_inj_apb_sel, i_bus_busy; out: o_frame_busy"
     }
   ],
   "legend_note": "Dashed boxes are logic written in this module, solid boxes are instances. Clock and reset reach every block and are not drawn.",
@@ -427,6 +427,7 @@ The port groups are listed in section 5.2. The module has no child instance.
 | `i_inj_refused` | input | 6 | pulse, 1 cycle each | CLK-CORE | 0 | Faults of `i2c_inj` that the lock refused | u_sfty_mon `o_inj_clr` |
 | `o_inj_clr` | output | 6 | pulse, 1 cycle each | CLK-CORE | 0 | Clears the request bits | u_csr `i_hw_we_i2c_inj_*` |
 | `i_inj_apb_par` | input | 1 | level | CLK-APB | 0 | Inverts one compared parity bit in the setup phase of the next access | u_sync_inj |
+| `i_inj_apb_sel` | input | 5 | static while the injection is 1 | CLK-CORE | 0 | Parity group that gets the error, coding of `chk_sel` in TOP section 11.2.17 | u_csr `o_i2c_sfty_inj_chk_sel` |
 | `o_frame_busy` | output | 1 | level | CLK-CORE | 0 | An engine is active or the bus is busy; no injection is accepted | u_sfty_mon `i_frame_busy` |
 | `i_bus_busy` | input | 1 | level | CLK-CORE | 1 | Bus busy | u_pad `o_bus_busy` |
 
@@ -443,7 +444,7 @@ The names, the directions and the number of the ports agree with the RTL file of
 | STA, Engine state | `i_cmd_state` | Peer | Level |
 | REQ, Engine events | `i_ctrl_active`, `i_alert_n`, `i_cmd_fsm_err`, `i_bit_fsm_err`, `i_tgt_fsm_err`, `i_ctrl_inj_pec`, `i_tgt_inj_pec`, `i_inj_scl`, `i_low_to`, `i_ctrl_ext_to`, `i_tgt_ext_to`, `i_inj_done`, `i_inj_refused` | Peer | Levels and one-cycle pulses |
 | STS, Status, events | `o_sts_halted`, `o_sts_busy`, `o_sts_alert`, `o_fsm_err`, `o_done_inj_pec`, `o_done_inj_scl`, `o_done_inj_ext`, `o_inj_clr` | This module | Combinational, same cycle as the inputs |
-| SFTY, Safety signals | `i_inj_apb_par`, `o_frame_busy`, `i_bus_busy` | Both | Levels |
+| SFTY, Safety signals | `i_inj_apb_par`, `i_inj_apb_sel`, `o_frame_busy`, `i_bus_busy` | Both | Levels |
 
 ## 6. Parameters
 
@@ -565,7 +566,7 @@ Area: 2 flops with the check, none without it.
 **Safety build:**
 
 - The CSR port of this module is connected to m_i2c_sfty_bus, which gives PREADY after the access has crossed to the core clock and back.
-- `i_inj_apb_par` stays 1 until the error event has reached the core clock (TOP CDC-012). Only the first access with a setup phase in this time is refused. A request that arrives in an access phase waits for the next access, because only a setup phase can refuse one. The request needs up to 3 APB cycles to cross, so an access that starts earlier is not hit.
+- `i_inj_apb_par` stays 1 until the error event has reached the core clock (TOP CDC-012). Only the first access with a setup phase in this time is refused. A request that arrives in an access phase waits for the next access, because only a setup phase can refuse one. The request needs up to 4 APB cycles to cross and to reach the flops of the selection, so an access that starts earlier is not hit. `i_inj_apb_sel` has no synchronizer; it is decoded into 10 flops only while `i_inj_apb_par` is 1 (TOP CDC-014), so the decode adds no logic in front of the parity check. The groups of the write data and the strobes wait for a write, because a read does not check them.
 
 ## 12. Verification notes
 

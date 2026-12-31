@@ -1,4 +1,4 @@
-  // Safety tests of the builds with P_ASIL 1 and 2 (TEST-028 to TEST-036, TEST-038 to TEST-040). Faults are made with changed flops and with
+  // Safety tests of the builds with P_ASIL 1 and 2 (TEST-028 to TEST-036, TEST-038 to TEST-045). Faults are made with changed flops and with
   // forced nets. The expected results come from sections 6.4, 9 and 11.2.17 of the specification.
   localparam logic [31:0] KEY = 32'h5AFEC0DE;
   localparam int A_CRC='h001, A_EDC='h002, A_ENG='h004, A_PAD='h008, A_WDT='h010, A_SHD='h020, A_HOST='h040, A_WAKE='h080, A_APB='h100, A_REG='h200, A_QPAR='h400, A_FSM='h800;
@@ -547,9 +547,57 @@
     end
   endtask
 
+  // T36 TEST-045 REQ-SAFE-014: every injection with every select value. A row passes when exactly the chosen compare sees a difference
+  // and the alarm of its checker comes. The select is chk_sel, bits 26:22 of i2c_sfty_inj; the queue of inj_que is que_sel
+  bit cv_on = 0, hnd_q = 0; logic [30:0] cv_reg, cv_shd; logic [5:0] cv_que, cv_fsm; logic [4:0] cv_grp; logic [3:0] cv_pad; logic [9:0] cv_apb;
+  always @(posedge clk) if (cv_on) begin
+    #0.05; cv_reg |= dut.u_host.gen_reg_par.reg_par_err; cv_que |= dut.u_host.w_out_vld & dut.u_host.reg_out_perr;
+    cv_fsm |= {dut.gen_sfty.w_sbus_fsm_err, dut.gen_tgt.u_tgt.w_arp_err, dut.gen_tgt.u_tgt.w_hnd_err, dut.w_tgt_fsm_err & ~hnd_q, dut.w_bit_fsm_err, dut.w_cmd_fsm_err}; hnd_q = dut.gen_tgt.u_tgt.w_hnd_err | dut.gen_tgt.u_tgt.w_arp_err;
+    cv_grp |= `DCL.w_grp_bad; cv_pad |= {`MON.w_line_bad, `MON.w_oe_bad};
+`ifdef TB_ASIL_D
+    cv_shd |= `BUS.gen_copy.reg_copy_bad;
+`endif
+  end
+  // Parity groups of the APB port that are wrong at the check of a refused setup phase. The received parity is right in this test
+  always @(posedge pclk) if (cv_on && dut.u_glue.gen_apb_par.w_setup_err) cv_apb |= dut.u_glue.gen_apb_par.w_flip;
+  int mx_ok, mx_n;
+  task automatic cv_begin(); cv_reg = 0; cv_shd = 0; cv_que = 0; cv_fsm = 0; cv_grp = 0; cv_pad = 0; cv_apb = 0; cv_on = 1; endtask
+  task automatic row(input string s, input logic [31:0] got, input logic [31:0] want, input int al);
+    logic [31:0] q; cv_on = 0; rd(SFRAW, q); mx_n++; if (got == want && (q & al) == al) mx_ok++;
+    eq(got, want, {s, ": compare that sees the error"}); eq(q & al, al, {s, ": alarm bit"}); rd(SFSTS, st); eq(st[1], 0, {s, ": used once"});
+  endtask
+  task automatic sub(input string s); $display("MATRIX %s: %0d of %0d compares reached", s, mx_ok, mx_n); mx_ok = 0; mx_n = 0; endtask
+  task automatic lk_open(); reset_ip(); lb_on(); wr(SFKEY, KEY); cyc(20); eq(dut.w_sfty_raw, 0, "no alarm before the injection"); endtask
+  logic [15:0] nc[] = '{{8'd10, 8'd4}, {8'd10, 8'd6}, {8'd10, 8'd31}, {8'd4, 8'd4}, {8'd4, 8'd31}, {8'd9, 8'd10}, {8'd9, 8'd31}, {8'd3, 8'd3}, {8'd3, 8'd31}, {8'd7, 8'd2}, {8'd6, 8'd31}};
+  task automatic t_smat();
+    logic [31:0] q; tname = "injection matrix"; mx_ok = 0; mx_n = 0;
+    for (int k = 1; k <= 6; k++) begin lk_open(); wr(SFINJ, k << 16); wr(FINJ, 4); cyc(3); cv_begin(); lb_xfer(-1, -1, "inj_que"); row($sformatf("inj_que %0d", k), cv_que, 1 << (k - 1), A_QPAR); end sub("SM-02 queue parity");
+    for (int k = 1; k <= 31; k++) begin lk_open(); wr(SFINJ, k << 22); cv_begin(); wr(FINJ, 2); cyc(20); row($sformatf("inj_reg %0d", k), cv_reg, 1 << (k - 1), A_REG); end sub("SM-03 register parity");
+    for (int k = 0; k <= 5; k++) if (k != 4 || P_ARP) begin lk_open(); cv_begin(); inj(10, k << 22); cyc(20); row($sformatf("inj_fsm %0d", k), cv_fsm, 1 << k, A_FSM); end sub("SM-04 state check");
+    for (int k = 0; k <= 2; k++) begin lk_open(); cv_begin(); inj(3, k << 22); cyc(20); row($sformatf("inj_dcls_eng %0d", k), cv_grp, 1 << k, A_ENG); eq(st[18:16], k + 1, "dcls_grp"); end sub("SM-09A engine lockstep");
+`ifdef TB_ASIL_D
+    for (int k = 0; k <= 1; k++) begin lk_open(); cv_begin(); inj(7, k << 22); cyc(20); row($sformatf("inj_dcls_host %0d", k), cv_grp, 8 << k, A_HOST); eq(st[18:16], k + 4, "dcls_grp"); end sub("SM-09B host lockstep");
+    for (int k = 0; k <= 30; k++) begin lk_open(); cv_begin(); inj(6, k << 22); cyc(20); row($sformatf("inj_csr_shadow %0d", k), cv_shd, 1 << k, A_SHD); end sub("SM-08 register copy");
+`endif
+    for (int k = 0; k <= 3; k++) begin lk_open(); cv_begin(); inj(4, k << 22); #3000; row($sformatf("inj_pad %0d", k), cv_pad, 1 << k, A_PAD); end sub("SM-10 pad monitor");
+    // APB parity: groups 5 to 9 belong to a write, so the read before it is not refused
+    for (int k = 0; k <= 9; k++) begin
+      lk_open(); inj(9, k << 22); cyc(20); cv_begin(); rd(TICK, q); eq(apb_err_seen, k < 5, "read refused"); wr(TICK, 'h55); eq(apb_err_seen, k >= 5, "write refused"); cyc(20);
+      row($sformatf("inj_apb_par %0d", k), cv_apb, 1 << k, A_APB); exp_rd(TICK, (k >= 5) ? 100 : 'h55, "refused write changes nothing");
+    end sub("SM-01 APB parity");
+    // selections without a compare: dropped at once, no alarm
+    lk_open();
+    foreach (nc[i]) if (!(nc[i] == {8'd10, 8'd4} && P_ARP)) begin inj(int'(nc[i][15:8]), int'(nc[i][7:0]) << 22); cyc(20); rd(SFINJ, q); eq(q[12:0], 0, $sformatf("injection %0d selection %0d is dropped", nc[i][15:8], nc[i][7:0])); eq(q[26:22], nc[i][7:0], "chk_sel reads back"); rd(SFSTS, st); eq(st[2:0], 1, "not armed, not refused"); end
+    wr(SFINJ, 7 << 16); wr(FINJ, 4); cyc(20); exp_rd(FINJ, 0, "inj_que selection 7 is dropped"); alm(0, "dropped injections"); lb_xfer(0, 0, "after dropped injections"); alm(0, "transfer after dropped injections");
+    // locked, and in a frame: every selection is refused
+    wr(SFKEY, 0); cyc(20); for (int b = 3; b <= 10; b++) if (b != 5 && b != 8) begin inj(b, 1 << 22); rd(SFSTS, st); eq(st[2:0], 4, $sformatf("injection %0d selection 1 without the key", b)); end
+    wr(SFINJ, 1 << 22); wr(FINJ, 2); cyc(20); exp_rd(FINJ, 0, "inj_reg refused"); wr(SFKEY, KEY); cyc(20);
+    wr(TX, 32'h44332211); cmd('h33, 0, 4, C_STOP); #5000; inj(4, 3 << 22); rd(SFSTS, st); eq(st[2:0], 5, "line injection refused in a frame"); rsp(q); eq(q[3:0], 0, "frame is good"); #3000; lb_drain(); alm(0, "refused injections");
+  endtask
+
   task automatic run_sfty(input int t);
     case (t)
-      20: t_sque(); 21: t_sbus(); 23: t_slock(); 24: t_spad(); 26: t_swdt(); 27: t_salm(); 28: t_sinj(); 29: t_sword(); 30: t_sact(); 31: t_sirq(); 34: t_ssafe(); 35: t_swdp();
+      20: t_sque(); 21: t_sbus(); 23: t_slock(); 24: t_spad(); 26: t_swdt(); 27: t_salm(); 28: t_sinj(); 29: t_sword(); 30: t_sact(); 31: t_sirq(); 34: t_ssafe(); 35: t_swdp(); 36: t_smat();
 `ifdef TB_ASIL_D
       22: t_sshd(); 25: t_swake();
 `endif

@@ -3,7 +3,7 @@
  * Author       : VLSI Technology (user)
  * AI Flow      : VLSIT RTL Generator AI Automation Flow
  * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_RTL_Generator_AI_Model
- * Date         : 2026-12-28
+ * Date         : 2026-12-30
  * Description  : I2C 2.0 safety bus stage (spec M08), built when PARA_ASIL_TARGET is not 0. It
  *                takes an APB access to the core clock, checks the CRC over address, control and
  *                data before the register block sees the access, and makes the CRC of the answer
@@ -182,11 +182,13 @@ module m_i2c_sfty_bus #(
   input  wire                             i_arp_av,
   input  wire                             i_arp_ar,
 
-  // Accepted injections, and the done pulses in the order write code, read code, register copy,
-  // queue word or action register
+  // Accepted injections with the selected register, and the done pulses in the order write code,
+  // read code, register copy, queue word or action register
   input  wire                             i_inj_bus_wr,
   input  wire                             i_inj_bus_rd,
   input  wire                             i_inj_shadow,
+  input  wire                             i_inj_fsm,
+  input  wire  [4:0]                      i_inj_chk_sel,
   input  wire                             i_inj_word,
   output logic [3:0]                      o_inj_done,
 
@@ -547,7 +549,8 @@ module m_i2c_sfty_bus #(
       reg_ack_tgl <= reg_ack_tgl ^ w_st_resp;
       reg_ev_edc  <= (w_st_check & ~reg_code_ok) | w_wr_bad | reg_act_bad |
                      (|{reg_word_bad, reg_que_bad});
-      reg_fsm_err <= (reg_fsm_sbus_current_state > ENUM_ST_SBUS_RESP);
+      // The injection shows the check an unused code; the state machine is not disturbed.
+      reg_fsm_err <= ((reg_fsm_sbus_current_state | {3{i_inj_fsm}}) > ENUM_ST_SBUS_RESP);
       case (reg_fsm_sbus_current_state)
         ENUM_ST_SBUS_IDLE: begin
           reg_req_seen <= w_req_sync;
@@ -598,7 +601,8 @@ module m_i2c_sfty_bus #(
       w_prot_load_data[LPARA_ARP_IDX]    = {i_prot_data[LPARA_ARP_IDX][31:2], i_arp_av, i_arp_ar};
     end
 
-    // The injection inverts one compared bit for one cycle.
+    // The injection inverts one compared bit of the selected register for one cycle. Selection 31
+    // has no register and changes nothing.
     assign w_inj_pls = i_inj_shadow & ~reg_inj_dly;
 
     for (genvar gr = 0; gr < LPARA_PROT_NUM; gr++) begin : gen_reg
@@ -624,7 +628,7 @@ module m_i2c_sfty_bus #(
           reg_copy_n[gr]   <= (w_prot_load[gr] | w_copy_wr) ? ~(w_copy_data & LPARA_MASK)
                                                             : reg_copy_n[gr];
           reg_copy_bad[gr] <= ((i_prot_data[gr] & LPARA_MASK) !=
-                               (~reg_copy_n[gr] ^ {31'd0, (w_inj_pls & (gr == 0))}));
+                               (~reg_copy_n[gr] ^ {31'd0, (w_inj_pls & (i_inj_chk_sel == 5'(gr)))}));
         end
       end
     end
@@ -659,7 +663,7 @@ module m_i2c_sfty_bus #(
 
     // Without the copy the second read path takes the register values, and its injection is
     // dropped.
-    assign w_unused_copy = ^{i_prot_data, i_ctrl_en_we, i_ctrl_en_wdata, i_tgt_en_we,
+    assign w_unused_copy = ^{i_inj_chk_sel, i_prot_data, i_ctrl_en_we, i_ctrl_en_wdata, i_tgt_en_we,
                              i_tgt_en_wdata, i_arp_we, i_arp_en, i_arp_addr, i_arp_av, i_arp_ar};
     assign w_rd2_word    = i_rd2_data;
     assign o_ev_shadow   = 1'b0;

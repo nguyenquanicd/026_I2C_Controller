@@ -3,7 +3,7 @@
  * Author       : VLSI Technology (user)
  * AI Flow      : VLSIT RTL Generator AI Automation Flow
  * AI Flow Page : https://github.com/nguyenquanicd/VLSIT_RTL_Generator_AI_Model
- * Date         : 2026-12-29
+ * Date         : 2026-12-30
  * Description  : I2C 2.0 target engine (spec M04): finds own addresses, receives and sends bytes,
  *                holds SCL low while software or a queue is not ready, runs the checksum, the alert
  *                answer, the handover with the wake-up detector and, with PARA_ARP_HW = 1, the
@@ -69,10 +69,12 @@ module m_i2c_tgt #(
   input  wire  [1:0]                        i_que_clr,
   output logic                              o_ev_que_crc,
 
-  // Safety build: stop by the watchdog, and levels for the watchdog
+  // Safety build: stop by the watchdog, levels for the watchdog, and the state injections in the
+  // order address resolution, handover, engine
   input  wire                               i_sfty_stop,
   output logic                              o_scl_held,
   input  wire                               i_inj_ext,
+  input  wire  [2:0]                        i_inj_fsm,
   output logic                              o_que_wait,
 
   // Requests of software. Each level stays 1 until its done pulse
@@ -310,6 +312,8 @@ module m_i2c_tgt #(
   logic w_t_tx_err;
   logic w_sfty_stop;
   logic w_inj_ext;
+  logic [2:0] w_inj_fsm;
+  logic [3:0] w_state_chk;
   logic w_tx_que;
   logic w_tx_avail;
   logic w_tx_load;
@@ -376,6 +380,11 @@ module m_i2c_tgt #(
     for (int unsigned i = 0; i < 8; i++)
       f_que_crc[i] = (^({i_id, i_cnt, i_word} & LPARA_QCRC_MASK[i])) ^ LPARA_QCRC_INIT[i];
   endfunction
+
+  // State that the check of the engine sees. An injection shows a check an unused code; the state
+  // machine itself is not disturbed.
+  assign w_inj_fsm   = i_inj_fsm & {3{(PARA_ASIL_TARGET != '0)}};
+  assign w_state_chk = reg_fsm_tgt_current_state | {4{w_inj_fsm[0]}};
 
   // Queue entries of a safety build. A byte to send is seen by the engine only after the registered
   // result of its CRC check; a wrong entry is handled like an entry with a parity error.
@@ -1143,7 +1152,7 @@ module m_i2c_tgt #(
       reg_done_alert <= w_event[12];
       reg_flush      <= w_sda_lost & (reg_src == ENUM_SRC_ARP) & ~reg_silent;
       reg_done_inj   <= i_inj_pec & w_tx_load & reg_send_crc & ~reg_silent & ~reg_tx_end;
-      reg_fsm_err    <= (reg_fsm_tgt_current_state > ENUM_ST_TGT_IGN) | w_hnd_err | w_arp_err;
+      reg_fsm_err    <= (w_state_chk > ENUM_ST_TGT_IGN) | w_hnd_err | w_arp_err;
     end
   end
 
@@ -1241,7 +1250,7 @@ module m_i2c_tgt #(
     assign w_take_shift = (reg_fsm_hnd_current_state == ENUM_ST_HND_TAKE) & ~reg_step_cnt[3];
     assign w_take_bit   = i_wake_byte[~reg_step_cnt[2:0]];
     assign w_take_end   = (reg_fsm_hnd_current_state == ENUM_ST_HND_TAKE) & (reg_step_cnt == 4'd10);
-    assign w_hnd_err    = (reg_fsm_hnd_current_state > ENUM_ST_HND_REL);
+    assign w_hnd_err    = ((reg_fsm_hnd_current_state | {3{w_inj_fsm[1]}}) > ENUM_ST_HND_REL);
     assign w_done_arm   = reg_done_arm;
 
     // Outputs of the handover.
@@ -1249,6 +1258,10 @@ module m_i2c_tgt #(
     assign o_clk_core_idle = reg_core_idle;
     assign o_sts_wake      = {w_hnd_hold, w_hnd_on};
   end else begin : gen_no_wake
+    logic w_unused_hnd;
+
+    // The state injection of the handover has no use.
+    assign w_unused_hnd    = w_inj_fsm[1];
     // Without the detector the engine always searches with the core clock; a request is dropped.
     assign w_hnd_on        = 1'b0;
     assign w_hnd_hold      = 1'b0;
@@ -1512,7 +1525,7 @@ module m_i2c_tgt #(
     // Events, error flag and load outputs.
     assign w_ev_arp_addr = w_apply & (reg_cmd == ENUM_ARP_ASSIGN);
     assign w_ev_arp_rst  = w_apply & (reg_cmd != ENUM_ARP_ASSIGN);
-    assign w_arp_err     = (reg_fsm_arp_current_state > ENUM_ST_ARP_SEND);
+    assign w_arp_err     = ((reg_fsm_arp_current_state | {3{w_inj_fsm[2]}}) > ENUM_ST_ARP_SEND);
     assign o_arp_load    = reg_load;
     assign o_arp_en      = reg_load_en;
     assign o_arp_addr    = reg_load_addr;
@@ -1523,7 +1536,7 @@ module m_i2c_tgt #(
 
     // The settings of the address resolution are used only by its state machine.
     assign w_unused_arp = ^{i_arp_load_ack, i_cfg_dta_en, i_cfg_dta_addr, i_cfg_addr_type, i_cfg_av,
-                            i_cfg_ar, i_cfg_udid};
+                            i_cfg_ar, i_cfg_udid, w_inj_fsm[2]};
     // Software runs the address resolution: no hardware answer and no load.
     assign w_arp_ack_adr  = 1'b0;
     assign w_arp_ack_byte = 1'b0;
