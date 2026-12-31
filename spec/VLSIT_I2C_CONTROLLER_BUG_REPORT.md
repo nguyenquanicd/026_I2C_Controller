@@ -18,14 +18,14 @@ Last update: 2026-12-31 by step `impl_review`.
 | Low | 3 |
 | Pending confirmation | 2 |
 | Engineer confirmed | 16 |
-| Closed | 14 |
-| Open | 4 |
+| Closed | 15 |
+| Open | 3 |
 
 ## 2. Step reports
 
 | Step | Report | Last run | Bugs | Open | Pending | Closed |
 |---|---|---|---|---|---|---|
-| impl_review | [vlsit_i2c_controller_impl_review.md](../bug_report/vlsit_i2c_controller_impl_review.md) | 2026-12-31 | 7 | 3 | 2 | 4 |
+| impl_review | [vlsit_i2c_controller_impl_review.md](../bug_report/vlsit_i2c_controller_impl_review.md) | 2026-12-31 | 7 | 2 | 2 | 5 |
 | rtl_generation | [vlsit_i2c_controller_rtl_generation.md](../bug_report/vlsit_i2c_controller_rtl_generation.md) | 2026-12-27 | 11 | 1 | 0 | 10 |
 
 ## 3. All bugs
@@ -49,7 +49,7 @@ Last update: 2026-12-31 by step `impl_review`.
 | [BUG-015](../bug_report/vlsit_i2c_controller_impl_review.md#bug-015-a-nacked-10-bit-target-address-can-authorize-a-repeated-start-read) | A NACKed 10-bit target address can authorize a repeated-START read | High | RTL defect | impl_review | 2026-12-29 | Fix RTL | IP owner | 2026-12-29 | Closed | A 10-bit address belongs to an entry only after an ACK; a refused read header keeps the owner, so the controller can repeat it (rtl/m_i2c_tgt.sv; DEC-040). Commit: db60b2a. Fail before: old_fast_T33, old_asild_T33; pass after: new_fast_T33, new_asild_T33 |
 | [BUG-016](../bug_report/vlsit_i2c_controller_impl_review.md#bug-016-600-mhz-and-asynchronous-clock-timing-closure-is-unverified) | 600 MHz and asynchronous clock timing closure is unverified | High | Tool or flow issue | impl_review | 2026-12-29 | Pending | - | - | Open | - |
 | [BUG-017](../bug_report/vlsit_i2c_controller_impl_review.md#bug-017-formal-coverage-and-revision-level-evidence-is-incomplete) | Formal, coverage and revision-level evidence is incomplete | High | Tool or flow issue | impl_review | 2026-12-29 | Pending | - | - | Open | - |
-| [BUG-018](../bug_report/vlsit_i2c_controller_impl_review.md#bug-018-safety-injection-coverage-falls-short-of-the-checker-contract) | Safety injection coverage falls short of the checker contract | High | RTL defect | impl_review | 2026-12-29 | Fix RTL | IP owner | 2026-12-30 | Open | The new field `i2c_sfty_inj.chk_sel` selects the compare that gets the error, for SM-01, SM-03, SM-04, SM-08, SM-09A, SM-09B and SM-10; `que_sel` also selects the queue for SM-02 (DEC-041, coding in HDS 11.2.17). The value 0 keeps the compare of the older RTL. Changed: m_i2c_host, m_i2c_ctrl_bit, m_i2c_tgt, m_i2c_glue, m_i2c_sfty_bus, m_i2c_sfty_dcls, m_i2c_sfty_mon, m_i2c_top and the generated register block. With `PARA_ASIL_TARGET` = 0 the RTL is equivalent to the RTL before. The first form of the fix made two paths too deep; the APB selection is now decoded into 10 flops in m_i2c_glue, and the done pulse of the queue injection comes from a flop in m_i2c_host in the safety builds (HDS 13.2). Commit: not made yet. Fail before: old_asild_T36; pass after: new_asild_T36 |
+| [BUG-018](../bug_report/vlsit_i2c_controller_impl_review.md#bug-018-safety-injection-coverage-falls-short-of-the-checker-contract) | Safety injection coverage falls short of the checker contract | High | RTL defect | impl_review | 2026-12-29 | Fix RTL | IP owner | 2026-12-30 | Closed | The new field `i2c_sfty_inj.chk_sel` selects the compare that gets the error, for SM-01, SM-03, SM-04, SM-08, SM-09A, SM-09B and SM-10; `que_sel` also selects the queue for SM-02 (DEC-041, coding in HDS 11.2.17). The value 0 keeps the compare of the older RTL. Changed: m_i2c_host, m_i2c_ctrl_bit, m_i2c_tgt, m_i2c_glue, m_i2c_sfty_bus, m_i2c_sfty_dcls, m_i2c_sfty_mon, m_i2c_top and the generated register block. With `PARA_ASIL_TARGET` = 0 the RTL is equivalent to the RTL before. The first form of the fix made two paths too deep; the APB selection is now decoded into 10 flops in m_i2c_glue, and the done pulse of the queue injection comes from a flop in m_i2c_host in the safety builds (HDS 13.2). Commit: cda2983. Fail before: old_asild_T36; pass after: new_asild_T36 |
 
 ## 4. Open bugs by severity
 
@@ -57,7 +57,6 @@ Last update: 2026-12-31 by step `impl_review`.
 |---|---|---|---|---|---|
 | [BUG-016](../bug_report/vlsit_i2c_controller_impl_review.md#bug-016-600-mhz-and-asynchronous-clock-timing-closure-is-unverified) | 600 MHz and asynchronous clock timing closure is unverified | High | impl_review | Pending | Open |
 | [BUG-017](../bug_report/vlsit_i2c_controller_impl_review.md#bug-017-formal-coverage-and-revision-level-evidence-is-incomplete) | Formal, coverage and revision-level evidence is incomplete | High | impl_review | Pending | Open |
-| [BUG-018](../bug_report/vlsit_i2c_controller_impl_review.md#bug-018-safety-injection-coverage-falls-short-of-the-checker-contract) | Safety injection coverage falls short of the checker contract | High | impl_review | Fix RTL | Open |
 | [BUG-007](../bug_report/vlsit_i2c_controller_rtl_generation.md#bug-007-some-paths-have-more-than-15-gates-between-two-flops) | Some paths have more than 15 gates between two flops | Medium | rtl_generation | Need more info | Open |
 
 ## 5. History
@@ -165,5 +164,8 @@ Oldest first; rows are only appended.
 | 2026-12-30 | impl_review | BUG-018 | Decision | Pending -> Fix RTL |
 | 2026-12-31 | impl_review | [report](../bug_report/vlsit_i2c_controller_impl_review.md) | Step run | 7 bug(s), 2 pending, 4 closed; BUG-018: fix in the RTL and verified, not committed |
 | 2026-12-31 | impl_review | BUG-018 | Resolution | - -> The new field `i2c_sfty_inj.chk_sel` selects the compare that gets the error, for SM-01, SM-03, SM-04, SM-08, SM-09A, SM-09B and SM-10; `que_sel` also selects the queue for SM-02 (DEC-041, coding in HDS 11.2.17). The value 0 keeps the compare of the older RTL. Changed: m_i2c_host, m_i2c_ctrl_bit, m_i2c_tgt, m_i2c_glue, m_i2c_sfty_bus, m_i2c_sfty_dcls, m_i2c_sfty_mon, m_i2c_top and the generated register block. With `PARA_ASIL_TARGET` = 0 the RTL is equivalent to the RTL before. The first form of the fix made two paths too deep; the APB selection is now decoded into 10 flops in m_i2c_glue, and the done pulse of the queue injection comes from a flop in m_i2c_host in the safety builds (HDS 13.2). Commit: not made yet. Fail before: old_asild_T36; pass after: new_asild_T36 |
+| 2026-12-31 | impl_review | [report](../bug_report/vlsit_i2c_controller_impl_review.md) | Step run | 7 bug(s), 2 pending, 5 closed; BUG-018: closed with commit cda2983 |
+| 2026-12-31 | impl_review | BUG-018 | Status | Open -> Closed |
+| 2026-12-31 | impl_review | BUG-018 | Resolution | The new field `i2c_sfty_inj.chk_sel` selects the compare that gets the error, for SM-01, SM-03, SM-04, SM-08, SM-09A, SM-09B and SM-10; `que_sel` also selects the queue for SM-02 (DEC-041, coding in HDS 11.2.17). The value 0 keeps the compare of the older RTL. Changed: m_i2c_host, m_i2c_ctrl_bit, m_i2c_tgt, m_i2c_glue, m_i2c_sfty_bus, m_i2c_sfty_dcls, m_i2c_sfty_mon, m_i2c_top and the generated register block. With `PARA_ASIL_TARGET` = 0 the RTL is equivalent to the RTL before. The first form of the fix made two paths too deep; the APB selection is now decoded into 10 flops in m_i2c_glue, and the done pulse of the queue injection comes from a flop in m_i2c_host in the safety builds (HDS 13.2). Commit: not made yet. Fail before: old_asild_T36; pass after: new_asild_T36 -> The new field `i2c_sfty_inj.chk_sel` selects the compare that gets the error, for SM-01, SM-03, SM-04, SM-08, SM-09A, SM-09B and SM-10; `que_sel` also selects the queue for SM-02 (DEC-041, coding in HDS 11.2.17). The value 0 keeps the compare of the older RTL. Changed: m_i2c_host, m_i2c_ctrl_bit, m_i2c_tgt, m_i2c_glue, m_i2c_sfty_bus, m_i2c_sfty_dcls, m_i2c_sfty_mon, m_i2c_top and the generated register block. With `PARA_ASIL_TARGET` = 0 the RTL is equivalent to the RTL before. The first form of the fix made two paths too deep; the APB selection is now decoded into 10 flops in m_i2c_glue, and the done pulse of the queue injection comes from a flop in m_i2c_host in the safety builds (HDS 13.2). Commit: cda2983. Fail before: old_asild_T36; pass after: new_asild_T36 |
 
 <!-- VLSIT_BUG_SUMMARY_END -->

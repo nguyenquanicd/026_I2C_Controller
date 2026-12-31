@@ -28,7 +28,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | BUG-015 | A NACKed 10-bit target address can authorize a repeated-START read | High | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-016 | 600 MHz and asynchronous clock timing closure is unverified | High | Tool or flow issue | Need more info | Pending | Open |
 | BUG-017 | Formal, coverage and revision-level evidence is incomplete | High | Tool or flow issue | Need more info | Pending | Open |
-| BUG-018 | Safety injection coverage falls short of the checker contract | High | RTL defect | Fix RTL | Fix RTL | Open |
+| BUG-018 | Safety injection coverage falls short of the checker contract | High | RTL defect | Fix RTL | Fix RTL | Closed |
 
 ## 2. Summary
 
@@ -41,7 +41,7 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Low | 0 |
 | Pending confirmation | 2 |
 | Engineer confirmed | 5 |
-| Closed | 4 |
+| Closed | 5 |
 
 ## 3. Bugs
 
@@ -245,8 +245,8 @@ Allowed `Status` values: `Open`, `Fixed - awaiting regression`, `Closed`.
 | Engineer Confirmation | Fix RTL |
 | Engineer | IP owner |
 | Date | 2026-12-30 |
-| Resolution | The new field `i2c_sfty_inj.chk_sel` selects the compare that gets the error, for SM-01, SM-03, SM-04, SM-08, SM-09A, SM-09B and SM-10; `que_sel` also selects the queue for SM-02 (DEC-041, coding in HDS 11.2.17). The value 0 keeps the compare of the older RTL. Changed: m_i2c_host, m_i2c_ctrl_bit, m_i2c_tgt, m_i2c_glue, m_i2c_sfty_bus, m_i2c_sfty_dcls, m_i2c_sfty_mon, m_i2c_top and the generated register block. With `PARA_ASIL_TARGET` = 0 the RTL is equivalent to the RTL before. The first form of the fix made two paths too deep; the APB selection is now decoded into 10 flops in m_i2c_glue, and the done pulse of the queue injection comes from a flop in m_i2c_host in the safety builds (HDS 13.2). Commit: not made yet. Fail before: old_asild_T36; pass after: new_asild_T36 |
-| Status | Open |
+| Resolution | The new field `i2c_sfty_inj.chk_sel` selects the compare that gets the error, for SM-01, SM-03, SM-04, SM-08, SM-09A, SM-09B and SM-10; `que_sel` also selects the queue for SM-02 (DEC-041, coding in HDS 11.2.17). The value 0 keeps the compare of the older RTL. Changed: m_i2c_host, m_i2c_ctrl_bit, m_i2c_tgt, m_i2c_glue, m_i2c_sfty_bus, m_i2c_sfty_dcls, m_i2c_sfty_mon, m_i2c_top and the generated register block. With `PARA_ASIL_TARGET` = 0 the RTL is equivalent to the RTL before. The first form of the fix made two paths too deep; the APB selection is now decoded into 10 flops in m_i2c_glue, and the done pulse of the queue injection comes from a flop in m_i2c_host in the safety builds (HDS 13.2). Commit: cda2983. Fail before: old_asild_T36; pass after: new_asild_T36 |
+| Status | Closed |
 
 ## 4. Closing rules
 
